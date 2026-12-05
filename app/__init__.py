@@ -28,10 +28,12 @@ def create_app(config_object=None):
     limiter.init_app(app)
 
     from . import models  # noqa: F401  modeller db.metadata'ya kaydolsun
+    from .blueprints.auth import bp as auth_bp
     from .blueprints.main import bp as main_bp
     from .cli import register_cli
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp)
     register_cli(app)
 
     return app
