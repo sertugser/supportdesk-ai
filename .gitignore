@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# SupportDesk AI
+*.db
+*.sqlite3
+.venv/

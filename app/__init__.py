@@ -1,0 +1,34 @@
+"""SupportDesk AI: Flask uygulama fabrikası."""
+import os
+import secrets
+
+from flask import Flask
+
+from .config import Config
+from .extensions import csrf, db, limiter, login_manager
+
+
+def create_app(config_object=None):
+    app = Flask(__name__, instance_relative_config=True)
+    app.config.from_object(config_object or Config)
+
+    os.makedirs(app.instance_path, exist_ok=True)
+    if not app.config.get("SQLALCHEMY_DATABASE_URI"):
+        db_path = os.path.join(app.instance_path, "supportdesk.db")
+        app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + db_path
+
+    if not app.config.get("SECRET_KEY"):
+        # Geliştirmede .env olmadan da açılsın; her başlatmada oturumlar sıfırlanır.
+        app.config["SECRET_KEY"] = secrets.token_hex(32)
+        app.logger.warning("SECRET_KEY tanımlı değil, geçici bir anahtar üretildi. .env dosyasına ekleyin.")
+
+    db.init_app(app)
+    login_manager.init_app(app)
+    csrf.init_app(app)
+    limiter.init_app(app)
+
+    from .blueprints.main import bp as main_bp
+
+    app.register_blueprint(main_bp)
+
+    return app
