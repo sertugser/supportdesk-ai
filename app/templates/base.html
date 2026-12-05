@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SupportDesk AI{% endblock %}</title>
+  {# Bootstrap yerel kopyası ve tam şablon SD-03/B'de eklenecek. #}
+</head>
+<body>
+  <nav class="navbar">
+    <a class="navbar-brand" href="{{ url_for('main.index') }}">SupportDesk AI</a>
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('main.me') }}">{{ current_user.username }}</a>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-link">Çıkış</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}">Giriş</a>
+      <a href="{{ url_for('auth.register') }}">Kayıt ol</a>
+    {% endif %}
+  </nav>
+
+  <main class="container">
+    {% with mesajlar = get_flashed_messages(with_categories=true) %}
+      {% for kategori, mesaj in mesajlar %}
+        <div class="alert alert-{{ kategori }}" role="alert">{{ mesaj }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

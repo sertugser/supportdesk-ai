@@ -1,0 +1,9 @@
+{% macro alan(field) %}
+  <div class="mb-3">
+    {{ field.label(class="form-label") }}
+    {{ field(class="form-control" + (" is-invalid" if field.errors else ""), **kwargs) }}
+    {% for hata in field.errors %}
+      <div class="invalid-feedback">{{ hata }}</div>
+    {% endfor %}
+  </div>
+{% endmacro %}

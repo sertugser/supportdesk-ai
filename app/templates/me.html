@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Hesabım · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1>Hesabım</h1>
+  <p>Kullanıcı adı: <strong>{{ current_user.username }}</strong></p>
+  <p>Hesap türü: {{ "İşletme sahibi" if current_user.is_owner else "Müşteri" }}</p>
+{% endblock %}
