@@ -1,0 +1,9 @@
+# Varsayılan sahip: Kişi 1 (backend, altyapı, servis katmanı)
+*                   @HasanBasriEngin
+
+# Ajan çekirdeği ve araçlar: Kişi 2
+/app/agent/         @SercanFurkan
+
+# Arayüz: Kişi 3
+/app/templates/     @sertugser
+/app/static/        @sertugser
