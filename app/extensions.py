@@ -11,6 +11,9 @@ from sqlalchemy.engine import Engine
 
 db = SQLAlchemy()
 login_manager = LoginManager()
+login_manager.login_view = "auth.login"
+login_manager.login_message = "Bu sayfayı görmek için giriş yapın."
+login_manager.login_message_category = "warning"
 csrf = CSRFProtect()
 limiter = Limiter(key_func=get_remote_address)
 
