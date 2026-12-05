@@ -1,0 +1,41 @@
+name: Testler
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: pytest ve başlangıç kontrolü
+    runs-on: ubuntu-latest
+    env:
+      # Gerçek API anahtarı kullanılmaz: testler sahte LLM istemcisiyle çalışır.
+      ANTHROPIC_API_KEY: ""
+      SECRET_KEY: ci-gecici-anahtar
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Bağımlılıkları yükle
+        run: pip install -r requirements.txt
+
+      - name: pytest
+        run: pytest
+
+      - name: Başlangıç kontrolü (python run.py ve /health)
+        run: |
+          python run.py > server.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:5000/health; then exit 0; fi
+            sleep 1
+          done
+          cat server.log
+          exit 1
