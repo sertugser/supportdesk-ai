@@ -27,8 +27,11 @@ def create_app(config_object=None):
     csrf.init_app(app)
     limiter.init_app(app)
 
+    from . import models  # noqa: F401  modeller db.metadata'ya kaydolsun
     from .blueprints.main import bp as main_bp
+    from .cli import register_cli
 
     app.register_blueprint(main_bp)
+    register_cli(app)
 
     return app

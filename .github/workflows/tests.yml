@@ -30,6 +30,11 @@ jobs:
       - name: pytest
         run: pytest
 
+      - name: flask init-db boş veritabanını kuruyor
+        run: |
+          flask init-db
+          python -c "import sqlite3; c = sqlite3.connect('instance/supportdesk.db'); n = c.execute(\"select count(*) from sqlite_master where type='table'\").fetchone()[0]; print(n, 'tablo'); assert n == 13"
+
       - name: Başlangıç kontrolü (python run.py ve /health)
         run: |
           python run.py > server.log 2>&1 &
