@@ -3,8 +3,8 @@ import pytest
 from datetime import datetime
 
 from app.extensions import db
-from app.models import Business, Order, User
-from app.services import orders
+from app.models import Business, KnowledgeEntry, Order, Product, User
+from app.services import knowledge, orders, products
 from app.services._scope import require_id
 
 
@@ -146,3 +146,80 @@ def test_kucuk_harfle_kayitli_kod_da_bulunur(veri):
         business_id=veri["a"].id, customer_id=veri["m1"].id, reference_code="PL-ESKI-01"
     )
     assert siparis.id == eski.id
+
+
+@pytest.fixture
+def katalog(veri):
+    a, b = veri["a"], veri["b"]
+    u_a_kalem = Product(business_id=a.id, name="Kalem", unit_price_kurus=1250)
+    u_a_defter = Product(business_id=a.id, name="Defter", unit_price_kurus=4000)
+    u_a_pasif = Product(business_id=a.id, name="Eski urun", is_active=False)
+    u_b_kalem = Product(business_id=b.id, name="Kalem", unit_price_kurus=900)
+    k_a_iade = KnowledgeEntry(business_id=a.id, title="Iade", content="14 gun")
+    k_a_kargo = KnowledgeEntry(business_id=a.id, title="Kargo", content="2 gun")
+    k_b_iade = KnowledgeEntry(business_id=b.id, title="Iade", content="30 gun")
+    db.session.add_all([u_a_kalem, u_a_defter, u_a_pasif, u_b_kalem,
+                        k_a_iade, k_a_kargo, k_b_iade])
+    db.session.commit()
+    return {
+        **veri,
+        "u_a_kalem": u_a_kalem, "u_a_defter": u_a_defter,
+        "u_a_pasif": u_a_pasif, "u_b_kalem": u_b_kalem,
+        "k_a_iade": k_a_iade, "k_a_kargo": k_a_kargo, "k_b_iade": k_b_iade,
+    }
+
+
+def test_urunler_ada_gore_ve_sadece_aktif(katalog):
+    urunler = products.list_products(business_id=katalog["a"].id)
+    assert [u.name for u in urunler] == ["Defter", "Kalem"]
+
+
+def test_pasif_urun_varsayilan_gizli(katalog):
+    urunler = products.list_products(business_id=katalog["a"].id, include_inactive=True)
+    assert [u.name for u in urunler] == ["Defter", "Eski urun", "Kalem"]
+    assert products.get_product(
+        business_id=katalog["a"].id, product_id=katalog["u_a_pasif"].id
+    ) is None
+    assert products.get_product(
+        business_id=katalog["a"].id, product_id=katalog["u_a_pasif"].id, include_inactive=True
+    ).id == katalog["u_a_pasif"].id
+
+
+def test_baska_isletmenin_urunu_gelmez(katalog):
+    assert products.get_product(
+        business_id=katalog["a"].id, product_id=katalog["u_b_kalem"].id
+    ) is None
+    urunler = products.list_products(business_id=katalog["b"].id)
+    assert [u.id for u in urunler] == [katalog["u_b_kalem"].id]
+
+
+def test_bilgi_kayitlari_basliga_gore_ve_sadece_kendi(katalog):
+    kayitlar = knowledge.list_entries(business_id=katalog["a"].id)
+    assert [k.title for k in kayitlar] == ["Iade", "Kargo"]
+    assert [k.content for k in kayitlar] == ["14 gun", "2 gun"]
+
+
+def test_baska_isletmenin_bilgi_kaydi_gelmez(katalog):
+    assert knowledge.get_entry(
+        business_id=katalog["a"].id, entry_id=katalog["k_b_iade"].id
+    ) is None
+    assert knowledge.get_entry(
+        business_id=katalog["b"].id, entry_id=katalog["k_b_iade"].id
+    ).content == "30 gun"
+
+
+def test_katalog_olmayan_isletme_bos(katalog):
+    assert products.list_products(business_id=9999) == []
+    assert knowledge.list_entries(business_id=9999) == []
+
+
+@pytest.mark.parametrize("kotu", [None, "1", True, 0])
+def test_katalog_fonksiyonlari_gecersiz_kimlikte_valueerror(katalog, kotu):
+    with pytest.raises(ValueError):
+        products.list_products(business_id=kotu)
+    with pytest.raises(ValueError):
+        products.get_product(business_id=katalog["a"].id, product_id=kotu)
+    with pytest.raises(ValueError):
+        knowledge.list_entries(business_id=kotu)
+    with pytest.raises(ValueError):
+        knowledge.get_entry(business_id=katalog["a"].id, entry_id=kotu)
