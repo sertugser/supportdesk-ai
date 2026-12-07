@@ -136,3 +136,13 @@ def test_siparis_fonksiyonlari_gecersiz_kimlikte_valueerror(veri, kotu):
 def test_siparis_fonksiyonlari_isimli_parametre_zorunlu(veri):
     with pytest.raises(TypeError):
         orders.get_order(veri["a"].id, veri["s_a_m1"].id)
+
+
+def test_kucuk_harfle_kayitli_kod_da_bulunur(veri):
+    eski = Order(business_id=veri["a"].id, customer_id=veri["m1"].id, reference_code=" pl-eski-01 ")
+    db.session.add(eski)
+    db.session.commit()
+    siparis = orders.get_customer_order(
+        business_id=veri["a"].id, customer_id=veri["m1"].id, reference_code="PL-ESKI-01"
+    )
+    assert siparis.id == eski.id

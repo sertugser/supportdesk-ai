@@ -4,6 +4,8 @@ Müşteri tarafı (ajan aracı, müşteri sayfası) business_id + customer_id il
 işletme paneli yalnızca business_id ile filtrelenir. Başka işletmenin ya da
 müşterinin siparişi için "yok" ile aynı sonuç döner.
 """
+from sqlalchemy import func
+
 from ..extensions import db
 from ..models import Order
 from ._scope import require_id
@@ -24,10 +26,18 @@ def get_customer_order(*, business_id, customer_id, reference_code):
     code = _normalize_reference(reference_code)
     if not code:
         return None
+    # Kayıtlı kod küçük harfli ya da boşluklu olabilir: iki taraf da normalize edilir.
+    # UNIQUE kısıtı harf duyarlı olduğundan "A-1" ve "a-1" birlikte var olabilir;
+    # o durumda hata yerine en eski kayıt döner.
     return (
         db.session.query(Order)
-        .filter_by(business_id=business_id, customer_id=customer_id, reference_code=code)
-        .one_or_none()
+        .filter(
+            Order.business_id == business_id,
+            Order.customer_id == customer_id,
+            func.upper(func.trim(Order.reference_code)) == code,
+        )
+        .order_by(Order.id)
+        .first()
     )
 
 
