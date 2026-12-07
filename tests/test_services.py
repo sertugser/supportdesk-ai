@@ -47,7 +47,7 @@ def test_require_id_gecerli_tamsayiyi_dondurur():
     assert require_id(5, "business_id") == 5
 
 
-@pytest.mark.parametrize("deger", [None, "1", True, False, 0, -3, 1.0])
+@pytest.mark.parametrize("deger", [None, "1", True, False, 0, -3, 1.0, 2**63])
 def test_require_id_gecersiz_degerde_valueerror(deger):
     with pytest.raises(ValueError):
         require_id(deger, "business_id")
@@ -119,7 +119,7 @@ def test_get_order_baska_isletmenin_siparisini_vermez(veri):
     assert orders.get_order(business_id=veri["b"].id, order_id=veri["s_b_m1"].id).id == veri["s_b_m1"].id
 
 
-@pytest.mark.parametrize("kotu", [None, "1", True, 0])
+@pytest.mark.parametrize("kotu", [None, "1", True, 0, 2**63])
 def test_siparis_fonksiyonlari_gecersiz_kimlikte_valueerror(veri, kotu):
     with pytest.raises(ValueError):
         orders.get_customer_order(business_id=kotu, customer_id=veri["m1"].id, reference_code="X")
@@ -213,7 +213,7 @@ def test_katalog_olmayan_isletme_bos(katalog):
     assert knowledge.list_entries(business_id=9999) == []
 
 
-@pytest.mark.parametrize("kotu", [None, "1", True, 0])
+@pytest.mark.parametrize("kotu", [None, "1", True, 0, 2**63])
 def test_katalog_fonksiyonlari_gecersiz_kimlikte_valueerror(katalog, kotu):
     with pytest.raises(ValueError):
         products.list_products(business_id=kotu)
@@ -358,7 +358,7 @@ def test_kayit_listesi_ve_getir_isletmeye_gore(konusmalar):
     assert tickets.list_tickets(business_id=9999) == []
 
 
-@pytest.mark.parametrize("kotu", [None, "1", True, 0])
+@pytest.mark.parametrize("kotu", [None, "1", True, 0, 2**63])
 def test_kayit_fonksiyonlari_gecersiz_kimlikte_valueerror(konusmalar, kotu):
     with pytest.raises(ValueError):
         tickets.open_or_update_ticket(
