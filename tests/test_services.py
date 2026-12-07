@@ -379,3 +379,29 @@ def test_kayit_fonksiyonlari_gecersiz_kimlikte_valueerror(konusmalar, kotu):
         tickets.list_tickets(business_id=kotu)
     with pytest.raises(ValueError):
         tickets.get_ticket(business_id=konusmalar["a"].id, ticket_id=kotu)
+
+
+@pytest.mark.parametrize("ozet", [None, 123, ["x"]])
+def test_metin_olmayan_ozet_valueerror_ve_eski_ozet_korunur(konusmalar, ozet):
+    kayit, _ = _ac(konusmalar)
+    with pytest.raises(ValueError):
+        _ac(konusmalar, summary=ozet)
+    db.session.refresh(kayit)
+    assert kayit.summary == "Siparis 5 gundur yolda"
+
+
+def test_kod_cakismasinda_geri_alinir_ve_yeniden_denenir(konusmalar, monkeypatch):
+    _ac(konusmalar)  # DK-0001
+    gercek = tickets._sonraki_kod
+    cagri = {"n": 0}
+
+    def eski_kod(business_id):
+        # Eşzamanlı başka bir istek aynı numarayı almış gibi: ilk denemede dolu kod.
+        cagri["n"] += 1
+        return "DK-0001" if cagri["n"] == 1 else gercek(business_id)
+
+    monkeypatch.setattr(tickets, "_sonraki_kod", eski_kod)
+    kayit, yeni = _ac(konusmalar, konusma="k_a_m2", musteri="m2")
+    assert yeni is True
+    assert kayit.reference_code == "DK-0002"
+    assert db.session.query(Ticket).count() == 2

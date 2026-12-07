@@ -4,6 +4,8 @@ Ajanın "kayıt aç" aracı open_or_update_ticket'i kullanır: konuşma bu işle
 ve bu müşteriye ait değilse hiçbir şey yazılmaz. Bir konuşmada en fazla bir
 kayıt olur; tekrar çağrı aynı kaydı günceller.
 """
+from sqlalchemy.exc import IntegrityError
+
 from ..extensions import db
 from ..models import TICKET_PRIORITIES, Conversation, Ticket
 from ._scope import require_id
@@ -11,6 +13,7 @@ from ._scope import require_id
 _KOD_ON_EKI = "DK-"
 _KONU_UZUNLUK = 200
 _ONCELIK_SIRASI = {"low": 0, "normal": 1, "high": 2}
+_DENEME = 3
 
 
 def _sonraki_kod(business_id):
@@ -37,9 +40,23 @@ def open_or_update_ticket(*, business_id, customer_id, conversation_id, subject,
         raise ValueError("Kayıt konusu boş olamaz.")
     if not isinstance(priority, str) or priority not in TICKET_PRIORITIES:
         raise ValueError(f"Geçersiz öncelik: {priority!r}")
+    if not isinstance(summary, str):
+        raise ValueError("Kayıt özeti metin olmalı.")
     subject = subject.strip()[:_KONU_UZUNLUK]
-    summary = summary if isinstance(summary, str) else ""
 
+    # Eşzamanlı iki istek aynı kodu ya da aynı konuşmayı yazarsa UNIQUE ihlali olur:
+    # oturum geri alınır ve baştan okunarak yeniden denenir.
+    for deneme in range(_DENEME):
+        try:
+            return _ac_ya_da_guncelle(business_id, customer_id, conversation_id,
+                                      subject, summary, priority)
+        except IntegrityError:
+            db.session.rollback()
+            if deneme == _DENEME - 1:
+                raise
+
+
+def _ac_ya_da_guncelle(business_id, customer_id, conversation_id, subject, summary, priority):
     konusma = (
         db.session.query(Conversation)
         .filter_by(id=conversation_id, business_id=business_id, customer_id=customer_id)
