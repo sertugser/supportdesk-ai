@@ -3,8 +3,8 @@ import pytest
 from datetime import datetime
 
 from app.extensions import db
-from app.models import Business, KnowledgeEntry, Order, Product, User
-from app.services import knowledge, orders, products
+from app.models import Business, Conversation, KnowledgeEntry, Order, Product, Ticket, User
+from app.services import knowledge, orders, products, tickets
 from app.services._scope import require_id
 
 
@@ -47,7 +47,7 @@ def test_require_id_gecerli_tamsayiyi_dondurur():
     assert require_id(5, "business_id") == 5
 
 
-@pytest.mark.parametrize("deger", [None, "1", True, False, 0, -3, 1.0])
+@pytest.mark.parametrize("deger", [None, "1", True, False, 0, -3, 1.0, 2**63])
 def test_require_id_gecersiz_degerde_valueerror(deger):
     with pytest.raises(ValueError):
         require_id(deger, "business_id")
@@ -119,7 +119,7 @@ def test_get_order_baska_isletmenin_siparisini_vermez(veri):
     assert orders.get_order(business_id=veri["b"].id, order_id=veri["s_b_m1"].id).id == veri["s_b_m1"].id
 
 
-@pytest.mark.parametrize("kotu", [None, "1", True, 0])
+@pytest.mark.parametrize("kotu", [None, "1", True, 0, 2**63])
 def test_siparis_fonksiyonlari_gecersiz_kimlikte_valueerror(veri, kotu):
     with pytest.raises(ValueError):
         orders.get_customer_order(business_id=kotu, customer_id=veri["m1"].id, reference_code="X")
@@ -213,7 +213,7 @@ def test_katalog_olmayan_isletme_bos(katalog):
     assert knowledge.list_entries(business_id=9999) == []
 
 
-@pytest.mark.parametrize("kotu", [None, "1", True, 0])
+@pytest.mark.parametrize("kotu", [None, "1", True, 0, 2**63])
 def test_katalog_fonksiyonlari_gecersiz_kimlikte_valueerror(katalog, kotu):
     with pytest.raises(ValueError):
         products.list_products(business_id=kotu)
@@ -223,3 +223,185 @@ def test_katalog_fonksiyonlari_gecersiz_kimlikte_valueerror(katalog, kotu):
         knowledge.list_entries(business_id=kotu)
     with pytest.raises(ValueError):
         knowledge.get_entry(business_id=katalog["a"].id, entry_id=kotu)
+
+
+@pytest.fixture
+def konusmalar(veri):
+    a, b, m1, m2 = veri["a"], veri["b"], veri["m1"], veri["m2"]
+    k_a_m1 = Conversation(business_id=a.id, customer_id=m1.id)
+    k_a_m2 = Conversation(business_id=a.id, customer_id=m2.id)
+    k_b_m1 = Conversation(business_id=b.id, customer_id=m1.id)
+    k_a_m1_iki = Conversation(business_id=a.id, customer_id=m1.id)
+    db.session.add_all([k_a_m1, k_a_m2, k_b_m1, k_a_m1_iki])
+    db.session.commit()
+    return {
+        **veri,
+        "k_a_m1": k_a_m1, "k_a_m2": k_a_m2,
+        "k_b_m1": k_b_m1, "k_a_m1_iki": k_a_m1_iki,
+    }
+
+
+def _ac(d, konusma="k_a_m1", isletme="a", musteri="m1", **kw):
+    kw.setdefault("subject", "Kargo gecikti")
+    kw.setdefault("summary", "Siparis 5 gundur yolda")
+    return tickets.open_or_update_ticket(
+        business_id=d[isletme].id, customer_id=d[musteri].id,
+        conversation_id=d[konusma].id, **kw,
+    )
+
+
+def test_yeni_kayit_dogru_isletme_ve_musteriyle_acilir(konusmalar):
+    kayit, yeni = _ac(konusmalar)
+    assert yeni is True
+    assert kayit.business_id == konusmalar["a"].id
+    assert kayit.customer_id == konusmalar["m1"].id
+    assert kayit.conversation_id == konusmalar["k_a_m1"].id
+    assert kayit.subject == "Kargo gecikti"
+    assert kayit.summary == "Siparis 5 gundur yolda"
+    assert kayit.priority == "normal"
+    assert kayit.status == "open"
+    assert kayit.reference_code == "DK-0001"
+
+
+def test_ikinci_cagri_ayni_kaydi_gunceller(konusmalar):
+    _ac(konusmalar)
+    kayit, yeni = _ac(konusmalar, subject="Yeni konu", summary="Yeni ozet")
+    assert yeni is False
+    assert kayit.subject == "Yeni konu"
+    assert kayit.summary == "Yeni ozet"
+    assert kayit.reference_code == "DK-0001"
+    assert db.session.query(Ticket).count() == 1
+
+
+def test_baska_musterinin_konusmasina_kayit_acilmaz(konusmalar):
+    assert _ac(konusmalar, konusma="k_a_m2", musteri="m1") == (None, False)
+    assert db.session.query(Ticket).count() == 0
+
+
+def test_baska_isletmenin_konusmasina_kayit_acilmaz(konusmalar):
+    assert _ac(konusmalar, konusma="k_b_m1", isletme="a", musteri="m1") == (None, False)
+    assert db.session.query(Ticket).count() == 0
+
+
+def test_olmayan_konusmaya_kayit_acilmaz(konusmalar):
+    assert tickets.open_or_update_ticket(
+        business_id=konusmalar["a"].id, customer_id=konusmalar["m1"].id,
+        conversation_id=99999, subject="x", summary="y",
+    ) == (None, False)
+
+
+def test_kayit_kodu_isletme_basina_sirali(konusmalar):
+    assert _ac(konusmalar)[0].reference_code == "DK-0001"
+    assert _ac(konusmalar, konusma="k_a_m2", musteri="m2")[0].reference_code == "DK-0002"
+    assert _ac(konusmalar, konusma="k_b_m1", isletme="b", musteri="m1")[0].reference_code == "DK-0001"
+    assert _ac(konusmalar, konusma="k_a_m1_iki")[0].reference_code == "DK-0003"
+
+
+def test_oncelik_dusurulmez(konusmalar):
+    _ac(konusmalar, priority="high")
+    kayit, _ = _ac(konusmalar, priority="low")
+    assert kayit.priority == "high"
+    kayit, _ = _ac(konusmalar, priority="high")
+    assert kayit.priority == "high"
+
+
+def test_oncelik_yukseltilir(konusmalar):
+    _ac(konusmalar, priority="low")
+    kayit, _ = _ac(konusmalar, priority="normal")
+    assert kayit.priority == "normal"
+
+
+def test_kapali_kayit_yeniden_acilir(konusmalar):
+    kayit, _ = _ac(konusmalar)
+    kayit.status = "closed"
+    db.session.commit()
+    kayit, yeni = _ac(konusmalar)
+    assert kayit.status == "open"
+    assert yeni is False
+
+
+def test_islemdeki_kayit_durumu_korunur(konusmalar):
+    kayit, _ = _ac(konusmalar)
+    kayit.status = "in_progress"
+    db.session.commit()
+    kayit, yeni = _ac(konusmalar)
+    assert kayit.status == "in_progress"
+    assert yeni is False
+
+
+def test_uzun_konu_200_karaktere_kirpilir(konusmalar):
+    kayit, _ = _ac(konusmalar, subject="x" * 250)
+    assert len(kayit.subject) == 200
+
+
+@pytest.mark.parametrize("konu", ["", "   ", None])
+def test_bos_konu_valueerror(konusmalar, konu):
+    with pytest.raises(ValueError):
+        _ac(konusmalar, subject=konu)
+    assert db.session.query(Ticket).count() == 0
+
+
+@pytest.mark.parametrize("oncelik", ["urgent", "", None, "HIGH"])
+def test_gecersiz_oncelik_valueerror(konusmalar, oncelik):
+    with pytest.raises(ValueError):
+        _ac(konusmalar, priority=oncelik)
+    assert db.session.query(Ticket).count() == 0
+
+
+def test_kayit_listesi_ve_getir_isletmeye_gore(konusmalar):
+    ilk, _ = _ac(konusmalar)
+    ikinci, _ = _ac(konusmalar, konusma="k_a_m2", musteri="m2")
+    b_kayit, _ = _ac(konusmalar, konusma="k_b_m1", isletme="b", musteri="m1")
+    assert [t.id for t in tickets.list_tickets(business_id=konusmalar["a"].id)] == [ikinci.id, ilk.id]
+    assert tickets.get_ticket(business_id=konusmalar["a"].id, ticket_id=b_kayit.id) is None
+    assert tickets.get_ticket(business_id=konusmalar["b"].id, ticket_id=b_kayit.id).id == b_kayit.id
+    assert tickets.list_tickets(business_id=9999) == []
+
+
+@pytest.mark.parametrize("kotu", [None, "1", True, 0, 2**63])
+def test_kayit_fonksiyonlari_gecersiz_kimlikte_valueerror(konusmalar, kotu):
+    with pytest.raises(ValueError):
+        tickets.open_or_update_ticket(
+            business_id=kotu, customer_id=konusmalar["m1"].id,
+            conversation_id=konusmalar["k_a_m1"].id, subject="x", summary="y",
+        )
+    with pytest.raises(ValueError):
+        tickets.open_or_update_ticket(
+            business_id=konusmalar["a"].id, customer_id=kotu,
+            conversation_id=konusmalar["k_a_m1"].id, subject="x", summary="y",
+        )
+    with pytest.raises(ValueError):
+        tickets.open_or_update_ticket(
+            business_id=konusmalar["a"].id, customer_id=konusmalar["m1"].id,
+            conversation_id=kotu, subject="x", summary="y",
+        )
+    with pytest.raises(ValueError):
+        tickets.list_tickets(business_id=kotu)
+    with pytest.raises(ValueError):
+        tickets.get_ticket(business_id=konusmalar["a"].id, ticket_id=kotu)
+
+
+@pytest.mark.parametrize("ozet", [None, 123, ["x"]])
+def test_metin_olmayan_ozet_valueerror_ve_eski_ozet_korunur(konusmalar, ozet):
+    kayit, _ = _ac(konusmalar)
+    with pytest.raises(ValueError):
+        _ac(konusmalar, summary=ozet)
+    db.session.refresh(kayit)
+    assert kayit.summary == "Siparis 5 gundur yolda"
+
+
+def test_kod_cakismasinda_geri_alinir_ve_yeniden_denenir(konusmalar, monkeypatch):
+    _ac(konusmalar)  # DK-0001
+    gercek = tickets._sonraki_kod
+    cagri = {"n": 0}
+
+    def eski_kod(business_id):
+        # Eşzamanlı başka bir istek aynı numarayı almış gibi: ilk denemede dolu kod.
+        cagri["n"] += 1
+        return "DK-0001" if cagri["n"] == 1 else gercek(business_id)
+
+    monkeypatch.setattr(tickets, "_sonraki_kod", eski_kod)
+    kayit, yeni = _ac(konusmalar, konusma="k_a_m2", musteri="m2")
+    assert yeni is True
+    assert kayit.reference_code == "DK-0002"
+    assert db.session.query(Ticket).count() == 2
