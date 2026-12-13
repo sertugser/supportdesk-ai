@@ -11,6 +11,8 @@ class Config:
     # Boşsa create_app() instance/supportdesk.db yolunu kullanır.
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or None
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Hata mesajlarına ve log'a SQL parametreleri (şifre özeti, mesaj) yazılmasın.
+    SQLALCHEMY_ENGINE_OPTIONS = {"hide_parameters": True}
 
     ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
     MODEL_NAME = os.environ.get("MODEL_NAME") or "claude-haiku-5-5"
