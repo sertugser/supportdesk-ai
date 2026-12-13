@@ -1,0 +1,128 @@
+"""İşletmeler arası veri izolasyonu (SD-12/A): servis katmanı.
+
+A işletmesinin verisi B işletmesinin business_id'siyle istenir; her fonksiyon
+"kayıt yok" ile aynı sonucu vermelidir. Servis katmanına yeni bir fonksiyon
+eklenip buraya senaryosu yazılmazsa test kırmızıya döner.
+
+Araç argümanı senaryoları araç testlerinde; URL, API gövdesi ve panel sayfası
+senaryoları SD-04/B ve SD-09 ile eklenecek.
+"""
+import inspect
+
+import pytest
+
+from app.extensions import db
+from app.models import (
+    Business,
+    Conversation,
+    KnowledgeEntry,
+    Message,
+    Order,
+    Product,
+    Ticket,
+    User,
+)
+from app.services import knowledge, orders, products, tickets, usage
+
+# İşletmeye göre filtrelenen modüller. accounts kullanıcı hesabıdır, işletmesi yoktur.
+MODULLER = (knowledge, orders, products, tickets, usage)
+
+
+def _kullanici(ad, rol):
+    kullanici = User(username=ad, password_hash="hash", role=rol)
+    db.session.add(kullanici)
+    return kullanici
+
+
+@pytest.fixture
+def veri(app):
+    """Bütün veriler A işletmesinindir; B işletmesi boştur."""
+    a = Business(owner=_kullanici("sahip_a", "owner"), name="A", slug="isletme-a")
+    b = Business(owner=_kullanici("sahip_b", "owner"), name="B", slug="isletme-b")
+    musteri = _kullanici("musteri", "customer")
+    db.session.add_all([a, b])
+    db.session.commit()
+
+    siparis = Order(business_id=a.id, customer_id=musteri.id, reference_code="PL-1")
+    urun = Product(business_id=a.id, name="Kupa", unit_price_kurus=100)
+    bilgi = KnowledgeEntry(business_id=a.id, title="İade", content="14 gün")
+    konusma = Conversation(business_id=a.id, customer_id=musteri.id)
+    db.session.add_all([siparis, urun, bilgi, konusma])
+    db.session.commit()
+    kayit = Ticket(business_id=a.id, customer_id=musteri.id, conversation_id=konusma.id,
+                   reference_code="DK-0001", subject="Konu")
+    mesaj = Message(business_id=a.id, conversation_id=konusma.id, role="user",
+                    input_tokens=7)
+    db.session.add_all([kayit, mesaj])
+    db.session.commit()
+
+    return {
+        "a": a.id, "b": b.id, "musteri": musteri.id, "siparis": siparis.id,
+        "urun": urun.id, "bilgi": bilgi.id, "konusma": konusma.id, "kayit": kayit.id,
+    }
+
+
+# fonksiyon -> (business_id dışındaki argümanlar, başka işletme için beklenen sonuç)
+SENARYOLAR = {
+    knowledge.list_entries: (lambda v: {}, []),
+    knowledge.get_entry: (lambda v: {"entry_id": v["bilgi"]}, None),
+    orders.get_customer_order: (
+        lambda v: {"customer_id": v["musteri"], "reference_code": "PL-1"}, None),
+    orders.list_customer_orders: (lambda v: {"customer_id": v["musteri"]}, []),
+    orders.get_order: (lambda v: {"order_id": v["siparis"]}, None),
+    orders.list_orders: (lambda v: {}, []),
+    products.list_products: (lambda v: {"include_inactive": True}, []),
+    products.get_product: (
+        lambda v: {"product_id": v["urun"], "include_inactive": True}, None),
+    tickets.open_or_update_ticket: (
+        lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"],
+                   "subject": "Başka", "summary": "Başka"}, (None, False)),
+    tickets.list_tickets: (lambda v: {}, []),
+    tickets.get_ticket: (lambda v: {"ticket_id": v["kayit"]}, None),
+    usage.count_customer_messages_today: (lambda v: {"customer_id": v["musteri"]}, 0),
+    usage.message_limit_reached: (
+        lambda v: {"customer_id": v["musteri"], "limit": 1}, False),
+    usage.token_usage_today: (
+        lambda v: {"limit": 10, "warn_ratio": 0.5},
+        {"used": 0, "limit": 10, "warning": False, "exceeded": False}),
+}
+
+
+def _ad(fonksiyon):
+    return f"{fonksiyon.__module__.rsplit('.', 1)[-1]}.{fonksiyon.__name__}"
+
+
+def _herkese_acik_fonksiyonlar():
+    return [
+        nesne
+        for modul in MODULLER
+        for ad, nesne in inspect.getmembers(modul, inspect.isfunction)
+        if not ad.startswith("_") and nesne.__module__ == modul.__name__
+    ]
+
+
+def test_her_servis_fonksiyonunun_senaryosu_var():
+    eksik = [_ad(f) for f in _herkese_acik_fonksiyonlar() if f not in SENARYOLAR]
+    assert eksik == []
+
+
+@pytest.mark.parametrize("fonksiyon", SENARYOLAR, ids=_ad)
+def test_business_id_zorunlu_ve_isimli(fonksiyon):
+    parametre = inspect.signature(fonksiyon).parameters["business_id"]
+    assert parametre.kind is inspect.Parameter.KEYWORD_ONLY
+    assert parametre.default is inspect.Parameter.empty
+
+
+@pytest.mark.parametrize("fonksiyon", SENARYOLAR, ids=_ad)
+def test_baska_isletmenin_kimligiyle_veri_gelmez(veri, fonksiyon):
+    argumanlar, beklenen = SENARYOLAR[fonksiyon]
+    assert fonksiyon(business_id=veri["b"], **argumanlar(veri)) == beklenen
+    # A'nın kaydı değişmedi, B için yeni kayıt açılmadı.
+    assert db.session.query(Ticket.business_id, Ticket.subject).all() == [(veri["a"], "Konu")]
+
+
+@pytest.mark.parametrize("fonksiyon", SENARYOLAR, ids=_ad)
+def test_dogru_isletme_kimligiyle_veri_gelir(veri, fonksiyon):
+    """Kontrol: yukarıdaki boş sonuç veri yokluğundan değil, filtreden geliyor."""
+    argumanlar, beklenen = SENARYOLAR[fonksiyon]
+    assert fonksiyon(business_id=veri["a"], **argumanlar(veri)) != beklenen
