@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# fetch ile yapılan POST istekleri bu değeri X-CSRFToken başlığıyla gönderir (SD-02/C). #}
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}SupportDesk AI{% endblock %}</title>
   {# Bootstrap yerel kopyası ve tam şablon SD-03/B'de eklenecek. #}
 </head>
