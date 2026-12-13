@@ -5,7 +5,7 @@ from flask import Blueprint, current_app, flash, redirect, render_template, requ
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import IntegrityError
 
-from ..extensions import db, login_manager
+from ..extensions import db, limiter, login_manager
 from ..forms.auth import LoginForm, RegisterForm
 from ..models import User
 from ..services.accounts import authenticate, create_user, kayit_izinli_mi, username_taken
@@ -43,6 +43,7 @@ def _giris_sonrasi_adres():
 
 
 @bp.route("/register", methods=["GET", "POST"])
+@limiter.limit(lambda: current_app.config["REGISTER_RATE_LIMIT"], methods=["POST"])
 def register():
     if current_user.is_authenticated:
         return redirect(url_for("main.me"))
@@ -72,6 +73,11 @@ def register():
 
 
 @bp.route("/login", methods=["GET", "POST"])
+@limiter.limit(
+    lambda: current_app.config["LOGIN_RATE_LIMIT"],
+    methods=["POST"],
+    deduct_when=lambda cevap: cevap.status_code != 302,  # başarılı giriş sayılmaz
+)
 def login():
     if current_user.is_authenticated:
         return redirect(_giris_sonrasi_adres())

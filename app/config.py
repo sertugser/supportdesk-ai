@@ -26,6 +26,15 @@ class Config:
     RATELIMIT_STORAGE_URI = "memory://"
     RATELIMIT_HEADERS_ENABLED = True
 
+    # Sınırlar (SD-12/B). Hız sınırı IP başına; giriş sayfasında yalnızca
+    # başarısız denemeler sayılır.
+    LOGIN_RATE_LIMIT = os.environ.get("LOGIN_RATE_LIMIT") or "5 per minute;30 per hour"
+    REGISTER_RATE_LIMIT = os.environ.get("REGISTER_RATE_LIMIT") or "10 per hour"
+    # Müşteri başına günlük soru ve işletme başına günlük token (SD-04/B uygular).
+    GUNLUK_MESAJ_LIMITI = int(os.environ.get("GUNLUK_MESAJ_LIMITI") or 50)
+    GUNLUK_TOKEN_LIMITI = int(os.environ.get("GUNLUK_TOKEN_LIMITI") or 200_000)
+    TOKEN_UYARI_ORANI = float(os.environ.get("TOKEN_UYARI_ORANI") or 0.8)
+
 
 class TestConfig(Config):
     TESTING = True
