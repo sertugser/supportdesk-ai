@@ -26,7 +26,9 @@ class Config:
     LLM_BASE_URL = os.environ.get("LLM_BASE_URL") or None
     LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT") or 30)
     LLM_MAX_RETRIES = int(os.environ.get("LLM_MAX_RETRIES") or 2)
-    LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS") or 2048)
+    # Token tasarrufu: cevap tavanı ve modele giden geçmiş mesaj sayısı.
+    LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS") or 1024)
+    LLM_HISTORY_LIMIT = int(os.environ.get("LLM_HISTORY_LIMIT") or 8)
 
     # Doluysa yalnızca bu alan adındaki e-postalarla kayıt olunabilir.
     IZIN_VERILEN_ALAN_ADI = os.environ.get("IZIN_VERILEN_ALAN_ADI", "").strip().lower()

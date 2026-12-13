@@ -17,7 +17,10 @@ from app.agent.tools import create_ticket, order_status  # noqa: E402
 SISTEM = (
     "Sen bir matbaanın Türkçe konuşan müşteri destek asistanısın. Sipariş, fiyat ve "
     "destek kaydı işlerinde araçları kullan. Fiyatı kendin hesaplama. Eksik bilgi "
-    "varsa aracı çağırmadan önce sor. Sipariş ve fiyat bilgisi uydurma."
+    "varsa aracı çağırmadan önce sor. Sipariş ve fiyat bilgisi uydurma. "
+    "Kısa yaz: en fazla 3 cümle, düz metin. "
+    "Fiyat için ürün ve adet söylenmeden estimate_price çağırma. "
+    "Şikayet ya da yetkili isteğinde sormadan create_ticket çağır."
 )
 ARACLAR = [
     {"name": m.NAME, "description": m.DESCRIPTION, "input_schema": m.INPUT_SCHEMA}
@@ -25,7 +28,7 @@ ARACLAR = [
 ] + [{
     # estimate_price SD-07/A'da yazılacak; deneme için sahte tanım.
     "name": "estimate_price",
-    "description": "Ürün ve adede göre tahmini fiyat hesaplar.",
+    "description": "Tahmini fiyat. Ürün ya da adet yoksa sor.",
     "input_schema": {
         "type": "object",
         "properties": {"product": {"type": "string"}, "quantity": {"type": "integer"}},
@@ -57,13 +60,14 @@ def main():
             print(f"Ayar eksik: {hata}")
             return 1
         print(f"Sağlayıcı: {istemci.provider}, model: {istemci.model}\n")
-        dogru, ikinci_tur = 0, False
+        dogru, ikinci_tur, girdi, cikti = 0, False, 0, 0
         for sira, (mesaj, beklenen) in enumerate(SENARYOLAR, 1):
             gecmis = [llm.user_message(mesaj)]
             try:
                 cevap = istemci.complete(system=SISTEM, messages=gecmis, tools=ARACLAR)
                 secilen = cevap.tool_calls[0].name if cevap.tool_calls else None
                 dogru += secilen == beklenen
+                girdi, cikti = girdi + cevap.input_tokens, cikti + cevap.output_tokens
                 print(f"{'✓' if secilen == beklenen else '✗'} {sira:2}. {mesaj}")
                 print(f"      araç: {secilen} (beklenen: {beklenen}), {cevap.duration_ms} ms, "
                       f"token {cevap.input_tokens}+{cevap.output_tokens}")
@@ -84,6 +88,7 @@ def main():
                 print(f"! {sira:2}. {mesaj}\n      {type(hata).__name__}: {hata}")
                 return 1
         print(f"\nDoğru araç seçimi: {dogru}/{len(SENARYOLAR)}")
+        print(f"Toplam token (10 ilk istek): {girdi} girdi + {cikti} çıktı")
     return 0
 
 

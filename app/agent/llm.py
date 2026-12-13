@@ -34,6 +34,8 @@ _SAGLAYICILAR = {
     "openai": ("LLM_API_KEY", None),
 }
 _TEKRAR_EDILEN = {429, 500, 502, 503, 504, 529}
+# Sunucu doğrulaması için olan, modele gönderilmesi gerekmeyen şema alanları.
+_SUNUCU_ALANLARI = ("additionalProperties", "maxLength")
 
 
 class LLMError(Exception):
@@ -83,11 +85,35 @@ def user_message(text):
 
 def tool_result_message(call, result):
     return {"role": "tool", "tool_call_id": call.id, "name": call.name,
-            "content": json.dumps(result, ensure_ascii=False)}
+            "content": json.dumps(result, ensure_ascii=False, separators=(",", ":"))}
+
+
+def recent_messages(messages, limit):
+    """Token tasarrufu: geçmişin son `limit` mesajı.
+
+    Kesit her zaman bir müşteri mesajıyla başlar (araç sonucu yalnız kalmaz);
+    süren tur limitten uzunsa bölünmeden gönderilir.
+    """
+    if len(messages) <= limit:
+        return messages
+    sorular = [i for i, m in enumerate(messages) if m["role"] == "user"]
+    if not sorular:
+        return messages
+    bas = next((i for i in sorular if i >= len(messages) - limit), sorular[-1])
+    return messages[bas:]
+
+
+def _yalin_sema(sema):
+    """Şemanın kopyasını yalnızca sunucuda kullanılan alanlar olmadan döndürür."""
+    yalin = {k: v for k, v in sema.items() if k not in _SUNUCU_ALANLARI}
+    if "properties" in yalin:
+        yalin["properties"] = {ad: _yalin_sema(alt) for ad, alt in yalin["properties"].items()}
+    return yalin
 
 
 class _Client:
     provider = ""
+    history_limit = 8
 
     def _cevap(self, baslangic, text, tool_calls, raw, input_tokens, output_tokens):
         sure = int((time.monotonic() - baslangic) * 1000)
@@ -100,10 +126,11 @@ class _Client:
 
 class OpenAICompatClient(_Client):
     def __init__(self, *, provider, model, api_key, base_url, timeout=30, retries=2,
-                 max_tokens=2048, http=None, sleep=time.sleep):
+                 max_tokens=1024, history_limit=8, http=None, sleep=time.sleep):
         self.provider, self.model, self.api_key = provider, model, api_key
         self.base_url = base_url.rstrip("/")
         self.retries, self.max_tokens = retries, max_tokens
+        self.history_limit = history_limit
         self._http = http or httpx.Client(timeout=timeout)
         self._sleep = sleep
 
@@ -112,13 +139,13 @@ class OpenAICompatClient(_Client):
             "model": self.model,
             "max_tokens": self.max_tokens,
             "messages": [{"role": "system", "content": system}]
-            + [self._cevir(m) for m in messages],
+            + [self._cevir(m) for m in recent_messages(messages, self.history_limit)],
         }
         if tools:
             govde["tools"] = [
                 {"type": "function", "function": {
                     "name": t["name"], "description": t["description"],
-                    "parameters": t["input_schema"]}}
+                    "parameters": _yalin_sema(t["input_schema"])}}
                 for t in tools
             ]
         baslangic = time.monotonic()
@@ -216,18 +243,19 @@ class AnthropicClient(_Client):
     provider = "anthropic"
 
     def __init__(self, *, model, api_key, base_url=None, timeout=30, retries=2,
-                 max_tokens=2048, sdk=None):
+                 max_tokens=1024, history_limit=8, sdk=None):
         self.model, self.api_key, self.base_url = model, api_key, base_url
-        self.max_tokens = max_tokens
+        self.max_tokens, self.history_limit = max_tokens, history_limit
         # Zaman aşımı ve üstel beklemeli yeniden deneme SDK'nındır.
         self._sdk = sdk or anthropic.Anthropic(
             api_key=api_key, base_url=base_url, timeout=timeout, max_retries=retries)
 
     def complete(self, *, system, messages, tools=()):
         istek = {"model": self.model, "max_tokens": self.max_tokens, "system": system,
-                 "messages": self._cevir(messages)}
+                 "messages": self._cevir(recent_messages(messages, self.history_limit))}
         if tools:
-            istek["tools"] = list(tools)
+            istek["tools"] = [{**t, "input_schema": _yalin_sema(t["input_schema"])}
+                              for t in tools]
         baslangic = time.monotonic()
         try:
             cevap = self._sdk.messages.create(**istek)
@@ -283,7 +311,8 @@ def create_client(config):
         "model": model, "api_key": anahtar,
         "timeout": config.get("LLM_TIMEOUT") or 30,
         "retries": config.get("LLM_MAX_RETRIES", 2),
-        "max_tokens": config.get("LLM_MAX_TOKENS") or 2048,
+        "max_tokens": config.get("LLM_MAX_TOKENS") or 1024,
+        "history_limit": config.get("LLM_HISTORY_LIMIT") or 8,
     }
     if saglayici == "anthropic":
         return AnthropicClient(base_url=config.get("ANTHROPIC_BASE_URL") or None, **ortak)

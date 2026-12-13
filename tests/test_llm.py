@@ -287,3 +287,75 @@ def test_kisa_yer_tutucu_anahtar_logu_bozmaz(app):
 
     app.config["LLM_API_KEY"] = "ollama"
     assert gizle("ollama sunucusu kapali") == "ollama sunucusu kapali"
+
+
+# --- token tasarrufu ---------------------------------------------------------
+
+def _tur(n):
+    return [llm.user_message(f"soru {n}"),
+            {"role": "assistant", "content": f"cevap {n}"}]
+
+
+def _gonderilen_sorular(mesajlar, limit):
+    sunucu = Sunucu(_openai_cevabi("ok"))
+    istemci = sunucu.istemci()
+    istemci.history_limit = limit
+    _sor(istemci, mesajlar)
+    return [m["content"] for m in sunucu.govde()["messages"][1:]]
+
+
+def test_gecmisin_yalnizca_son_mesajlari_gider():
+    mesajlar = _tur(1) + _tur(2) + _tur(3) + [llm.user_message("soru 4")]
+    assert _gonderilen_sorular(mesajlar, 3) == ["soru 3", "cevap 3", "soru 4"]
+
+
+def test_kirpma_hep_musteri_mesajiyla_baslar():
+    mesajlar = _tur(1) + _tur(2) + [llm.user_message("soru 3")]
+    assert _gonderilen_sorular(mesajlar, 4) == ["soru 2", "cevap 2", "soru 3"]
+
+
+def test_suren_tur_limitten_uzunsa_bolunmez():
+    cagri = llm.ToolCall("c1", "get_order_status", {})
+    mesajlar = _tur(1) + [
+        llm.user_message("soru 2"),
+        {"role": "assistant", "content": "", "tool_calls": [cagri]},
+        llm.tool_result_message(cagri, {"ok": True}),
+    ]
+    assert _gonderilen_sorular(mesajlar, 1)[0] == "soru 2"
+    assert len(_gonderilen_sorular(mesajlar, 1)) == 3
+
+
+def test_arac_sonucu_bosluksuz_json():
+    cagri = llm.ToolCall("c1", "x", {})
+    assert llm.tool_result_message(cagri, {"a": 1, "b": "ş"})["content"] == '{"a":1,"b":"ş"}'
+
+
+def test_yalnizca_sunucuda_kullanilan_sema_alanlari_gonderilmez():
+    arac = {**ARAC, "input_schema": {
+        "type": "object", "additionalProperties": False, "required": ["reference_code"],
+        "properties": {"reference_code": {"type": "string", "maxLength": 50}}}}
+    sunucu = Sunucu(_openai_cevabi("ok"))
+    _sor(sunucu.istemci(), tools=(arac,))
+    assert sunucu.govde()["tools"][0]["function"]["parameters"] == {
+        "type": "object", "required": ["reference_code"],
+        "properties": {"reference_code": {"type": "string"}}}
+    # Asıl şema değişmez: sunucu doğrulaması onu kullanacak.
+    assert arac["input_schema"]["additionalProperties"] is False
+    assert arac["input_schema"]["properties"]["reference_code"]["maxLength"] == 50
+
+    sdk = SahteSDK(SimpleNamespace(content=[], usage=SimpleNamespace(input_tokens=1,
+                                                                     output_tokens=1)))
+    _sor(_claude(sdk), tools=(arac,))
+    assert "additionalProperties" not in sdk.istekler[0]["tools"][0]["input_schema"]
+
+
+def test_cikti_ve_gecmis_siniri_ayardan():
+    istemci = llm.create_client(_ayar(LLM_PROVIDER="gemini", LLM_HISTORY_LIMIT=4,
+                                      LLM_MAX_TOKENS=300))
+    assert (istemci.history_limit, istemci.max_tokens) == (4, 300)
+    assert llm.create_client(_ayar()).history_limit == 8
+
+
+def test_varsayilan_cikti_tavani(app):
+    assert app.config["LLM_MAX_TOKENS"] <= 1024
+    assert app.config["LLM_HISTORY_LIMIT"] == 8
