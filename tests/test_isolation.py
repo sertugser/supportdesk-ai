@@ -82,6 +82,11 @@ SENARYOLAR = {
     products.list_products: (lambda v: {"include_inactive": True}, []),
     products.get_product: (
         lambda v: {"product_id": v["urun"], "include_inactive": True}, None),
+    products.update_product: (
+        lambda v: {"product_id": v["urun"], "name": "Başka", "description": "",
+                   "unit_price_kurus": 1, "unit_label": "adet"}, None),
+    products.set_product_active: (
+        lambda v: {"product_id": v["urun"], "active": False}, None),
     tickets.open_or_update_ticket: (
         lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"],
                    "subject": "Başka", "summary": "Başka"}, (None, False)),
@@ -94,6 +99,11 @@ SENARYOLAR = {
         lambda v: {"limit": 10, "warn_ratio": 0.5},
         {"used": 0, "limit": 10, "warning": False, "exceeded": False}),
 }
+
+
+# Başka kayda başvurmayan ekleme fonksiyonları: "başkasının verisi" diye bir
+# senaryoları yoktur, yalnızca verilen işletmeye yazdıkları aşağıda sınanır.
+YALNIZCA_EKLEYEN = (products.create_product,)
 
 
 def _ad(fonksiyon):
@@ -110,7 +120,8 @@ def _herkese_acik_fonksiyonlar():
 
 
 def test_her_servis_fonksiyonunun_senaryosu_var():
-    eksik = [_ad(f) for f in _herkese_acik_fonksiyonlar() if f not in SENARYOLAR]
+    eksik = [_ad(f) for f in _herkese_acik_fonksiyonlar()
+             if f not in SENARYOLAR and f not in YALNIZCA_EKLEYEN]
     assert eksik == []
 
 
@@ -134,3 +145,10 @@ def test_dogru_isletme_kimligiyle_veri_gelir(veri, fonksiyon):
     """Kontrol: yukarıdaki boş sonuç veri yokluğundan değil, filtreden geliyor."""
     argumanlar, beklenen = SENARYOLAR[fonksiyon]
     assert fonksiyon(business_id=veri["a"], **argumanlar(veri)) != beklenen
+
+
+def test_yeni_urun_yalnizca_verilen_isletmeye_yazilir(veri):
+    products.create_product(business_id=veri["b"], name="B ürünü", description="",
+                            unit_price_kurus=5, unit_label="adet")
+    assert [u.name for u in products.list_products(business_id=veri["b"])] == ["B ürünü"]
+    assert [u.name for u in products.list_products(business_id=veri["a"])] == ["Kupa"]

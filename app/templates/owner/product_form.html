@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_form_alani.html" import alan %}
+{% block title %}{{ baslik }} · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1>{{ baslik }}</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ alan(form.name) }}
+    {{ alan(form.description, rows=3) }}
+    {{ alan(form.price, inputmode="decimal") }}
+    {{ alan(form.unit_label) }}
+    {{ form.submit(class="btn btn-primary") }}
+    <a href="{{ url_for('owner_products.index') }}">Vazgeç</a>
+  </form>
+{% endblock %}

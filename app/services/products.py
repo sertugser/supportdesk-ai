@@ -27,3 +27,35 @@ def get_product(*, business_id, product_id, include_inactive=False):
     business_id = require_id(business_id, "business_id")
     product_id = require_id(product_id, "product_id")
     return _scoped(business_id, include_inactive).filter(Product.id == product_id).one_or_none()
+
+
+def create_product(*, business_id, name, description, unit_price_kurus, unit_label):
+    """İşletmeye yeni ürün ekler."""
+    business_id = require_id(business_id, "business_id")
+    urun = Product(business_id=business_id, name=name, description=description,
+                   unit_price_kurus=unit_price_kurus, unit_label=unit_label)
+    db.session.add(urun)
+    db.session.commit()
+    return urun
+
+
+def update_product(*, business_id, product_id, name, description, unit_price_kurus,
+                   unit_label):
+    """Ürünü günceller; başka işletmeninse hiçbir şey yazmaz, None döner."""
+    urun = get_product(business_id=business_id, product_id=product_id, include_inactive=True)
+    if urun is None:
+        return None
+    urun.name, urun.description = name, description
+    urun.unit_price_kurus, urun.unit_label = unit_price_kurus, unit_label
+    db.session.commit()
+    return urun
+
+
+def set_product_active(*, business_id, product_id, active):
+    """Ürünü satışa açar ya da pasife alır (silinmez); yetkisizse None."""
+    urun = get_product(business_id=business_id, product_id=product_id, include_inactive=True)
+    if urun is None:
+        return None
+    urun.is_active = bool(active)
+    db.session.commit()
+    return urun
