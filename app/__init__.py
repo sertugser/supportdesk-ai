@@ -29,12 +29,14 @@ def create_app(config_object=None):
 
     from . import models  # noqa: F401  modeller db.metadata'ya kaydolsun
     from .blueprints.auth import bp as auth_bp
+    from .blueprints.chat import bp as chat_bp
     from .blueprints.main import bp as main_bp
     from .cli import register_cli
     from .errors import register_error_handlers
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(chat_bp)
     register_cli(app)
     register_error_handlers(app)
 

@@ -22,10 +22,10 @@ from app.models import (
     Ticket,
     User,
 )
-from app.services import knowledge, orders, products, tickets, usage
+from app.services import conversations, knowledge, orders, products, tickets, usage
 
 # İşletmeye göre filtrelenen modüller. accounts kullanıcı hesabıdır, işletmesi yoktur.
-MODULLER = (knowledge, orders, products, tickets, usage)
+MODULLER = (conversations, knowledge, orders, products, tickets, usage)
 
 
 def _kullanici(ad, rol):
@@ -64,6 +64,14 @@ def veri(app):
 
 # fonksiyon -> (business_id dışındaki argümanlar, başka işletme için beklenen sonuç)
 SENARYOLAR = {
+    conversations.get_conversation: (
+        lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, None),
+    conversations.add_user_message: (
+        lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"],
+                   "text": "Başka"}, None),
+    conversations.history: (
+        lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"],
+                   "limit": 5}, []),
     knowledge.list_entries: (lambda v: {}, []),
     knowledge.get_entry: (lambda v: {"entry_id": v["bilgi"]}, None),
     orders.get_customer_order: (

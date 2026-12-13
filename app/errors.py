@@ -23,6 +23,7 @@ MESAJLAR = {
     405: "Bu istek yöntemi desteklenmiyor.",
     413: "Gönderilen veri çok büyük.",
     429: "Çok fazla deneme yaptınız. Lütfen biraz bekleyip tekrar deneyin.",
+    503: "Hizmet şu an kullanılamıyor.",
     500: "Beklenmeyen bir hata oluştu. Lütfen biraz sonra tekrar deneyin.",
 }
 _GENEL = "İstek işlenemedi."
@@ -56,6 +57,11 @@ def _yanit(kod, mesaj, basliklar=()):
         if ad.lower() != "content-type":
             cevap.headers[ad] = deger
     return cevap
+
+
+def api_error(kod, mesaj):
+    """API görünümleri için tek biçimli hata cevabı."""
+    return _yanit(kod, mesaj)
 
 
 def register_error_handlers(app):

@@ -1,0 +1,111 @@
+"""Sohbet API'si (SD-04/B): POST /api/b/<slug>/chat
+
+İstek:  {"message": "...", "conversation_id": 12?}  + X-CSRFToken başlığı
+Cevap:  {"ok": true, "data": {"conversation_id", "answer", "tools_used"}}
+Hata:   {"ok": false, "error": {"code", "message"}}
+
+Ajan sözleşmesi (SD-05/D):
+    run_agent(business, customer, conversation, message) -> (cevap, kullanılan_araçlar)
+app/agent/loop.py içindeki run_agent kendiliğinden kullanılır. Müşteri mesajı
+ajan çağrılmadan önce kaydedilir (conversations.history bunu da döndürür);
+asistan ve araç adımlarını messages tablosuna ajan yazar.
+"""
+import importlib
+
+from flask import Blueprint, current_app, jsonify, request
+from flask_limiter.util import get_remote_address
+from flask_login import current_user
+
+from ..agent import llm
+from ..errors import MESAJLAR, api_error
+from ..extensions import db, limiter
+from ..services import conversations, tenants, usage
+
+bp = Blueprint("chat", __name__)
+
+_BOS = "Lütfen bir mesaj yazın."
+_UZUN = "Mesajınız çok uzun; en fazla {} karakter yazabilirsiniz."
+_GECERSIZ = "İstek biçimi geçersiz."
+_KONUSMA_YOK = "Konuşma bulunamadı."
+_GUNLUK = "Günlük soru hakkınız doldu. Yarın tekrar deneyebilirsiniz."
+_KOTA = "Bu işletmenin günlük yapay zekâ kotası doldu. Lütfen yarın tekrar deneyin."
+_EN_BUYUK_ID = 2**63 - 1
+
+
+def _ajan():
+    """run_agent fonksiyonu; henüz yazılmadıysa None. Testler extensions ile takar."""
+    if "run_agent" in current_app.extensions:
+        return current_app.extensions["run_agent"]
+    try:
+        return importlib.import_module("app.agent.loop").run_agent
+    except ModuleNotFoundError as hata:
+        if hata.name != "app.agent.loop":
+            raise
+        return None
+
+
+def _kullanici_anahtari():
+    return f"user:{current_user.get_id()}" if current_user.is_authenticated else get_remote_address()
+
+
+def _girdi():
+    """(mesaj, conversation_id, hata_metni)"""
+    govde = request.get_json(silent=True)
+    if not isinstance(govde, dict):
+        return None, None, _GECERSIZ
+    mesaj, kimlik = govde.get("message"), govde.get("conversation_id")
+    if not isinstance(mesaj, str) or not mesaj.strip():
+        return None, None, _BOS
+    mesaj = mesaj.strip()
+    sinir = current_app.config["MESAJ_UZUNLUK"]
+    if len(mesaj) > sinir:
+        return None, None, _UZUN.format(sinir)
+    if kimlik is not None and (type(kimlik) is not int or not 0 < kimlik <= _EN_BUYUK_ID):
+        return None, None, _GECERSIZ
+    return mesaj, kimlik, None
+
+
+@bp.post("/api/b/<slug>/chat")
+@limiter.limit(lambda: current_app.config["CHAT_RATE_LIMIT"], key_func=_kullanici_anahtari)
+def chat(slug):
+    if not current_user.is_authenticated:
+        return api_error(401, MESAJLAR[401])
+    if not current_user.is_customer:
+        return api_error(403, MESAJLAR[403])
+    isletme = tenants.get_business_by_slug(slug)
+    if isletme is None:
+        return api_error(404, MESAJLAR[404])
+    mesaj, konusma_id, sorun = _girdi()
+    if sorun:
+        return api_error(400, sorun)
+    ajan = _ajan()
+    if ajan is None:
+        return api_error(503, llm.LLMError.user_message)
+
+    ayar = current_app.config
+    if usage.message_limit_reached(business_id=isletme.id, customer_id=current_user.id,
+                                   limit=ayar["GUNLUK_MESAJ_LIMITI"]):
+        return api_error(429, _GUNLUK)
+    token = usage.token_usage_today(business_id=isletme.id, limit=ayar["GUNLUK_TOKEN_LIMITI"],
+                                    warn_ratio=ayar["TOKEN_UYARI_ORANI"])
+    if token["exceeded"]:
+        return api_error(429, _KOTA)
+    if token["warning"]:
+        current_app.logger.warning("İşletme %s günlük token eşiğinde: %d/%d",
+                                   isletme.id, token["used"], token["limit"])
+
+    konusma = conversations.add_user_message(
+        business_id=isletme.id, customer_id=current_user.id, text=mesaj,
+        conversation_id=konusma_id)
+    if konusma is None:
+        return api_error(404, _KONUSMA_YOK)
+    try:
+        cevap, araclar = ajan(isletme, current_user._get_current_object(), konusma, mesaj)
+    except llm.LLMError as hata:
+        db.session.rollback()
+        # Sağlayıcının hata metni anahtar içermez; mesaj içeriği log'a yazılmaz.
+        current_app.logger.error("Hata kategorisi llm: %s: %s", type(hata).__name__, hata)
+        return api_error(503, hata.user_message)
+    db.session.commit()
+    return jsonify(ok=True, data={
+        "conversation_id": konusma.id, "answer": cevap, "tools_used": list(araclar)})
