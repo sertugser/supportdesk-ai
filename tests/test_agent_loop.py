@@ -82,7 +82,7 @@ def test_arac_gerektirmeyen_soru_dogrudan_cevaplanir(app, veri):
     istek = model.istekler[0]
     assert istek["system"] == prompt.build_system_prompt(veri["a"])
     assert istek["messages"] == [llm.user_message("Merhaba")]
-    assert istek["tools"] == ["get_order_status", "create_ticket"]
+    assert istek["tools"] == ["get_order_status", "create_ticket", "estimate_price"]
 
 
 def test_arac_sonucu_modele_verilir_ve_adimlar_kaydedilir(app, veri):
@@ -129,7 +129,7 @@ def test_iki_arac_gerektiren_soru_tek_konusmada_cozulur(app, veri, monkeypatch):
     assert "3 iş günü" in cevap
     assert [r for r, _ in _adimlar(konusma)].count("tool") == 2
     assert model.istekler[0]["tools"] == ["get_order_status", "create_ticket",
-                                          "search_knowledge"]
+                                          "estimate_price", "search_knowledge"]
 
 
 def test_ayni_turda_iki_arac_istegi(app, veri):
