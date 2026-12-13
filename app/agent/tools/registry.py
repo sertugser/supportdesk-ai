@@ -24,8 +24,10 @@ from ._result import error
 
 log = logging.getLogger(__name__)
 
-# Sıra modele gösterim sırasıdır. estimate_price ve search_knowledge SD-07'de eklenecek.
-_MODULLER = (order_status, create_ticket)
+from . import estimate_price, search_knowledge  # noqa: E402  (SD-07)
+
+# Sıra modele gösterim sırasıdır.
+_MODULLER = (order_status, create_ticket, estimate_price, search_knowledge)
 
 # Modelin asla belirleyemeyeceği alanlar: sunucu verir.
 SUNUCU_KIMLIKLERI = frozenset({"business_id", "customer_id", "conversation_id"})
@@ -40,11 +42,18 @@ class Tool:
     description: str
     input_schema: dict
     run: Callable
+    # İsteğe bağlı: describe(business_id) -> açıklamaya eklenecek işletmeye özel metin
+    # (ör. estimate_price fiyat kurallarının adlarını ekler).
+    describe: Callable = None
 
-    def spec(self):
+    def spec(self, business_id=None):
         """LLM istemcisine (llm.py) verilecek tanım."""
-        return {"name": self.name, "description": self.description,
-                "input_schema": self.input_schema}
+        aciklama = self.description
+        if self.describe is not None and business_id is not None:
+            ek = self.describe(business_id)
+            if ek:
+                aciklama = f"{aciklama} {ek}"
+        return {"name": self.name, "description": aciklama, "input_schema": self.input_schema}
 
 
 def _kayit(moduller):
@@ -55,7 +64,8 @@ def _kayit(moduller):
         if alanlar & SUNUCU_KIMLIKLERI:  # kimlik alanı modele açılamaz
             raise ValueError(f"{modul.NAME} şemasında sunucu kimliği var: "
                              f"{sorted(alanlar & SUNUCU_KIMLIKLERI)}")
-        defter[modul.NAME] = Tool(modul.NAME, modul.DESCRIPTION, sema, modul.run)
+        defter[modul.NAME] = Tool(modul.NAME, modul.DESCRIPTION, sema, modul.run,
+                                  getattr(modul, "describe", None))
     return defter
 
 
@@ -70,14 +80,15 @@ def enabled_tools(business, registry=None):
 
 
 def tool_specs(business, registry=None):
-    return [arac.spec() for arac in enabled_tools(business, registry)]
+    return [arac.spec(business.id) for arac in enabled_tools(business, registry)]
 
 
 # --- Şema doğrulama -------------------------------------------------------
 # Araç şemalarında kullanılan JSON Schema alt kümesi: object/properties/required,
-# string/integer/number/boolean, enum, minLength/maxLength, minimum/maximum.
+# string/integer/number/boolean/object, enum, minLength/maxLength, minimum/maximum.
 
-_TUR_ADI = {"string": "metin", "integer": "tam sayı", "number": "sayı", "boolean": "evet/hayır"}
+_TUR_ADI = {"string": "metin", "integer": "tam sayı", "number": "sayı", "boolean": "evet/hayır",
+            "object": "nesne"}
 
 
 def _deger_dogrula(ad, deger, sema):
@@ -103,6 +114,10 @@ def _deger_dogrula(ad, deger, sema):
             return None, f"{ad} geçerli bir sayı olmalı"
     elif tur == "boolean":
         if not isinstance(deger, bool):
+            return None, f"{ad} {_TUR_ADI[tur]} olmalı"
+    elif tur == "object":
+        # İç alanları aracın kendisi doğrular (ör. estimate_price values).
+        if not isinstance(deger, dict):
             return None, f"{ad} {_TUR_ADI[tur]} olmalı"
     if "enum" in sema and deger not in sema["enum"]:
         return None, f"{ad} şunlardan biri olmalı: {', '.join(map(str, sema['enum']))}"
