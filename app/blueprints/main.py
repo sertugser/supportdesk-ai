@@ -1,6 +1,6 @@
 """Genel sayfalar ve sağlık kontrolü."""
-from flask import Blueprint, jsonify, render_template
-from flask_login import login_required
+from flask import Blueprint, jsonify, redirect, render_template, url_for
+from flask_login import current_user, login_required
 
 bp = Blueprint("main", __name__)
 
@@ -19,5 +19,7 @@ def health():
 @bp.get("/me")
 @login_required
 def me():
-    # Geçici hesap sayfası: rol bazlı yönlendirme SD-02/B'de.
+    # İşletmesi olmayan sahip önce işletmesini oluşturur (SD-02/D).
+    if current_user.is_owner and current_user.business is None:
+        return redirect(url_for("owner_business.create"))
     return render_template("me.html")
