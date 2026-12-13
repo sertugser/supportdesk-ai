@@ -2,6 +2,8 @@
 
 Model kural adını ve parametre değerlerini verir (ör. {"rule": "PLA baskı",
 "values": {"gram": 120, "saat": 3}}). Hesap services/pricing.py'dedir.
+Fiyat kurallarına ek olarak paneldeki satıştaki ürünler de birim fiyatlarıyla
+hesaplanır; aynı adda kural varsa kural geçerlidir.
 
 - Kural adı verilip eşleşmezse fiyat hesaplanmaz, işletmenin kuralları listelenir.
 - Kural adı verilmezse değer adlarına (ör. "adet") uyan tek kural ya da işletmenin
@@ -18,8 +20,8 @@ from ._result import error, ok
 log = logging.getLogger(__name__)
 
 NAME = "estimate_price"
-DESCRIPTION = ("Tahmini fiyat hesaplar; fiyatı asla kendin hesaplama. rule: fiyat kuralı "
-               "adı (bilmiyorsan boş bırak, kurallar listelenir). values: parametre "
+DESCRIPTION = ("Tahmini fiyat hesaplar; fiyatı asla kendin hesaplama. rule: ürün ya da "
+               "fiyat kuralı adı (bilmiyorsan boş bırak, liste döner). values: parametre "
                "değerleri, ör. {\"adet\": 500}. Eksik değer dönerse müşteriye sor.")
 INPUT_SCHEMA = {
     "type": "object",
@@ -30,7 +32,8 @@ INPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
-_KURAL_YOK = "Bu işletme için tanımlı bir fiyat kuralı yok; fiyat bilgisi için işletmeye danışın."
+_KURAL_YOK = "Bu işletme için tanımlı bir fiyat yok; fiyat bilgisi için işletmeye danışın."
+_GENEL_PARAMETRELER = {"adet", "miktar"}
 _HESAPLANAMADI = "Fiyat şu an hesaplanamadı. Lütfen işletmeyle iletişime geçin."
 
 
@@ -43,14 +46,41 @@ def _kural_ozeti(kural):
 _EN_COK_KURAL = 20  # açıklamaya yazılan kural sayısı (token tasarrufu)
 
 
+def _kaynaklar(business_id):
+    """(fiyat kuralları, ürünler); aynı adda kural varsa ürün listeye girmez."""
+    kurallar = pricing.list_active_rules(business_id=business_id)
+    adlar = {pricing.normalize(k.name) for k in kurallar}
+    urunler = [u for u in pricing.list_product_rules(business_id=business_id)
+               if pricing.normalize(u.name) not in adlar]
+    return kurallar, urunler
+
+
+def _sec(kurallar, urunler, istenen, degerler):
+    """İstenen ada ya da verilen değerlere uyan kaynak; belirsizse None."""
+    hepsi = kurallar + urunler
+    if istenen:
+        # Ad verildiyse yalnızca o ad: eşleşmezse başka ürünün fiyatı dönmez.
+        aranan = pricing.normalize(istenen)
+        tam = [k for k in hepsi if pricing.normalize(k.name) == aranan]
+        if tam:
+            return tam[0]
+        return pricing.find_rule(kurallar, istenen) or pricing.find_product(urunler, istenen)
+    tek = hepsi[0] if len(hepsi) == 1 else None
+    genel = (isinstance(degerler, dict) and degerler
+             and {pricing.normalize(str(a)) for a in degerler} <= _GENEL_PARAMETRELER)
+    if genel and urunler:  # "500 adet" her ürüne uyar: tek seçenek yoksa sorulur
+        return tek
+    return pricing.rule_for_values(kurallar, degerler) or tek
+
+
 def describe(business_id):
-    """Modelin hangi ürünler için fiyat hesaplanabildiğini bilmesi için kural adları.
+    """Modelin hangi ürünler için fiyat hesaplanabildiğini bilmesi için adlar.
 
     Adları işletme sahibi yazar: veri olarak eklenir, < > ayıklanır, uzunluk sınırlıdır.
     """
-    kurallar = pricing.list_active_rules(business_id=business_id)[:_EN_COK_KURAL]
+    kurallar, urunler = _kaynaklar(business_id)
     parcalar = []
-    for kural in kurallar:
+    for kural in (kurallar + urunler)[:_EN_COK_KURAL]:
         try:
             params = ", ".join(p["name"] for p in pricing.rule_parameters(kural)) or "sabit"
         except pricing.KuralHatasi:
@@ -62,21 +92,15 @@ def describe(business_id):
 
 
 def run(args, *, business_id, **_context):
-    kurallar = pricing.list_active_rules(business_id=business_id)
-    if not kurallar:
-        return error(_KURAL_YOK)
     try:
+        kurallar, urunler = _kaynaklar(business_id)
+        if not kurallar and not urunler:
+            return error(_KURAL_YOK)
         degerler = args.get("values") or {}
         istenen = (args.get("rule") or "").strip()
-        if istenen:
-            # Ad verildiyse yalnızca o ad: eşleşmezse başka ürünün fiyatı dönmez,
-            # kurallar listelenir (ör. "Tişört baskı" istenip yalnız Kartvizit varsa).
-            kural = pricing.find_rule(kurallar, istenen)
-        else:
-            kural = (pricing.rule_for_values(kurallar, degerler)
-                     or (kurallar[0] if len(kurallar) == 1 else None))
+        kural = _sec(kurallar, urunler, istenen, degerler)
         if kural is None:
-            ozet = [_kural_ozeti(k) for k in kurallar]
+            ozet = [_kural_ozeti(k) for k in (kurallar + urunler)[:_EN_COK_KURAL]]
             liste = "; ".join(
                 f"{k['name']} ({', '.join(p['name'] for p in k['parameters']) or 'sabit'})"
                 for k in ozet)
@@ -85,6 +109,8 @@ def run(args, *, business_id, **_context):
                                "yazıp tekrar çağır; belirsizse müşteriye sor."},
                       f"Fiyat hesaplayabildiğim ürün ve hizmetler: {liste}. "
                       "Hangisi için fiyat istersiniz?")
+        if isinstance(kural, pricing.UrunKurali):
+            degerler = pricing.product_values(kural, degerler)
         hesap = pricing.calculate(kural, degerler)
     except pricing.FiyatHatasi as hata:
         return error(str(hata))
@@ -99,6 +125,7 @@ def run(args, *, business_id, **_context):
                    "missing": hesap.eksik},
                   f"Fiyatı hesaplayabilmem için şu bilgiler gerekli: {gerekli}.")
 
+    ne_icin = f"{kural.name}, {hesap.paket_notu}" if hesap.paket_notu else kural.name
     return ok({
         "status": "estimated",
         "label": "tahmini fiyat",
@@ -108,5 +135,7 @@ def run(args, *, business_id, **_context):
         "minimum_applied": hesap.asgari_uygulandi,
         "rounded": hesap.yuvarlandi,
         "steps": hesap.adimlar,
-    }, f"Tahmini fiyat: {tl(hesap.kurus)} ({kural.name}). Kesin fiyat sipariş onayında "
+        **({"tell_customer": f"Fiyat {hesap.paket_notu} içindir; "
+                            "cevabında paket bilgisini de söyle."} if hesap.paket_notu else {}),
+    }, f"Tahmini fiyat: {tl(hesap.kurus)} ({ne_icin}). Kesin fiyat sipariş onayında "
        "belirlenir.")
