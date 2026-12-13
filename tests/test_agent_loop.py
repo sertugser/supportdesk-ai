@@ -294,3 +294,127 @@ def test_sohbet_api_anahtar_yoksa_503(app, veri):
     assert cevap.status_code == 503
     assert cevap.get_json()["error"]["message"] == llm.LLMError.user_message
     assert [m.role for m in db.session.query(Message)] == ["user"]
+
+
+# --- İnceleme bulguları (#41) ----------------------------------------------
+
+def _hatali_arac_defteri(monkeypatch):
+    def bozuk(args, **_):
+        db.session.add(Message(business_id=None, conversation_id=1, role="tool"))
+        db.session.flush()  # NOT NULL ihlali: IntegrityError, oturum geri alınmalı
+
+    defter = dict(registry.REGISTRY)
+    defter["get_order_status"] = registry.Tool(
+        "get_order_status", "", registry.REGISTRY["get_order_status"].input_schema, bozuk)
+    monkeypatch.setattr(registry, "REGISTRY", defter)
+
+
+def test_aractaki_veritabani_hatasi_dongu_bozmaz(app, veri, monkeypatch):
+    _hatali_arac_defteri(monkeypatch)
+    model = SahteModel(_cevap("", [("get_order_status", {"reference_code": "PL-0007"})]),
+                       _cevap("Şu an sipariş bilgisine ulaşamıyorum."))
+    (cevap, araclar), konusma = _sor(app, veri, model)
+    assert cevap == "Şu an sipariş bilgisine ulaşamıyorum."
+    # Hata öncesi ve sonrası adımlar kaydedildi; araç sonucu hata olarak duruyor.
+    assert _adimlar(konusma) == [("user", None), ("assistant", "get_order_status"),
+                                 ("tool", "get_order_status"), ("assistant", None)]
+    assert db.session.query(Message).filter_by(role="tool").one().tool_result["ok"] is False
+
+
+def test_aractaki_veritabani_hatasinda_api_500_vermez(app, veri, monkeypatch):
+    _hatali_arac_defteri(monkeypatch)
+
+    def temiz_baslat():
+        g.pop("_login_user", None)
+
+    app.before_request_funcs.setdefault(None, []).insert(0, temiz_baslat)
+    app.extensions["llm"] = SahteModel(
+        _cevap("", [("get_order_status", {"reference_code": "PL-0007"})]),
+        _cevap("", [("get_order_status", {"reference_code": "PL-0008"})]))
+    client = app.test_client()
+    client.post("/login", data={"username": "m1", "password": SIFRE})
+    cevap = client.post("/api/b/matbaa-a/chat", json={"message": "PL-0007 nerede?"})
+    assert cevap.status_code == 200
+    assert cevap.get_json()["data"]["answer"].startswith("Bu isteği şu an tamamlayamadım.")
+
+
+@pytest.mark.parametrize("metin, beklenen", [
+    ("DK-0001 numaralı destek kaydınız açılmıştır.", True),
+    ("İade talebinizi işletmeye ilettim.", True),
+    ("Sizin için bir destek kaydı oluşturuyorum.", True),
+    ("İADE TALEBİNİZ OLUŞTURULDU", True),
+    ("İsterseniz sizin için bir destek kaydı açabilirim.", False),
+    ("Destek kaydı açmamı ister misiniz?", False),
+    ("Siparişiniz kargoda.", False),
+    # #42 incelemesi (Hasan)
+    ("Durumu yetkililere ilettim.", True),
+    ("Şikayetinizi ekibimize bildirdim.", True),
+    ("Talebiniz ilgili birime iletilmiştir.", True),
+    ("İade talebinizin 14 gün içinde iletilmiş olması gerekir.", False),
+    ("Kaydın açılmış olması gerekir.", False),
+    ("Siparişiniz kargo firmasına iletildi.", False),
+    ("İsterseniz durumu yetkililere iletebilirim.", False),
+])
+def test_kayit_iddiasi_tanima(metin, beklenen):
+    assert loop.kayit_iddiasi_var_mi(metin) is beklenen
+
+
+def test_araci_cagirmadan_kayit_iddiasi_duzeltilir(app, veri, caplog):
+    model = SahteModel(
+        _cevap("İade talebinizi işletmeye ilettim, size dönecekler."),
+        _cevap("", [("create_ticket", {"subject": "Para iadesi", "summary": "İade istiyor"})]),
+        _cevap("DK-0001 numaralı kaydınız açıldı, işletme size dönecek."))
+    with caplog.at_level(logging.WARNING):
+        (cevap, araclar), konusma = _sor(app, veri, model, "Paramı iade edin")
+    assert araclar == ["create_ticket"] and cevap.startswith("DK-0001")
+    assert db.session.query(Ticket).count() == 1
+    assert model.istekler[1]["messages"][-1]["content"].startswith("(Sistem notu")
+    assert "çağırmadan kayıt açtığını" in caplog.text
+    # Reddedilen iddia sonraki turlarda modele gitmez, yalnızca düzeltilmiş cevap gider.
+    sonraki = SahteModel(_cevap("Rica ederim."))
+    _sor(app, veri, sonraki, "Teşekkürler", konusma_id=konusma.id)
+    asistan = [m for m in sonraki.istekler[0]["messages"] if m["role"] == "assistant"]
+    assert asistan == [{"role": "assistant", "content": cevap}]
+
+
+def test_kayit_iddiasi_israr_ederse_guvenli_mesaj(app, veri, caplog):
+    model = SahteModel(_cevap("Destek kaydınızı açtım."), _cevap("Kaydınız oluşturuldu."))
+    with caplog.at_level(logging.WARNING):
+        (cevap, _), _k = _sor(app, veri, model, "Paramı iade edin")
+    assert cevap.startswith("Bu isteği şu an tamamlayamadım.")
+    assert "dogrulanmamis_kayit" in caplog.text
+    assert db.session.query(Ticket).count() == 0
+
+
+def test_kayit_oneri_ve_onceki_kayit_denetime_takilmaz(app, veri):
+    oneri = "İndirim yapamıyorum. İsterseniz destek kaydı açabilirim."
+    (cevap, _), konusma = _sor(app, veri, SahteModel(_cevap(oneri)), "İndirim var mı?")
+    assert cevap == oneri
+    db.session.add(Ticket(business_id=veri["a"].id, customer_id=veri["m1"].id,
+                          conversation_id=konusma.id, reference_code="DK-0001",
+                          subject="x"))
+    db.session.commit()
+    hatirlatma = "Bu konuşma için açılmış DK-0001 kaydınız açıldı, işletme dönecek."
+    (cevap, _), _k = _sor(app, veri, SahteModel(_cevap(hatirlatma)), "Kaydım ne oldu?",
+                          konusma_id=konusma.id)
+    assert cevap == hatirlatma
+
+
+def test_bilet_araci_kapaliysa_iddia_iletisime_yonlendirilir(app, veri):
+    veri["a"].enabled_tools = ["get_order_status"]
+    model = SahteModel(_cevap("Talebinizi işletmeye ilettim."),
+                       _cevap("Bunu ben yapamıyorum, lütfen işletmeyi arayın."))
+    (cevap, _), _k = _sor(app, veri, model, "İade")
+    assert cevap == "Bunu ben yapamıyorum, lütfen işletmeyi arayın."
+    assert "aracı yok" in model.istekler[1]["messages"][-1]["content"]
+
+
+def test_duzeltme_notu_gecmis_kesitini_baslatmaz():
+    soru = llm.user_message("Paramı iade edin.")
+    tur = [soru, {"role": "assistant", "content": "Kaydınız açıldı."},
+           llm.system_note("not"), {"role": "assistant", "content": "x"}]
+    eski = [llm.user_message("eski"), {"role": "assistant", "content": "e"}] * 3
+    kesit = llm.recent_messages(eski + tur, 4)
+    assert kesit[0] == soru  # müşterinin asıl sorusu modele gider
+    assert llm.recent_messages(eski + [llm.user_message("a"), llm.system_note("n")], 1) == [
+        llm.user_message("a"), llm.system_note("n")]

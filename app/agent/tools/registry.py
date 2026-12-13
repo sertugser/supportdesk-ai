@@ -10,12 +10,15 @@ vermez. execute() kimlikleri yalnızca kendi anahtar kelime argümanlarından
 
 Sonuç her zaman _result biçimindedir: {"ok", "data", "message"}. Hata, şema
 uyumsuzluğu ya da araçtaki beklenmeyen istisna uygulamayı düşürmez; modele
-hata sonucu olarak döner.
+hata sonucu olarak döner. Araç veritabanı hatası verirse oturum geri alınır
+(yarım kalan yazma sonraki adımı bozmasın); çağıran kendi kayıtlarını
+execute'tan önce commit etmelidir (loop.py öyle yapar).
 """
 import logging
 from dataclasses import dataclass
 from typing import Callable
 
+from ...extensions import db
 from . import create_ticket, order_status
 from ._result import error
 
@@ -177,11 +180,15 @@ def execute(name, args, *, business, customer_id, conversation_id, registry=None
     if hatalar:
         return error("Geçersiz argüman: " + "; ".join(hatalar) + ".")
 
+    business_id = business.id  # geri almadan sonra nesne yeniden yüklenmek zorunda kalmasın
     try:
-        sonuc = arac.run(temiz, business_id=business.id, customer_id=customer_id,
+        sonuc = arac.run(temiz, business_id=business_id, customer_id=customer_id,
                          conversation_id=conversation_id)
     except Exception:  # araç hatası sohbeti düşürmez
-        log.exception("Araç %s beklenmeyen hata verdi (işletme %s)", name, business.id)
+        log.exception("Araç %s beklenmeyen hata verdi (işletme %s)", name, business_id)
+        # Yarım kalan yazma (ör. flush sırasında IntegrityError) oturumu
+        # "geri alınmalı" durumunda bırakır; geri alınmazsa sonraki adım 500 olur.
+        db.session.rollback()
         return error(_BEKLENMEYEN)
     if not _sonuc_gecerli(sonuc):
         log.error("Araç %s beklenmeyen biçimde sonuç döndürdü", name)
