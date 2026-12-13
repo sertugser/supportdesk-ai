@@ -21,10 +21,10 @@ from ._result import error
 
 log = logging.getLogger(__name__)
 
-from . import estimate_price  # noqa: E402  (SD-07/A)
+from . import estimate_price, search_knowledge  # noqa: E402  (SD-07)
 
-# Sıra modele gösterim sırasıdır. search_knowledge SD-07/B'de eklenecek.
-_MODULLER = (order_status, create_ticket, estimate_price)
+# Sıra modele gösterim sırasıdır.
+_MODULLER = (order_status, create_ticket, estimate_price, search_knowledge)
 
 # Modelin asla belirleyemeyeceği alanlar: sunucu verir.
 SUNUCU_KIMLIKLERI = frozenset({"business_id", "customer_id", "conversation_id"})

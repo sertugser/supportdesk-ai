@@ -8,7 +8,7 @@ from app.agent import llm, loop, prompt
 from app.agent.tools import registry
 from app.agent.tools._result import ok
 from app.extensions import db
-from app.models import Business, Conversation, Message, Order, Ticket
+from app.models import Business, Conversation, KnowledgeEntry, Message, Order, Ticket
 from app.services import conversations
 from app.services.accounts import create_user
 
@@ -82,7 +82,8 @@ def test_arac_gerektirmeyen_soru_dogrudan_cevaplanir(app, veri):
     istek = model.istekler[0]
     assert istek["system"] == prompt.build_system_prompt(veri["a"])
     assert istek["messages"] == [llm.user_message("Merhaba")]
-    assert istek["tools"] == ["get_order_status", "create_ticket", "estimate_price"]
+    assert istek["tools"] == ["get_order_status", "create_ticket", "estimate_price",
+                             "search_knowledge"]
 
 
 def test_arac_sonucu_modele_verilir_ve_adimlar_kaydedilir(app, veri):
@@ -106,28 +107,31 @@ def test_arac_sonucu_modele_verilir_ve_adimlar_kaydedilir(app, veri):
     assert '"ok":true' in ikinci[2]["content"]
 
 
-def test_iki_arac_gerektiren_soru_tek_konusmada_cozulur(app, veri, monkeypatch):
-    # search_knowledge SD-07/B'de gelecek; döngü araçtan bağımsız olduğu için
-    # burada aynı biçimde sahte bir bilgi aracı kullanılır.
-    def bilgi_ara(args, *, business_id, **_):
-        assert business_id == veri["a"].id
-        return ok({"results": [{"title": "Teslim süresi", "content": "3 iş günü"}]},
-                  "Teslim süresi 3 iş günü.")
-
-    defter = dict(registry.REGISTRY)
-    defter["search_knowledge"] = registry.Tool("search_knowledge", "Bilgi ara", {
-        "type": "object", "properties": {"query": {"type": "string"}},
-        "required": ["query"]}, bilgi_ara)
-    monkeypatch.setattr(registry, "REGISTRY", defter)
+def test_iki_arac_gerektiren_soru_tek_konusmada_cozulur(app, veri):
+    """SD-05/D kabulü: sipariş ve SSS gerçek araçlarla tek konuşmada."""
+    db.session.add_all([
+        KnowledgeEntry(business_id=veri["a"].id, title="Teslim süresi",
+                       content="Siparişler onaydan sonra 3 iş günü içinde kargoya verilir."),
+        KnowledgeEntry(business_id=veri["a"].id, title="Ödeme yöntemleri",
+                       content="Kredi kartı ve havale kabul edilir."),
+        KnowledgeEntry(business_id=veri["b"].id, title="Teslim süresi",
+                       content="B işletmesinde teslim 10 gündür."),
+    ])
+    db.session.commit()
     model = SahteModel(
         _cevap("", [("get_order_status", {"reference_code": "PL-0007"})]),
-        _cevap("", [("search_knowledge", {"query": "teslim süresi"})]),
+        _cevap("", [("search_knowledge", {"query": "Teslim süresi ne kadar?"})]),
         _cevap("Siparişiniz kargoda; teslim süremiz 3 iş günüdür."))
     (cevap, araclar), konusma = _sor(app, veri, model,
                                      "PL-0007 nerede ve teslim süreniz ne kadar?")
     assert araclar == ["get_order_status", "search_knowledge"]
     assert "3 iş günü" in cevap
-    assert [r for r, _ in _adimlar(konusma)].count("tool") == 2
+    sonuclar = [m.tool_result for m in db.session.query(Message).filter_by(role="tool")
+                .order_by(Message.id)]
+    assert sonuclar[0]["data"]["status_label"] == "Kargoda"
+    bilgi = sonuclar[1]["data"]["results"]
+    assert bilgi[0]["title"] == "Teslim süresi" and "3 iş günü" in bilgi[0]["content"]
+    assert all("10 gün" not in r["content"] for r in bilgi)  # B'nin kaydı gelmez
     assert model.istekler[0]["tools"] == ["get_order_status", "create_ticket",
                                           "estimate_price", "search_knowledge"]
 
