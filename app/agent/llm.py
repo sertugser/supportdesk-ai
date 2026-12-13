@@ -30,7 +30,7 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1"
 # sağlayıcı -> (anahtar ayarı, varsayılan model)
 _SAGLAYICILAR = {
     "anthropic": ("ANTHROPIC_API_KEY", "claude-haiku-5-5"),
-    "gemini": ("GEMINI_API_KEY", "gemini-flash-latest"),
+    "gemini": ("GEMINI_API_KEY", "gemini-flash-lite-latest"),
     "openai": ("LLM_API_KEY", None),
 }
 _TEKRAR_EDILEN = {429, 500, 502, 503, 504, 529}

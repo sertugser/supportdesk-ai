@@ -231,7 +231,7 @@ def _ayar(**kw):
 
 
 @pytest.mark.parametrize("saglayici,sinif,model,adres,anahtar", [
-    ("gemini", llm.OpenAICompatClient, "gemini-flash-latest",
+    ("gemini", llm.OpenAICompatClient, "gemini-flash-lite-latest",
      "https://generativelanguage.googleapis.com/v1beta/openai", "g"),
     ("openai", llm.OpenAICompatClient, "qwen/deneme", "https://openrouter.ai/api/v1", "o"),
 ])
