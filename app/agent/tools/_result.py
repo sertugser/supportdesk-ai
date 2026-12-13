@@ -7,7 +7,8 @@ Her araç şu sözlüğü döndürür:
 - data: modele verilecek yapılandırılmış veri (hata durumunda None)
 - message: müşteriye olduğu gibi gösterilebilecek kısa Türkçe metin
 
-Araç çerçevesi (SD-05/C) geldiğinde bu biçim oradaki ortak tipe taşınabilir.
+Araç çerçevesi (registry.execute, SD-05/C) her sonucu bu biçime zorlar;
+biçimsiz sonuç ya da istisna hata sonucuna çevrilir.
 """
 
 

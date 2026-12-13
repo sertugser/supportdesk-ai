@@ -1,0 +1,174 @@
+"""Araç çerçevesi (SD-05/C): kayıt defteri, şema doğrulama ve kimlik enjeksiyonu.
+
+Her araç modülü NAME, DESCRIPTION, INPUT_SCHEMA ve run(args, *, business_id,
+customer_id, conversation_id) tanımlar ve aşağıdaki _MODULLER listesine eklenir.
+
+En önemli kural: işletme, müşteri ve konuşma kimliğini sunucu verir, model
+vermez. execute() kimlikleri yalnızca kendi anahtar kelime argümanlarından
+(oturumdan) alır. Model argümanlarına business_id gibi bir alan koysa bile
+şemada olmadığı için atılır; araç onu hiç görmez.
+
+Sonuç her zaman _result biçimindedir: {"ok", "data", "message"}. Hata, şema
+uyumsuzluğu ya da araçtaki beklenmeyen istisna uygulamayı düşürmez; modele
+hata sonucu olarak döner.
+"""
+import logging
+from dataclasses import dataclass
+from typing import Callable
+
+from . import create_ticket, order_status
+from ._result import error
+
+log = logging.getLogger(__name__)
+
+# Sıra modele gösterim sırasıdır. estimate_price ve search_knowledge SD-07'de eklenecek.
+_MODULLER = (order_status, create_ticket)
+
+# Modelin asla belirleyemeyeceği alanlar: sunucu verir.
+SUNUCU_KIMLIKLERI = frozenset({"business_id", "customer_id", "conversation_id"})
+
+_KAPALI = "Bu işlem bu işletmede kullanılamıyor."
+_BEKLENMEYEN = "İşlem şu an yapılamadı. Lütfen biraz sonra tekrar deneyin."
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    description: str
+    input_schema: dict
+    run: Callable
+
+    def spec(self):
+        """LLM istemcisine (llm.py) verilecek tanım."""
+        return {"name": self.name, "description": self.description,
+                "input_schema": self.input_schema}
+
+
+def _kayit(moduller):
+    defter = {}
+    for modul in moduller:
+        sema = modul.INPUT_SCHEMA
+        alanlar = set(sema.get("properties", {}))
+        if alanlar & SUNUCU_KIMLIKLERI:  # kimlik alanı modele açılamaz
+            raise ValueError(f"{modul.NAME} şemasında sunucu kimliği var: "
+                             f"{sorted(alanlar & SUNUCU_KIMLIKLERI)}")
+        defter[modul.NAME] = Tool(modul.NAME, modul.DESCRIPTION, sema, modul.run)
+    return defter
+
+
+REGISTRY = _kayit(_MODULLER)
+
+
+def enabled_tools(business, registry=None):
+    """İşletmenin açık bıraktığı araçlar. Kapalı araçlar modele hiç gösterilmez."""
+    registry = REGISTRY if registry is None else registry
+    acik = set(business.enabled_tools or ())
+    return [arac for ad, arac in registry.items() if ad in acik]
+
+
+def tool_specs(business, registry=None):
+    return [arac.spec() for arac in enabled_tools(business, registry)]
+
+
+# --- Şema doğrulama -------------------------------------------------------
+# Araç şemalarında kullanılan JSON Schema alt kümesi: object/properties/required,
+# string/integer/number/boolean, enum, minLength/maxLength, minimum/maximum.
+
+_TUR_ADI = {"string": "metin", "integer": "tam sayı", "number": "sayı", "boolean": "evet/hayır"}
+
+
+def _deger_dogrula(ad, deger, sema):
+    """(temiz_deger, hata_metni)"""
+    tur = sema.get("type")
+    if tur == "string":
+        if not isinstance(deger, str):
+            return None, f"{ad} {_TUR_ADI[tur]} olmalı"
+        if len(deger) < sema.get("minLength", 0):
+            return None, f"{ad} boş olamaz"
+        if "maxLength" in sema and len(deger) > sema["maxLength"]:
+            return None, f"{ad} en fazla {sema['maxLength']} karakter olabilir"
+    elif tur == "integer":
+        # Bazı modeller 500 yerine 500.0 gönderir; tam değerse kabul edilir.
+        if isinstance(deger, float) and deger.is_integer():
+            deger = int(deger)
+        if isinstance(deger, bool) or not isinstance(deger, int):
+            return None, f"{ad} {_TUR_ADI[tur]} olmalı"
+    elif tur == "number":
+        if isinstance(deger, bool) or not isinstance(deger, (int, float)):
+            return None, f"{ad} {_TUR_ADI[tur]} olmalı"
+        if deger != deger or deger in (float("inf"), float("-inf")):  # NaN, sonsuz
+            return None, f"{ad} geçerli bir sayı olmalı"
+    elif tur == "boolean":
+        if not isinstance(deger, bool):
+            return None, f"{ad} {_TUR_ADI[tur]} olmalı"
+    if "enum" in sema and deger not in sema["enum"]:
+        return None, f"{ad} şunlardan biri olmalı: {', '.join(map(str, sema['enum']))}"
+    if "minimum" in sema and deger < sema["minimum"]:
+        return None, f"{ad} en az {sema['minimum']} olmalı"
+    if "maximum" in sema and deger > sema["maximum"]:
+        return None, f"{ad} en fazla {sema['maximum']} olabilir"
+    return deger, None
+
+
+def validate_args(schema, args):
+    """Model argümanlarını şemaya göre doğrular: (temiz_argümanlar, hatalar).
+
+    Şemada olmayan alanlar (business_id dahil) atılır; değeri null olan isteğe
+    bağlı alanlar yok sayılır. Hata yoksa hatalar boş listedir.
+    """
+    if not isinstance(args, dict):
+        return {}, ["argümanlar bir nesne olmalı"]
+    ozellikler = schema.get("properties", {})
+    temiz, hatalar = {}, []
+    for ad, deger in args.items():
+        if ad not in ozellikler or deger is None:
+            continue
+        deger, hata = _deger_dogrula(ad, deger, ozellikler[ad])
+        if hata:
+            hatalar.append(hata)
+        else:
+            temiz[ad] = deger
+    for ad in schema.get("required", ()):
+        if ad not in temiz and not any(h.startswith(f"{ad} ") for h in hatalar):
+            hatalar.append(f"{ad} gerekli")
+    return temiz, hatalar
+
+
+# --- Çalıştırma -----------------------------------------------------------
+
+def _sonuc_gecerli(sonuc):
+    return (isinstance(sonuc, dict) and isinstance(sonuc.get("ok"), bool)
+            and isinstance(sonuc.get("message", ""), str)
+            and (sonuc.get("data") is None or isinstance(sonuc.get("data"), dict)))
+
+
+def execute(name, args, *, business, customer_id, conversation_id, registry=None):
+    """Aracı çalıştırır ve tek biçimli sonuç döndürür; asla istisna fırlatmaz.
+
+    business: oturumdaki işletme (Business). customer_id ve conversation_id
+    sunucudan gelir. args modelden gelir ve yalnızca şemadaki alanlar araca geçer.
+    """
+    registry = REGISTRY if registry is None else registry
+    arac = next((a for a in enabled_tools(business, registry) if a.name == name), None)
+    if arac is None:
+        log.warning("Kapalı ya da bilinmeyen araç istendi: %r (işletme %s)", name, business.id)
+        return error(_KAPALI)
+
+    if isinstance(args, dict) and SUNUCU_KIMLIKLERI & set(args):
+        # Kimlik denemesi yok sayılır; içerik log'a yazılmaz.
+        log.warning("Model %s argümanlarında kimlik alanı gönderdi, yok sayıldı: %s",
+                    name, sorted(SUNUCU_KIMLIKLERI & set(args)))
+    temiz, hatalar = validate_args(arac.input_schema, args)
+    if hatalar:
+        return error("Geçersiz argüman: " + "; ".join(hatalar) + ".")
+
+    try:
+        sonuc = arac.run(temiz, business_id=business.id, customer_id=customer_id,
+                         conversation_id=conversation_id)
+    except Exception:  # araç hatası sohbeti düşürmez
+        log.exception("Araç %s beklenmeyen hata verdi (işletme %s)", name, business.id)
+        return error(_BEKLENMEYEN)
+    if not _sonuc_gecerli(sonuc):
+        log.error("Araç %s beklenmeyen biçimde sonuç döndürdü", name)
+        return error(_BEKLENMEYEN)
+    return {"ok": sonuc["ok"], "data": sonuc.get("data"), "message": sonuc.get("message", "")}
