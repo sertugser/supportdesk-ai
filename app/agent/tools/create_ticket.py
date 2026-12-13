@@ -11,26 +11,16 @@ from ...services import tickets
 from ._result import error, ok
 
 NAME = "create_ticket"
-DESCRIPTION = (
-    "Çözemediğin, yetkin olmayan ya da müşterinin bir insanla görüşmek istediği "
-    "durumlarda işletme sahibi için destek kaydı açar. Aynı konuşmada tekrar "
-    "çağrılırsa mevcut kayıt güncellenir. Müşteri bilgisi otomatik eklenir."
-)
+# Açıklama her istekte modele gider: kısa tutulur.
+DESCRIPTION = ("Şikayet, hata ya da insan isteğinde destek kaydı açar. Hemen çağır; "
+               "çağırmadan kayıt açtığını söyleme.")
 _KONU_UZUNLUK = 200
 _OZET_UZUNLUK = 2000
 INPUT_SCHEMA = {
     "type": "object",
     "properties": {
-        "subject": {
-            "type": "string",
-            "description": "Kaydın kısa konusu, ör. 'Hasarlı ürün iadesi'",
-            "maxLength": _KONU_UZUNLUK,
-        },
-        "summary": {
-            "type": "string",
-            "description": "Müşterinin isteğinin ve konuşmanın kısa özeti",
-            "maxLength": _OZET_UZUNLUK,
-        },
+        "subject": {"type": "string", "maxLength": _KONU_UZUNLUK},
+        "summary": {"type": "string", "maxLength": _OZET_UZUNLUK},
     },
     "required": ["subject", "summary"],
     "additionalProperties": False,

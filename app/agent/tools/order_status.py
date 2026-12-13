@@ -11,19 +11,12 @@ from ...services import orders
 from ._result import error, ok
 
 NAME = "get_order_status"
-DESCRIPTION = (
-    "Müşterinin bu işletmedeki bir siparişinin durumunu, son güncelleme zamanını, "
-    "kalemlerini ve tahmini teslim tarihini getirir. Sipariş kodu gerekir "
-    "(ör. PL-2412-0007). Müşteri kodu vermediyse bu aracı çağırmadan önce kodu sor."
-)
+# Açıklama her istekte modele gider: kısa tutulur.
+DESCRIPTION = "Sipariş durumu ve teslim tarihi. Sipariş kodu yoksa çağırma, sor."
 INPUT_SCHEMA = {
     "type": "object",
     "properties": {
-        "reference_code": {
-            "type": "string",
-            "description": "Müşterinin verdiği sipariş kodu, ör. PL-2412-0007",
-            "maxLength": 50,
-        },
+        "reference_code": {"type": "string", "maxLength": 50},
     },
     "required": ["reference_code"],
     "additionalProperties": False,
