@@ -36,6 +36,7 @@ def create_app(config_object=None):
     from .cli import register_cli
     from .blueprints.owner_orders import bp as owner_orders_bp
     from .errors import register_error_handlers
+    from .security import register_security_headers
 
     app.register_blueprint(owner_orders_bp)
     app.register_blueprint(main_bp)
@@ -45,5 +46,6 @@ def create_app(config_object=None):
     app.register_blueprint(owner_products_bp)
     app.add_template_filter(tl)
     register_error_handlers(app)
+    register_security_headers(app)
 
     return app

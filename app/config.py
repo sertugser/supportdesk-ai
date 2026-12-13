@@ -1,5 +1,6 @@
 """Uygulama ayarları. Değerler ortam değişkenlerinden (.env) okunur."""
 import os
+from datetime import timedelta
 
 from dotenv import load_dotenv
 
@@ -33,8 +34,19 @@ class Config:
     # Doluysa yalnızca bu alan adındaki e-postalarla kayıt olunabilir.
     IZIN_VERILEN_ALAN_ADI = os.environ.get("IZIN_VERILEN_ALAN_ADI", "").strip().lower()
 
+    # Oturum güvenliği (SD-02/C). Çerez JavaScript'ten okunamaz, başka sitelerden
+    # gelen POST isteklerinde gönderilmez. HTTPS'te SESSION_COOKIE_SECURE=1 yapın.
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "") == "1"
+    # "Beni hatırla" yok: oturum tarayıcı kapanınca biter. Kalıcı oturum
+    # açılırsa (session.permanent) en fazla 8 saat sürer.
+    PERMANENT_SESSION_LIFETIME = timedelta(hours=8)
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
+    # CSRF belirteci oturum boyunca geçerli; sekme uzun açık kalınca form bozulmasın.
+    WTF_CSRF_TIME_LIMIT = None
 
     RATELIMIT_STORAGE_URI = "memory://"
     RATELIMIT_HEADERS_ENABLED = True
