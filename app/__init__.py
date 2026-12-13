@@ -40,10 +40,10 @@ def create_app(config_object=None):
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(chat_bp)
+    register_cli(app)
     app.register_blueprint(owner_products_bp)
     app.register_blueprint(owner_orders_bp)
     app.add_template_filter(tl)
-    register_cli(app)
     register_error_handlers(app)
 
     return app
