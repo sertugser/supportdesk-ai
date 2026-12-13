@@ -47,6 +47,9 @@ class Config:
     GUNLUK_MESAJ_LIMITI = int(os.environ.get("GUNLUK_MESAJ_LIMITI") or 50)
     GUNLUK_TOKEN_LIMITI = int(os.environ.get("GUNLUK_TOKEN_LIMITI") or 200_000)
     TOKEN_UYARI_ORANI = float(os.environ.get("TOKEN_UYARI_ORANI") or 0.8)
+    # Sohbet uç noktası (SD-04/B): kullanıcı başına hız ve mesaj uzunluğu.
+    CHAT_RATE_LIMIT = os.environ.get("CHAT_RATE_LIMIT") or "10 per minute"
+    MESAJ_UZUNLUK = int(os.environ.get("MESAJ_UZUNLUK") or 1000)
 
 
 class TestConfig(Config):
