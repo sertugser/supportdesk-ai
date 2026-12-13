@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ order.reference_code }} · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1>{{ order.reference_code }}</h1>
+  <p>Müşteri: {{ order.customer.username }}<br>
+     Durum: {{ order.status_label }}<br>
+     {% if order.estimated_delivery %}Tahmini teslim: {{ order.estimated_delivery.strftime('%d.%m.%Y') }}<br>{% endif %}
+     Toplam: {{ order.total_kurus | tl }}</p>
+  <table class="table">
+    <thead><tr><th>Kalem</th><th>Adet</th><th>Birim</th><th>Tutar</th></tr></thead>
+    <tbody>
+      {% for kalem in order.items %}
+        <tr>
+          <td>{{ kalem.description }}</td>
+          <td>{{ kalem.quantity }}</td>
+          <td>{{ kalem.unit_price_kurus | tl }}</td>
+          <td>{{ kalem.line_total_kurus | tl }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <h2>Durumu güncelle</h2>
+  <form method="post" action="{{ url_for('owner_orders.set_status', order_id=order.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <select name="status" class="form-select">
+      {% for kod, ad in statuses.items() %}
+        <option value="{{ kod }}" {% if kod == order.status %}selected{% endif %}>{{ ad }}</option>
+      {% endfor %}
+    </select>
+    <input name="note" class="form-control" maxlength="200" placeholder="Not (isteğe bağlı)">
+    <button type="submit" class="btn btn-primary">Güncelle</button>
+  </form>
+  <h2>Geçmiş</h2>
+  <ul>
+    {% for adim in order.status_history %}
+      <li>{{ adim.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC): {{ statuses[adim.status] }}{% if adim.note %}, {{ adim.note }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <p><a href="{{ url_for('owner_orders.index') }}">Siparişlere dön</a></p>
+{% endblock %}

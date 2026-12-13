@@ -34,8 +34,10 @@ def create_app(config_object=None):
     from .blueprints.main import bp as main_bp
     from .blueprints.owner_products import bp as owner_products_bp
     from .cli import register_cli
+    from .blueprints.owner_orders import bp as owner_orders_bp
     from .errors import register_error_handlers
 
+    app.register_blueprint(owner_orders_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(chat_bp)

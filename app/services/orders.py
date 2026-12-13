@@ -5,9 +5,12 @@ işletme paneli yalnızca business_id ile filtrelenir. Başka işletmenin ya da
 müşterinin siparişi için "yok" ile aynı sonuç döner.
 """
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
-from ..models import Order
+from ..models import ORDER_STATUSES, ROLE_CUSTOMER, Order, OrderItem, OrderStatusHistory, User
+from ..models.base import utcnow
+from . import products
 from ._scope import require_id
 
 _YENIDEN_ESKIYE = (Order.created_at.desc(), Order.id.desc())
@@ -60,12 +63,97 @@ def get_order(*, business_id, order_id):
     return db.session.query(Order).filter_by(id=order_id, business_id=business_id).one_or_none()
 
 
-def list_orders(*, business_id):
-    """İşletmenin tüm siparişleri, en yeni önce."""
+def list_orders(*, business_id, status=None):
+    """İşletmenin siparişleri (istenirse tek durumdakiler), en yeni önce."""
     business_id = require_id(business_id, "business_id")
-    return (
-        db.session.query(Order)
-        .filter_by(business_id=business_id)
-        .order_by(*_YENIDEN_ESKIYE)
+    sorgu = db.session.query(Order).filter_by(business_id=business_id)
+    if status is not None:
+        sorgu = sorgu.filter_by(status=status)
+    return sorgu.order_by(*_YENIDEN_ESKIYE).all()
+
+
+def _sonraki_kod(business_id, now):
+    """PL-YYAA-NNNN: işletme başına, ay içinde sıralı."""
+    on_ek = f"PL-{now:%y%m}-"
+    kodlar = (
+        db.session.query(Order.reference_code)
+        .filter(Order.business_id == business_id, Order.reference_code.like(f"{on_ek}%"))
         .all()
     )
+    numaralar = [int(k[len(on_ek):]) for (k,) in kodlar if k[len(on_ek):].isdigit()]
+    return f"{on_ek}{max(numaralar, default=0) + 1:04d}"
+
+
+def _kalemler(business_id, items):
+    """Girdi satırlarından OrderItem'lar; başka işletmenin ya da pasif ürün varsa None."""
+    sonuc = []
+    for girdi in items:
+        urun = None
+        if girdi.get("product_id") is not None:
+            urun = products.get_product(business_id=business_id, product_id=girdi["product_id"])
+            if urun is None:
+                return None
+        fiyat = girdi.get("unit_price_kurus")
+        if fiyat is None:
+            if urun is None:
+                raise ValueError("Katalog dışı kalem için birim fiyat gerekli.")
+            fiyat = urun.unit_price_kurus
+        sonuc.append(OrderItem(
+            business_id=business_id,
+            product_id=urun.id if urun else None,
+            description=(girdi.get("description") or urun.name)[:200],
+            quantity=girdi["quantity"],
+            unit_price_kurus=fiyat,
+            line_total_kurus=fiyat * girdi["quantity"],
+        ))
+    return sonuc
+
+
+def create_order(*, business_id, customer_id, items, estimated_delivery=None, now=None):
+    """Sipariş açar. Müşteri ya da ürün geçersizse hiçbir şey yazmaz, None döner."""
+    business_id = require_id(business_id, "business_id")
+    customer_id = require_id(customer_id, "customer_id")
+    if not items:
+        raise ValueError("Sipariş en az bir kalem içermeli.")
+    musteri = db.session.get(User, customer_id)
+    if musteri is None or musteri.role != ROLE_CUSTOMER:
+        return None
+    # Aynı anda iki sipariş aynı kodu alırsa UNIQUE ihlali olur: yeniden denenir.
+    for deneme in range(3):
+        kalemler = _kalemler(business_id, items)
+        if kalemler is None:
+            return None
+        siparis = Order(
+            business_id=business_id, customer_id=customer_id, status="preparing",
+            reference_code=_sonraki_kod(business_id, now or utcnow()),
+            total_kurus=sum(k.line_total_kurus for k in kalemler),
+            estimated_delivery=estimated_delivery,
+        )
+        siparis.items = kalemler
+        siparis.status_history = [OrderStatusHistory(business_id=business_id,
+                                                     status="preparing")]
+        db.session.add(siparis)
+        try:
+            db.session.commit()
+            return siparis
+        except IntegrityError:
+            db.session.rollback()
+            if deneme == 2:
+                raise
+
+
+def update_order_status(*, business_id, order_id, status, note=""):
+    """Durumu değiştirip geçmişe yazar; başka işletmenin siparişiyse None.
+
+    Durum aynıysa hiçbir şey yazılmaz.
+    """
+    if status not in ORDER_STATUSES:
+        raise ValueError(f"Geçersiz sipariş durumu: {status!r}")
+    siparis = get_order(business_id=business_id, order_id=order_id)
+    if siparis is None or siparis.status == status:
+        return siparis
+    siparis.status = status
+    siparis.status_history.append(
+        OrderStatusHistory(business_id=siparis.business_id, status=status, note=note))
+    db.session.commit()
+    return siparis

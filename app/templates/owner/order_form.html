@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_form_alani.html" import alan %}
+{% block title %}Yeni sipariş · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1>Yeni sipariş</h1>
+  {% for hata in hatalar %}
+    <div class="alert alert-danger" role="alert">{{ hata }}</div>
+  {% endfor %}
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ alan(form.customer) }}
+    {{ alan(form.estimated_delivery) }}
+    <table class="table">
+      <thead><tr><th>Ürün</th><th>Açıklama</th><th>Adet</th><th>Birim fiyat (boşsa ürün fiyatı)</th></tr></thead>
+      <tbody>
+        {% for satir in form["items"] %}
+          <tr>
+            <td>{{ satir.form.product_id(class="form-select") }}</td>
+            <td>{{ satir.form.description(class="form-control") }}</td>
+            <td>{{ satir.form.quantity(class="form-control", min=1) }}</td>
+            <td>{{ satir.form.price(class="form-control", inputmode="decimal") }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {{ form.submit(class="btn btn-primary") }}
+    <a href="{{ url_for('owner_orders.index') }}">Vazgeç</a>
+  </form>
+{% endblock %}
