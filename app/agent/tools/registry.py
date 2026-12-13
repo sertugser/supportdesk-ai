@@ -184,13 +184,16 @@ def execute(name, args, *, business, customer_id, conversation_id, registry=None
     try:
         sonuc = arac.run(temiz, business_id=business_id, customer_id=customer_id,
                          conversation_id=conversation_id)
-    except Exception:  # araç hatası sohbeti düşürmez
-        log.exception("Araç %s beklenmeyen hata verdi (işletme %s)", name, business_id)
+    except Exception as hata:  # araç hatası sohbeti düşürmez
+        # SD-12/C: LLM hataları "llm", araç hataları "arac" kategorisiyle loglanır.
+        log.exception("Hata kategorisi arac: %s beklenmeyen hata verdi: %s (işletme %s)",
+                      name, type(hata).__name__, business_id)
         # Yarım kalan yazma (ör. flush sırasında IntegrityError) oturumu
         # "geri alınmalı" durumunda bırakır; geri alınmazsa sonraki adım 500 olur.
         db.session.rollback()
         return error(_BEKLENMEYEN)
     if not _sonuc_gecerli(sonuc):
-        log.error("Araç %s beklenmeyen biçimde sonuç döndürdü", name)
+        log.error("Hata kategorisi arac: %s beklenmeyen biçimde sonuç döndürdü (işletme %s)",
+                  name, business_id)
         return error(_BEKLENMEYEN)
     return {"ok": sonuc["ok"], "data": sonuc.get("data"), "message": sonuc.get("message", "")}
