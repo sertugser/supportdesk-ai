@@ -342,6 +342,14 @@ def test_aractaki_veritabani_hatasinda_api_500_vermez(app, veri, monkeypatch):
     ("İsterseniz sizin için bir destek kaydı açabilirim.", False),
     ("Destek kaydı açmamı ister misiniz?", False),
     ("Siparişiniz kargoda.", False),
+    # #42 incelemesi (Hasan)
+    ("Durumu yetkililere ilettim.", True),
+    ("Şikayetinizi ekibimize bildirdim.", True),
+    ("Talebiniz ilgili birime iletilmiştir.", True),
+    ("İade talebinizin 14 gün içinde iletilmiş olması gerekir.", False),
+    ("Kaydın açılmış olması gerekir.", False),
+    ("Siparişiniz kargo firmasına iletildi.", False),
+    ("İsterseniz durumu yetkililere iletebilirim.", False),
 ])
 def test_kayit_iddiasi_tanima(metin, beklenen):
     assert loop.kayit_iddiasi_var_mi(metin) is beklenen
@@ -395,3 +403,14 @@ def test_bilet_araci_kapaliysa_iddia_iletisime_yonlendirilir(app, veri):
     (cevap, _), _k = _sor(app, veri, model, "İade")
     assert cevap == "Bunu ben yapamıyorum, lütfen işletmeyi arayın."
     assert "aracı yok" in model.istekler[1]["messages"][-1]["content"]
+
+
+def test_duzeltme_notu_gecmis_kesitini_baslatmaz():
+    soru = llm.user_message("Paramı iade edin.")
+    tur = [soru, {"role": "assistant", "content": "Kaydınız açıldı."},
+           llm.system_note("not"), {"role": "assistant", "content": "x"}]
+    eski = [llm.user_message("eski"), {"role": "assistant", "content": "e"}] * 3
+    kesit = llm.recent_messages(eski + tur, 4)
+    assert kesit[0] == soru  # müşterinin asıl sorusu modele gider
+    assert llm.recent_messages(eski + [llm.user_message("a"), llm.system_note("n")], 1) == [
+        llm.user_message("a"), llm.system_note("n")]
