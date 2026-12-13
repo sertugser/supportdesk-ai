@@ -60,11 +60,20 @@ DURMA_NEDENLERI = ("tur_siniri", "tekrar_eden_arac", "arac_hatasi", "sure", "bos
 
 # "kaydınız açıldı", "talebinizi ilettim" gibi yapılmış iş iddiaları. "açabilirim",
 # "açmamı ister misiniz" gibi öneriler eşleşmez.
+_YAPILDI = r"(?!\s+(?:olma|olmal|gerek))"  # "iletilmiş olması gerekir" bilgi cümlesidir
 _KAYIT_IDDIASI = re.compile(
-    r"(kayd|kayıt|talep|talebi|bilet)\w*\s+(?:\S+\s+){0,4}?"
+    r"(kayd|kayıt|talep|talebi|bilet|şikayet|şikâyet)\w*\s+(?:\S+\s+){0,4}?"
     r"(aç(ıyorum|tım|tık|ıyoruz|ıldı|ılmıştır|ılmış|ılıyor)"
     r"|oluştur(uyorum|dum|duk|uyoruz|uldu|ulmuştur|ulmuş|uluyor)"
-    r"|ilet(iyorum|tim|tik|iyoruz|ildi|ilmiştir|ilmiş))\b"
+    r"|ilet(iyorum|tim|tik|iyoruz|ildi|ilmiştir|ilmiş)"
+    r"|bildir(iyorum|dim|dik|iyoruz|ildi|ilmiştir|ilmiş))\b" + _YAPILDI
+)
+# "Durumu yetkililere ilettim", "ekibimize bildirdim": alıcı belirtilerek yapılmış iletim.
+# Alıcı şartı "siparişiniz kargoya iletildi" gibi cümleleri dışarıda tutar.
+_ILETIM_IDDIASI = re.compile(
+    r"(yetkili|ekib|ekip|işletme|birim|departman|sorumlu|müdür)\w*\s+(?:\S+\s+){0,3}?"
+    r"(ilet(iyorum|tim|tik|iyoruz|ildi|ilmiştir|ilmiş)"
+    r"|bildir(iyorum|dim|dik|iyoruz|ildi|ilmiştir|ilmiş))\b" + _YAPILDI
 )
 
 
@@ -74,7 +83,8 @@ def _kucult(metin):
 
 def kayit_iddiasi_var_mi(metin):
     """Metin, yapılmış bir destek kaydı işlemi iddia ediyor mu?"""
-    return bool(_KAYIT_IDDIASI.search(_kucult(metin)))
+    metin = _kucult(metin)
+    return bool(_KAYIT_IDDIASI.search(metin) or _ILETIM_IDDIASI.search(metin))
 
 
 def _guvenli_mesaj(business, ana_metin):
@@ -186,7 +196,7 @@ def run_agent(business, customer, conversation, message):
                 log.warning("Model aracı çağırmadan kayıt açtığını söyledi (konuşma %s)",
                             konusma_id)
                 not_ = _DUZELTME_NOTU if bilet_acik else _DUZELTME_NOTU_ARACSIZ
-                mesajlar += [cevap.message, llm.user_message(not_)]
+                mesajlar += [cevap.message, llm.system_note(not_)]
                 continue
             db.session.flush()
             return metin, kullanilan

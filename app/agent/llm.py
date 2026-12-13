@@ -83,6 +83,12 @@ def user_message(text):
     return {"role": "user", "content": text}
 
 
+def system_note(text):
+    """Döngünün modele verdiği not (ör. düzeltme). Sağlayıcıya kullanıcı mesajı olarak
+    gider ama müşteri sorusu sayılmaz: recent_messages kesiti nottan başlamaz."""
+    return {"role": "user", "content": text, "note": True}
+
+
 def tool_result_message(call, result):
     return {"role": "tool", "tool_call_id": call.id, "name": call.name,
             "content": json.dumps(result, ensure_ascii=False, separators=(",", ":"))}
@@ -96,7 +102,7 @@ def recent_messages(messages, limit):
     """
     if len(messages) <= limit:
         return messages
-    sorular = [i for i, m in enumerate(messages) if m["role"] == "user"]
+    sorular = [i for i, m in enumerate(messages) if m["role"] == "user" and not m.get("note")]
     if not sorular:
         return messages
     bas = next((i for i in sorular if i >= len(messages) - limit), sorular[-1])
