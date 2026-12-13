@@ -3,8 +3,9 @@
 Model kural adını ve parametre değerlerini verir (ör. {"rule": "PLA baskı",
 "values": {"gram": 120, "saat": 3}}). Hesap services/pricing.py'dedir.
 
-- Kural adı bulunamazsa verilen değer adlarına (ör. "adet") uyan tek kural seçilir;
-  o da yoksa işletmenin kuralları listelenir, model uygun olanla tekrar çağırır.
+- Kural adı verilip eşleşmezse fiyat hesaplanmaz, işletmenin kuralları listelenir.
+- Kural adı verilmezse değer adlarına (ör. "adet") uyan tek kural ya da işletmenin
+  tek kuralı seçilir; o da yoksa kurallar listelenir, model uygun olanla tekrar çağırır.
 - Eksik parametre varsa hangi değerlerin gerektiği döner; model müşteriye sorar.
 - Sonuç her zaman "tahmini fiyat" olarak etiketlenir ve hesap adımlarını içerir.
 """
@@ -66,9 +67,14 @@ def run(args, *, business_id, **_context):
         return error(_KURAL_YOK)
     try:
         degerler = args.get("values") or {}
-        kural = (pricing.find_rule(kurallar, args.get("rule"))
-                 or pricing.rule_for_values(kurallar, degerler)
-                 or (kurallar[0] if len(kurallar) == 1 else None))
+        istenen = (args.get("rule") or "").strip()
+        if istenen:
+            # Ad verildiyse yalnızca o ad: eşleşmezse başka ürünün fiyatı dönmez,
+            # kurallar listelenir (ör. "Tişört baskı" istenip yalnız Kartvizit varsa).
+            kural = pricing.find_rule(kurallar, istenen)
+        else:
+            kural = (pricing.rule_for_values(kurallar, degerler)
+                     or (kurallar[0] if len(kurallar) == 1 else None))
         if kural is None:
             ozet = [_kural_ozeti(k) for k in kurallar]
             liste = "; ".join(

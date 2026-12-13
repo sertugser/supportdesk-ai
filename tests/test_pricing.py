@@ -72,6 +72,8 @@ def test_eksik_parametre_listelenir():
     ({"adet": -5}, "negatif olamaz"),
     ({"adet": 10_000_001}, "çok büyük"),
     ({"adet": "on"}, "sayı olmalı"),
+    ({"adet": "1,000.5"}, "sayı olmalı"),
+    ({"adet": "-1.000"}, "negatif olamaz"),
     ({"adet": True}, "sayı olmalı"),
     ({"adet": float("inf")}, "geçerli bir sayı"),
     ({"adet": "NaN"}, "geçerli bir sayı"),
@@ -204,8 +206,11 @@ def test_decimal_hassasiyeti():
 def test_kural_adi_yoksa_degerlerden_bulunur(isletmeler):
     sonuc = _calistir(isletmeler["a"], {"values": {"adet": 500}})
     assert sonuc["data"]["rule"] == "Kartvizit"
-    sonuc = _calistir(isletmeler["a"], {"rule": "3d_baski", "values": {"gram": 120, "saat": 3}})
+    sonuc = _calistir(isletmeler["a"], {"values": {"gram": 120, "saat": 3}})
     assert sonuc["data"]["estimated_total"] == "305,00 TL"
+    # Ad verilmiş ama eşleşmiyorsa değerlerden tahmin edilmez.
+    sonuc = _calistir(isletmeler["a"], {"rule": "3d_baski", "values": {"gram": 120, "saat": 3}})
+    assert sonuc["data"]["status"] == "choose_rule"
 
 
 def test_kural_secimi_mesaji_secenekleri_sayar(isletmeler):
@@ -228,3 +233,21 @@ def test_arac_aciklamasi_isletmenin_kurallarini_sayar(isletmeler):
     bos = db.session.get(Business, isletmeler["bos"])
     [spec] = [t for t in registry.tool_specs(bos) if t["name"] == "estimate_price"]
     assert spec["description"] == estimate_price.DESCRIPTION
+
+
+@pytest.mark.parametrize("metin, kurus", [
+    ("1.000", 75000), ("12.500", 937500), ("1000", 75000), ("1.000,5", 75038),
+    ("2,5", 188), ("2.5", 188), (" 500 ", 37500),
+])
+def test_turkce_sayi_yazimi(metin, kurus):
+    kural = _kural("per_unit", params=[ADET])
+    assert pricing.calculate(kural, {"adet": metin}).kurus == kurus
+
+
+def test_istenen_kural_yoksa_baska_urunun_fiyati_donmez(isletmeler):
+    # B işletmesinin tek kuralı Kartvizit; "Tişört baskı" istenince o hesaplanmamalı.
+    sonuc = _calistir(isletmeler["b"], {"rule": "Tişört baskı", "values": {"adet": 100}})
+    assert sonuc["data"]["status"] == "choose_rule"
+    assert "estimated_total" not in sonuc["data"]
+    sonuc = _calistir(isletmeler["a"], {"rule": "Tişört baskı", "values": {"adet": 100}})
+    assert sonuc["data"]["status"] == "choose_rule"

@@ -9,6 +9,7 @@ Sonuç min_kurus'tan küçükse asgari tutar uygulanır; rounding_kurus doluysa 
 adıma yukarı yuvarlanır. eval/exec yok, formül ayrıştırıcı yok: yalnızca bu yapı.
 Tüm hesap Decimal ile kuruş cinsinden yapılır.
 """
+import re
 from dataclasses import dataclass, field
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
 
@@ -108,11 +109,30 @@ def rule_parameters(rule):
     return [] if rule.rule_type == "fixed" else temiz
 
 
+_BINLIK = re.compile(r"\d{1,3}(\.\d{3})+(,\d+)?")   # 1.000 / 12.500,75
+_ONDALIK = re.compile(r"\d+([.,]\d+)?")              # 1000 / 2,5 / 2.5
+
+
+def _metinden_sayi(ad, metin):
+    """Türkçe yazımı çözer: "1.000" bin, "2,5" iki buçuk. Belirsizse reddeder."""
+    metin = metin.strip().replace(" ", "")
+    if metin.startswith("-"):
+        raise FiyatHatasi(f"{ad} negatif olamaz.")
+    if _BINLIK.fullmatch(metin):
+        return metin.replace(".", "").replace(",", ".")
+    if _ONDALIK.fullmatch(metin):
+        return metin.replace(",", ".")
+    if metin.lower() in ("nan", "inf", "infinity"):
+        raise FiyatHatasi(f"{ad} geçerli bir sayı olmalı.")
+    raise FiyatHatasi(f"{ad} sayı olmalı (ör. 500 ya da 2,5).")
+
+
 def _sayi(ad, deger):
     if isinstance(deger, bool) or not isinstance(deger, (int, float, str, Decimal)):
         raise FiyatHatasi(f"{ad} sayı olmalı.")
+    metin = _metinden_sayi(ad, deger) if isinstance(deger, str) else str(deger)
     try:
-        sayi = Decimal(str(deger).replace(",", ".").strip())
+        sayi = Decimal(metin)
     except InvalidOperation as hata:
         raise FiyatHatasi(f"{ad} sayı olmalı.") from hata
     if not sayi.is_finite():
