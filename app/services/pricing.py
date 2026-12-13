@@ -16,6 +16,7 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
 from ..extensions import db
 from ..models import PricingRule
 from ..money import tl
+from . import products
 from ._scope import require_id
 
 EN_BUYUK_DEGER = Decimal(1_000_000)  # tek parametre (adet, gram, saat...) üst sınırı
@@ -37,6 +38,7 @@ class Hesap:
     eksik: list = field(default_factory=list)  # [{"name", "unit"}]
     asgari_uygulandi: bool = False
     yuvarlandi: bool = False
+    paket_notu: str = ""  # paketle satışta müşteriye söylenecek: "500 adetlik 2 paket"
 
 
 def normalize(metin):
@@ -54,6 +56,81 @@ def list_active_rules(*, business_id):
         .order_by(PricingRule.name, PricingRule.id)
         .all()
     )
+
+
+# "500 adet", "1.000 adet", "100'lü paket": baştaki sayı paket boyudur.
+_PAKET = re.compile(r"\s*(\d{1,3}(?:\.\d{3})+|\d+)(?=\s|$|['’])\s*(.*)")
+# Başta olmayan büyük sayı ("paket (500 adet)", "500lü"): boy belirsiz.
+_BELIRSIZ_BOY = re.compile(r"\d{2,}")
+
+
+@dataclass
+class UrunKurali:
+    """Paneldeki ürün, birim fiyat x miktar kuralı gibi hesaplanır (SD-09/A)."""
+
+    name: str
+    parameters: list
+    paket: int = 1  # fiyat kaç birim için geçerli
+    rule_type: str = "per_unit"
+    base_kurus: int = 0
+    min_kurus: int = 0
+    rounding_kurus: int = 0
+
+
+def _urun_kurali(urun):
+    """Üründen kural; fiyatı yoksa ya da paket boyu anlaşılmıyorsa None."""
+    if urun.unit_price_kurus <= 0:
+        return None
+    etiket = (urun.unit_label or "").strip()
+    paket, birim = 1, etiket or "adet"
+    eslesme = _PAKET.match(etiket)
+    if eslesme:
+        paket = int(eslesme.group(1).replace(".", ""))
+        kalan = eslesme.group(2)
+        birim = kalan if kalan and kalan[0].isalpha() else "adet"
+    elif _BELIRSIZ_BOY.search(etiket):
+        return None
+    if paket < 1:
+        return None
+    ad = "adet" if normalize(birim) == "adet" else "miktar"
+    return UrunKurali(urun.name, [{"name": ad, "unit": birim,
+                                   "coefficient_kurus": urun.unit_price_kurus}], paket)
+
+
+def list_product_rules(*, business_id):
+    """İşletmenin satıştaki, otomatik fiyatlanabilen ürünleri."""
+    kurallar = (_urun_kurali(u) for u in products.list_products(business_id=business_id))
+    return [k for k in kurallar if k is not None]
+
+
+def find_product(urun_kurallari, ad):
+    """Ada göre ürün. Başka bir ürünün fiyatı dönmesin diye kural aramasından sıkıdır:
+    tam ad; son sözcüğü ek almış ad ("tişört baskısı"); ya da adın son sözcükleri
+    ("kupa" -> "Seramik Kupa"). "Kartvizit kutusu" Kartvizit'e uymaz."""
+    aranan = normalize(ad)
+    if not aranan:
+        return None
+    for uyar in (
+        lambda u: u == aranan,
+        lambda u: aranan.startswith(u) and " " not in aranan[len(u):],
+        lambda u: u.endswith(" " + aranan),
+    ):
+        bulunan = [k for k in urun_kurallari if uyar(normalize(k.name))]
+        if bulunan:
+            return bulunan[0] if len(bulunan) == 1 else None
+    return None
+
+
+def product_values(kural, degerler):
+    """Model "adet", "miktar" ya da birim adını yazabilir; kuralın parametresine çevrilir."""
+    if not isinstance(degerler, dict):
+        return {}
+    param = kural.parameters[0]
+    kabul = {"adet", "miktar", normalize(param["unit"])}
+    for anahtar, deger in degerler.items():
+        if normalize(str(anahtar)) in kabul:
+            return {param["name"]: deger}
+    return {}
 
 
 def find_rule(rules, ad):
@@ -166,14 +243,20 @@ def calculate(rule, degerler):
     toplam = Decimal(0 if rule.rule_type == "per_unit" else rule.base_kurus or 0)
     if toplam:
         hesap.adimlar.append(f"Temel ücret: {tl(int(toplam))}")
+    paket = getattr(rule, "paket", 1)
     for p in params:
         deger = _sayi(p["name"], eslesen[p["name"]])
         if rule.rule_type == "per_unit" and deger == 0:
             raise FiyatHatasi(f"{p['name']} sıfırdan büyük olmalı.")
+        birim = f" {p['unit']}" if p["unit"] else ""
+        miktar = f"{_goster(deger)}{birim}"
+        if paket > 1:  # paketle satılan ürün: yarım paket olmaz, yukarı yuvarlanır
+            deger = (deger / paket).to_integral_value(rounding=ROUND_CEILING)
+            miktar += f" = {_goster(deger)} paket ({paket}{birim})"
+            hesap.paket_notu = f"{paket} {p['unit'] or 'adet'}lik {_goster(deger)} paket"
         tutar = (deger * p["coefficient_kurus"]).quantize(Decimal(1), rounding=ROUND_HALF_UP)
         toplam += tutar
-        birim = f" {p['unit']}" if p["unit"] else ""
-        hesap.adimlar.append(f"{p['name']}: {_goster(deger)}{birim} x "
+        hesap.adimlar.append(f"{p['name']}: {miktar} x "
                              f"{tl(p['coefficient_kurus'])} = {tl(int(tutar))}")
 
     kurus = int(toplam)
