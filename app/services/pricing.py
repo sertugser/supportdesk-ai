@@ -138,15 +138,25 @@ def product_values(kural, degerler):
 
 
 def find_rule(rules, ad):
-    """Ada göre kural: önce tam eşleşme, sonra tek bir kısmi eşleşme; yoksa None."""
+    """Ada göre kural; yoksa ya da birden çok kural uyuyorsa None.
+
+    Sırayla: tam ad; çekim eki almış ad ("kartvizitler"); ya da adın tam
+    sözcüklerinden bir parça ("lux" -> "Kartvizit Lux"). Kural adı sorgunun
+    içinde geçiyor diye eşleşmez: "kartvizit" Kart'a, "kartvizit kutusu"
+    Kartvizit'e uymaz.
+    """
     aranan = normalize(ad)
     if not aranan:
         return None
-    tam = [k for k in rules if normalize(k.name) == aranan]
-    if tam:
-        return tam[0]
-    kismi = [k for k in rules if aranan in normalize(k.name) or normalize(k.name) in aranan]
-    return kismi[0] if len(kismi) == 1 else None
+    for uyar in (
+        lambda k: k == aranan,
+        lambda k: aranan.startswith(k) and bool(_CEKIM_EKI.fullmatch(aranan[len(k):])),
+        lambda k: f" {aranan} " in f" {k} ",
+    ):
+        bulunan = [r for r in rules if uyar(normalize(r.name))]
+        if bulunan:
+            return bulunan[0] if len(bulunan) == 1 else None
+    return None
 
 
 def rule_for_values(rules, degerler):

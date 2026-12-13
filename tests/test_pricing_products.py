@@ -1,10 +1,13 @@
 """estimate_price panelde eklenen ürünleri de kullanır (SD-09/A kabulü)."""
+from types import SimpleNamespace
+
 import pytest
 from flask import g
 
 from app.agent.tools import estimate_price, registry
 from app.extensions import db
 from app.models import Business, PricingRule, Product
+from app.services import pricing
 from app.services.accounts import create_user
 
 SIFRE = "Parola123!"
@@ -173,3 +176,28 @@ def test_paket_yuvarlamasi_musteri_mesajinda_soylenir(veri):
     _urun(veri, "Kartvizit", 45000, "500 adet")
     assert "500 adetlik 2 paket" in _sor(veri, "Kartvizit", adet=700)["message"]
     assert "500 adetlik 2 paket" in _sor(veri, "Kartvizit", adet=1000)["message"]
+
+
+# Fiyat kuralı adı: sorgu kural adının bir parçası olabilir ("lux" -> "Kartvizit Lux"),
+# ama kural adı sorgunun içinde geçiyor diye başka bir ürüne fiyat verilmez.
+@pytest.mark.parametrize("kural, istenen", [
+    ("Kart", "kartvizit"), ("Kalem", "kalemlik"), ("Kalem", "kalemtıraş"),
+    ("Kartvizit", "kartvizit kutusu"), ("Kartvizit", "kart"), ("PLA baskı", "baskı makinesi"),
+])
+def test_kural_adi_baska_urune_uymaz(kural, istenen):
+    assert pricing.find_rule([SimpleNamespace(name=kural)], istenen) is None
+
+
+@pytest.mark.parametrize("kural, istenen", [
+    ("Kartvizit", "kartvizitler"), ("PLA baskı", "pla baskısı"), ("Kalem", "kalemi"),
+    ("İç Sayfa Baskı", "sayfa"), ("Kartvizit Lux", "lux"), ("İç Sayfa Baskı", "iç sayfa"),
+])
+def test_kural_adi_ekli_ya_da_parcasi_olabilir(kural, istenen):
+    assert pricing.find_rule([SimpleNamespace(name=kural)], istenen).name == kural
+
+
+def test_kart_kurali_varken_kartvizit_fiyati_verilmez(veri):
+    _kural(veri, "Kart")
+    sonuc = _sor(veri, "kartvizit", adet=500)
+    assert sonuc["data"]["status"] == "choose_rule"
+    assert "estimated_total" not in sonuc["data"]
