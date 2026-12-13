@@ -12,8 +12,10 @@ SIFRE = "Parola123!"
 
 @pytest.fixture
 def veri(app):
-    a = Business(owner=create_user("sahip_a", SIFRE, "owner"), name="A", slug="isletme-a")
-    b = Business(owner=create_user("sahip_b", SIFRE, "owner"), name="B", slug="isletme-b")
+    # Kullanıcılar önce: create_user commit eder, yarım kurulmuş işletme uyarı üretir.
+    sahip_a, sahip_b = (create_user(ad, SIFRE, "owner") for ad in ("sahip_a", "sahip_b"))
+    a = Business(owner=sahip_a, name="A", slug="isletme-a")
+    b = Business(owner=sahip_b, name="B", slug="isletme-b")
     db.session.add_all([a, b])
     db.session.commit()
     return {"a": a.id, "b": b.id}
@@ -55,6 +57,8 @@ def test_arac_aciklamasi_urunleri_sayar(veri):
 
 @pytest.mark.parametrize("urun, istenen", [
     ("Tişört baskı", "tişört baskısı"), ("Seramik Kupa", "kupa"), ("Kupa", "KUPA"),
+    ("Tişört baskı", "tişört baskıları"), ("Kupa", "kupalar"), ("Kupa", "kupayı"),
+    ("Kalem", "kalemi"),
 ])
 def test_urun_adi_ek_almis_ya_da_kisaltilmis_olabilir(veri, urun, istenen):
     _urun(veri, urun)
@@ -63,6 +67,7 @@ def test_urun_adi_ek_almis_ya_da_kisaltilmis_olabilir(veri, urun, istenen):
 
 @pytest.mark.parametrize("urun, istenen", [
     ("Kartvizit", "kartvizit kutusu"), ("Kupa Seti", "kupa"), ("Kupa", "tişört"),
+    ("Kart", "kartvizit"), ("Kalem", "kalemlik"), ("Kalem", "kalemtıraş"),
 ])
 def test_baska_urunun_fiyati_donmez(veri, urun, istenen):
     _urun(veri, urun)
@@ -87,10 +92,17 @@ def test_paket_hesabi_adimlarda_gorunur(veri):
     assert "2 paket" in adimlar and "500 adet" in adimlar
 
 
-@pytest.mark.parametrize("birim", ["paket (500 adet)", "500lü"])
+@pytest.mark.parametrize("birim", ["paket (500 adet)", "500lü", "2,5 kg", "2.5 kg",
+                                   "5li paket", "10x15 cm", "2 x 50 adet"])
 def test_paket_boyu_belirsizse_fiyat_verilmez(veri, birim):
     _urun(veri, "Kartvizit", 45000, birim)
     assert _sor(veri, "Kartvizit", adet=500)["ok"] is False
+
+
+@pytest.mark.parametrize("birim", ["m2", "1 m2", "A4 sayfa"])
+def test_birim_adindaki_rakam_paket_sayilmaz(veri, birim):
+    _urun(veri, "Branda", 18000, birim)
+    assert _sor(veri, "Branda", miktar=2)["data"]["estimated_total"] == "360,00 TL"
 
 
 def test_miktar_yoksa_sorulur(veri):

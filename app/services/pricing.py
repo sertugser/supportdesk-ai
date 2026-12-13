@@ -60,8 +60,11 @@ def list_active_rules(*, business_id):
 
 # "500 adet", "1.000 adet", "100'lü paket": baştaki sayı paket boyudur.
 _PAKET = re.compile(r"\s*(\d{1,3}(?:\.\d{3})+|\d+)(?=\s|$|['’])\s*(.*)")
-# Başta olmayan büyük sayı ("paket (500 adet)", "500lü"): boy belirsiz.
-_BELIRSIZ_BOY = re.compile(r"\d{2,}")
+# Boy olarak okunamayan sayı ("paket (500 adet)", "500lü", "2,5 kg"): belirsiz.
+# "m2", "A4" gibi birim adının parçası olan rakam sayılmaz.
+_BELIRSIZ_BOY = re.compile(r"(?<![^\W\d_])(?<!\d)\d")
+# Ürün adına gelebilecek çekim ekleri: çoğul, iyelik ve belirtme.
+_CEKIM_EKI = re.compile(r"(lar|ler)?([sy]?[ıiuü])?")
 
 
 @dataclass
@@ -88,9 +91,9 @@ def _urun_kurali(urun):
         paket = int(eslesme.group(1).replace(".", ""))
         kalan = eslesme.group(2)
         birim = kalan if kalan and kalan[0].isalpha() else "adet"
-    elif _BELIRSIZ_BOY.search(etiket):
-        return None
-    if paket < 1:
+    else:
+        kalan = etiket
+    if _BELIRSIZ_BOY.search(kalan) or paket < 1:
         return None
     ad = "adet" if normalize(birim) == "adet" else "miktar"
     return UrunKurali(urun.name, [{"name": ad, "unit": birim,
@@ -105,14 +108,15 @@ def list_product_rules(*, business_id):
 
 def find_product(urun_kurallari, ad):
     """Ada göre ürün. Başka bir ürünün fiyatı dönmesin diye kural aramasından sıkıdır:
-    tam ad; son sözcüğü ek almış ad ("tişört baskısı"); ya da adın son sözcükleri
-    ("kupa" -> "Seramik Kupa"). "Kartvizit kutusu" Kartvizit'e uymaz."""
+    tam ad; çekim eki almış ad ("tişört baskısı", "kupalar"); ya da adın son
+    sözcükleri ("kupa" -> "Seramik Kupa"). "Kartvizit kutusu" Kartvizit'e,
+    "kalemlik" Kalem'e uymaz."""
     aranan = normalize(ad)
     if not aranan:
         return None
     for uyar in (
         lambda u: u == aranan,
-        lambda u: aranan.startswith(u) and " " not in aranan[len(u):],
+        lambda u: aranan.startswith(u) and bool(_CEKIM_EKI.fullmatch(aranan[len(u):])),
         lambda u: u.endswith(" " + aranan),
     ):
         bulunan = [k for k in urun_kurallari if uyar(normalize(k.name))]
