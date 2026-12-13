@@ -27,8 +27,9 @@ MESAJLAR = {
 }
 _GENEL = "İstek işlenemedi."
 _CSRF = "Oturum doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin."
-_ANAHTAR = re.compile(r"sk-ant-[A-Za-z0-9_-]+")
-_GIZLI_AYARLAR = ("ANTHROPIC_API_KEY", "SECRET_KEY")
+# Anthropic ve OpenRouter (sk-...) ile Google (AIza...) anahtar kalıpları.
+_ANAHTAR = re.compile(r"sk-(?:ant|or)-[A-Za-z0-9_-]+|AIza[A-Za-z0-9_-]{20,}")
+_GIZLI_AYARLAR = ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "LLM_API_KEY", "SECRET_KEY")
 _MASKE = "[gizlendi]"
 
 
@@ -36,7 +37,7 @@ def gizle(metin):
     """Metindeki API anahtarı ve gizli ayar değerlerini maskeler."""
     for ad in _GIZLI_AYARLAR:
         deger = current_app.config.get(ad)
-        if deger:
+        if deger and len(deger) >= 8:  # "ollama" gibi yer tutucular logu bozmasın
             metin = metin.replace(deger, _MASKE)
     return _ANAHTAR.sub(_MASKE, metin)
 

@@ -14,8 +14,19 @@ class Config:
     # Hata mesajlarına ve log'a SQL parametreleri (şifre özeti, mesaj) yazılmasın.
     SQLALCHEMY_ENGINE_OPTIONS = {"hide_parameters": True}
 
+    # Yapay zekâ sağlayıcısı (app/agent/llm.py): anthropic, gemini ya da openai.
+    LLM_PROVIDER = (os.environ.get("LLM_PROVIDER") or "anthropic").strip().lower()
+    # Boşsa sağlayıcının varsayılan modeli kullanılır (openai için zorunlu).
+    MODEL_NAME = os.environ.get("MODEL_NAME", "").strip()
     ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-    MODEL_NAME = os.environ.get("MODEL_NAME") or "claude-haiku-5-5"
+    ANTHROPIC_BASE_URL = os.environ.get("ANTHROPIC_BASE_URL") or None
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+    # openai: OpenRouter ya da OpenAI uyumlu kendi sunucunuz. Adres boşsa OpenRouter.
+    LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
+    LLM_BASE_URL = os.environ.get("LLM_BASE_URL") or None
+    LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT") or 30)
+    LLM_MAX_RETRIES = int(os.environ.get("LLM_MAX_RETRIES") or 2)
+    LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS") or 2048)
 
     # Doluysa yalnızca bu alan adındaki e-postalarla kayıt olunabilir.
     IZIN_VERILEN_ALAN_ADI = os.environ.get("IZIN_VERILEN_ALAN_ADI", "").strip().lower()
@@ -42,4 +53,11 @@ class TestConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
+    # Geliştiricinin .env'indeki sağlayıcı ve anahtarlar testlere karışmasın.
+    LLM_PROVIDER = "anthropic"
+    MODEL_NAME = ""
     ANTHROPIC_API_KEY = ""
+    ANTHROPIC_BASE_URL = None
+    GEMINI_API_KEY = ""
+    LLM_API_KEY = ""
+    LLM_BASE_URL = None
