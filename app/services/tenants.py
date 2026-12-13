@@ -1,8 +1,95 @@
-"""İşletmeyi herkese açık adresinden (/b/<slug>) bulma (SD-04/B)."""
+"""İşletme (tenant) işlemleri: adresten bulma (SD-04/B), oluşturma ve temel ayarlar (SD-02/D)."""
+import re
+
+from sqlalchemy.exc import IntegrityError
+
 from ..extensions import db
-from ..models import Business
+from ..models import ROLE_OWNER, Business
+
+SLUG_UZUNLUK = (3, 50)
+_SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+# Sitedeki yollarla ya da yanıltıcı adlarla karışmasın.
+AYRILMIS_SLUGLAR = frozenset({
+    "admin", "api", "app", "auth", "b", "embed", "health", "help", "login", "logout", "me",
+    "new", "owner", "register", "root", "settings", "static", "support", "supportdesk",
+    "system", "www", "yardim", "yonetici",
+})
+
+
+class IsletmeHatasi(ValueError):
+    """Kullanıcıya gösterilebilir doğrulama hatası. alan: hatalı form alanı."""
+
+    def __init__(self, mesaj, alan="slug"):
+        super().__init__(mesaj)
+        self.alan = alan
+
+
+def normalize_slug(slug):
+    return (slug or "").strip().lower()
+
+
+def slug_hatasi(slug):
+    """Slug kurala uymuyorsa hata mesajı, uyuyorsa None. Benzersizliğe bakmaz."""
+    en_az, en_cok = SLUG_UZUNLUK
+    if not en_az <= len(slug) <= en_cok:
+        return f"Adres {en_az}-{en_cok} karakter olmalı."
+    if not _SLUG.fullmatch(slug):
+        return ("Adreste yalnızca küçük harf (a-z), rakam ve tire olabilir; "
+                "tire başta, sonda ya da art arda olamaz.")
+    if slug in AYRILMIS_SLUGLAR:
+        return "Bu adres sistem tarafından ayrılmış, başka bir adres seçin."
+    return None
 
 
 def get_business_by_slug(slug):
     """Slug'ı eşleşen işletme; yoksa None."""
     return db.session.query(Business).filter_by(slug=slug).one_or_none()
+
+
+def _slug_kullaniliyor(slug, haric_id=None):
+    sorgu = db.session.query(Business.id).filter(Business.slug == slug)
+    if haric_id is not None:
+        sorgu = sorgu.filter(Business.id != haric_id)
+    return sorgu.first() is not None
+
+
+def _dogrula(slug, haric_id=None):
+    hata = slug_hatasi(slug)
+    if hata:
+        raise IsletmeHatasi(hata)
+    if _slug_kullaniliyor(slug, haric_id):
+        raise IsletmeHatasi("Bu adres başka bir işletme tarafından kullanılıyor.")
+
+
+def _kaydet():
+    try:
+        db.session.commit()
+    except IntegrityError as hata:  # aynı anda gelen iki istek: benzersizlik kuralı yakalar
+        db.session.rollback()
+        raise IsletmeHatasi("Bu adres başka bir işletme tarafından kullanılıyor.") from hata
+
+
+def create_business(owner, name, slug, description=""):
+    """İşletme sahibinin tek işletmesini oluşturur. Kural ihlalinde IsletmeHatasi."""
+    if owner.role != ROLE_OWNER:
+        raise IsletmeHatasi("Yalnızca işletme sahibi işletme oluşturabilir.", alan=None)
+    if owner.business is not None:
+        raise IsletmeHatasi("Her işletme sahibinin yalnızca bir işletmesi olabilir.", alan=None)
+    slug = normalize_slug(slug)
+    _dogrula(slug)
+    isletme = Business(owner_id=owner.id, name=name.strip(), slug=slug,
+                       description=(description or "").strip())
+    db.session.add(isletme)
+    _kaydet()
+    return isletme
+
+
+def update_business(business, name, slug, description=""):
+    """Ad, adres ve açıklamayı günceller. İşletme current_user.business'tan gelmelidir."""
+    slug = normalize_slug(slug)
+    _dogrula(slug, haric_id=business.id)
+    business.name = name.strip()
+    business.slug = slug
+    business.description = (description or "").strip()
+    _kaydet()
+    return business
