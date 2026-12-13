@@ -30,6 +30,9 @@ class Config:
     # Token tasarrufu: cevap tavanı ve modele giden geçmiş mesaj sayısı.
     LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS") or 1024)
     LLM_HISTORY_LIMIT = int(os.environ.get("LLM_HISTORY_LIMIT") or 8)
+    # Ajan döngüsü sınırları (SD-05/D): model çağrısı sayısı ve toplam süre (saniye).
+    AGENT_MAX_TURNS = int(os.environ.get("AGENT_MAX_TURNS") or 5)
+    AGENT_TIME_BUDGET_S = float(os.environ.get("AGENT_TIME_BUDGET_S") or 25)
 
     # Doluysa yalnızca bu alan adındaki e-postalarla kayıt olunabilir.
     IZIN_VERILEN_ALAN_ADI = os.environ.get("IZIN_VERILEN_ALAN_ADI", "").strip().lower()

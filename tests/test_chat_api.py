@@ -165,12 +165,26 @@ def test_isletmenin_token_kotasi_dolunca_429(app, veri, caplog):
     assert _sor(client).status_code == 429
 
 
-def test_ajan_henuz_yoksa_503_ve_kayit_yok(app, veri):
+def test_ajan_henuz_yoksa_503_ve_kayit_yok(app, veri, monkeypatch):
+    # SD-05/D ile loop.py geldi; modülün yüklenemediği durum taklit edilir.
+    from app.blueprints import chat as chat_modulu
+
+    def yok(ad):
+        raise ModuleNotFoundError(f"No module named {ad!r}", name=ad)
+
     del app.extensions["run_agent"]
+    monkeypatch.setattr(chat_modulu.importlib, "import_module", yok)
     cevap = _sor(_giris(app))
     assert cevap.status_code == 503
     assert "kullanılamıyor" in cevap.get_json()["error"]["message"]
     assert _mesajlar() == []
+
+
+def test_gercek_ajan_dongusu_kullanilir(app):
+    from app.agent import loop
+    from app.blueprints.chat import _ajan
+
+    assert _ajan() is loop.run_agent
 
 
 def test_model_hatasinda_503_uydurma_cevap_yok(app, veri, caplog):
