@@ -18,14 +18,23 @@ from app.models import (
     KnowledgeEntry,
     Message,
     Order,
+    PricingRule,
     Product,
     Ticket,
     User,
 )
-from app.services import conversations, knowledge, orders, products, tickets, usage
+from app.services import (
+    conversations,
+    knowledge,
+    orders,
+    pricing,
+    products,
+    tickets,
+    usage,
+)
 
 # İşletmeye göre filtrelenen modüller. accounts kullanıcı hesabıdır, işletmesi yoktur.
-MODULLER = (conversations, knowledge, orders, products, tickets, usage)
+MODULLER = (conversations, knowledge, orders, pricing, products, tickets, usage)
 
 
 def _kullanici(ad, rol):
@@ -47,7 +56,8 @@ def veri(app):
     urun = Product(business_id=a.id, name="Kupa", unit_price_kurus=100)
     bilgi = KnowledgeEntry(business_id=a.id, title="İade", content="14 gün")
     konusma = Conversation(business_id=a.id, customer_id=musteri.id)
-    db.session.add_all([siparis, urun, bilgi, konusma])
+    kural = PricingRule(business_id=a.id, name="Kartvizit", rule_type="fixed", base_kurus=500)
+    db.session.add_all([siparis, urun, bilgi, konusma, kural])
     db.session.commit()
     kayit = Ticket(business_id=a.id, customer_id=musteri.id, conversation_id=konusma.id,
                    reference_code="DK-0001", subject="Konu")
@@ -97,6 +107,8 @@ SENARYOLAR = {
                    "subject": "Başka", "summary": "Başka"}, (None, False)),
     tickets.list_tickets: (lambda v: {}, []),
     tickets.get_ticket: (lambda v: {"ticket_id": v["kayit"]}, None),
+    pricing.list_active_rules: (lambda v: {}, []),
+    pricing.list_product_rules: (lambda v: {}, []),
     usage.count_customer_messages_today: (lambda v: {"customer_id": v["musteri"]}, 0),
     usage.message_limit_reached: (
         lambda v: {"customer_id": v["musteri"], "limit": 1}, False),
@@ -109,6 +121,13 @@ SENARYOLAR = {
 # Başka kayda başvurmayan ekleme fonksiyonları: "başkasının verisi" diye bir
 # senaryoları yoktur, yalnızca verilen işletmeye yazdıkları aşağıda sınanır.
 YALNIZCA_EKLEYEN = (products.create_product,)
+
+# Veritabanına gitmeyen hesap fonksiyonları: kendilerine verilen (zaten işletmeye
+# göre süzülmüş) kural listesi üzerinde çalışırlar, business_id almazlar.
+YALNIZCA_HESAPLAYAN = (
+    pricing.normalize, pricing.find_product, pricing.product_values, pricing.find_rule,
+    pricing.rule_for_values, pricing.rule_parameters, pricing.calculate,
+)
 
 
 def _ad(fonksiyon):
@@ -126,8 +145,16 @@ def _herkese_acik_fonksiyonlar():
 
 def test_her_servis_fonksiyonunun_senaryosu_var():
     eksik = [_ad(f) for f in _herkese_acik_fonksiyonlar()
-             if f not in SENARYOLAR and f not in YALNIZCA_EKLEYEN]
+             if f not in SENARYOLAR and f not in YALNIZCA_EKLEYEN
+             and f not in YALNIZCA_HESAPLAYAN]
     assert eksik == []
+
+
+@pytest.mark.parametrize("fonksiyon", YALNIZCA_HESAPLAYAN, ids=_ad)
+def test_hesap_fonksiyonlari_veritabanina_gitmez(fonksiyon):
+    kaynak = inspect.getsource(fonksiyon)
+    assert "business_id" not in inspect.signature(fonksiyon).parameters
+    assert "db.session" not in kaynak and ".query(" not in kaynak
 
 
 @pytest.mark.parametrize("fonksiyon", SENARYOLAR, ids=_ad)

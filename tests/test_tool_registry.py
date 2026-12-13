@@ -192,6 +192,39 @@ def test_aractaki_istisna_uygulamayi_dusurmez(veri, caplog):
     assert "beklenmeyen hata" in caplog.text
 
 
+def _arac_hata_kayitlari(caplog):
+    return [k for k in caplog.records
+            if k.levelno >= logging.ERROR and "Hata kategorisi arac" in k.getMessage()]
+
+
+def test_arac_istisnasi_ayri_kategoriyle_loglanir(veri, caplog):
+    """SD-12/C: LLM hataları "llm", araç hataları "arac" kategorisiyle ayrılır."""
+    def run(args, **_):
+        raise RuntimeError("iç ayrıntı")
+
+    veri["a"].enabled_tools = ["dene"]
+    with caplog.at_level(logging.ERROR):
+        _calistir(veri, "dene", {}, registry=_tek_arac(run))
+    [kayit] = _arac_hata_kayitlari(caplog)
+    assert "dene" in kayit.getMessage() and "RuntimeError" in kayit.getMessage()
+    assert "Hata kategorisi llm" not in caplog.text
+
+
+def test_bicimsiz_sonuc_da_arac_kategorisiyle_loglanir(veri, caplog):
+    veri["a"].enabled_tools = ["dene"]
+    with caplog.at_level(logging.ERROR):
+        _calistir(veri, "dene", {}, registry=_tek_arac(lambda args, **_: "metin"))
+    assert len(_arac_hata_kayitlari(caplog)) == 1
+
+
+def test_model_hatasi_arac_hatasi_sayilmaz(veri, caplog):
+    """Geçersiz argüman ya da kapalı araç modelin hatasıdır, araç hatası değil."""
+    with caplog.at_level(logging.WARNING):
+        _calistir(veri, "get_order_status", {"reference_code": 5})
+        _calistir(veri, "olmayan_arac", {})
+    assert _arac_hata_kayitlari(caplog) == []
+
+
 @pytest.mark.parametrize("donen", [None, "metin", {"ok": "evet"}, {"ok": True, "data": [1]}])
 def test_bicimsiz_sonuc_hata_olur(veri, donen):
     veri["a"].enabled_tools = ["dene"]
