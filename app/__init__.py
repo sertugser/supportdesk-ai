@@ -32,6 +32,7 @@ def create_app(config_object=None):
     from .blueprints.auth import bp as auth_bp
     from .blueprints.chat import bp as chat_bp
     from .blueprints.main import bp as main_bp
+    from .blueprints.owner_business import bp as owner_business_bp
     from .blueprints.owner_products import bp as owner_products_bp
     from .cli import register_cli
     from .blueprints.owner_orders import bp as owner_orders_bp
@@ -43,6 +44,7 @@ def create_app(config_object=None):
     app.register_blueprint(chat_bp)
     register_cli(app)
     app.register_blueprint(owner_products_bp)
+    app.register_blueprint(owner_business_bp)
     app.add_template_filter(tl)
     register_error_handlers(app)
 

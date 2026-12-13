@@ -121,10 +121,16 @@ def test_baska_isletmenin_duzenleme_sayfasi_ve_asiri_kimlik_404(app, veri):
     assert client.get(f"/owner/products/{2**70}/edit").status_code == 404
 
 
-@pytest.mark.parametrize("kullanici", ["musteri", "yeni_sahip"])
-def test_musteri_ve_isletmesiz_sahip_403(app, veri, kullanici):
-    client = _giris(app, kullanici)
+def test_musteri_403(app, veri):
+    client = _giris(app, "musteri")
     assert client.get("/owner/products").status_code == 403
+    assert _ekle(client).status_code == 403
+
+
+def test_isletmesiz_sahip_isletme_olusturmaya_yonlenir(app, veri):
+    client = _giris(app, "yeni_sahip")
+    cevap = client.get("/owner/products")
+    assert cevap.status_code == 302 and cevap.headers["Location"].endswith("/owner/business/new")
     assert _ekle(client).status_code == 403
 
 

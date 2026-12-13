@@ -39,7 +39,10 @@ def test_kayit_kullaniciyi_olusturur_ve_giris_yapar(client):
 
     kullanici = db.session.query(User).filter_by(username="ayse").one()
     assert kullanici.role == "owner"
-    assert client.get("/me").status_code == 200
+    # İşletmesi olmayan sahip önce işletmesini oluşturur (SD-02/D).
+    hesap = client.get("/me")
+    assert hesap.status_code == 302 and hesap.headers["Location"].endswith("/owner/business/new")
+    assert client.get("/owner/business/new").status_code == 200
 
 
 def test_sifre_veritabaninda_hashli(client):
