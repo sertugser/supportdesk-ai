@@ -116,3 +116,14 @@ def test_icerik_kirpilir(isletmeler):
     db.session.commit()
     [ilk, *_] = _ara(isletmeler["a"], "uzun metin")["data"]["results"]
     assert ilk["title"] == "Uzun metin" and len(ilk["content"]) == 800
+
+
+@pytest.mark.parametrize("sorgu", ["iade", "iade süresi", "iade yapıyor musunuz"])
+def test_tek_kayitli_isletmede_baslik_eslesmesi_bulunur(isletmeler, sorgu):
+    # #43 incelemesi (Hasan): tek SSS'de skor eşiğin altında kalıyordu.
+    db.session.add(KnowledgeEntry(business_id=isletmeler["bos"], title="İade koşulları",
+                                  content="Hatalı baskıda 14 gün içinde değişim yapılır."))
+    db.session.commit()
+    sonuc = _ara(isletmeler["bos"], sorgu)["data"]
+    assert [r["title"] for r in sonuc["results"]] == ["İade koşulları"]
+    assert _ara(isletmeler["bos"], "hava nasıl")["data"]["found"] is False

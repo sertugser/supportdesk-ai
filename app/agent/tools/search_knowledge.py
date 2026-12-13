@@ -80,9 +80,13 @@ def search(kayitlar, sorgu, en_iyi=EN_IYI, esik=ESIK):
     # Başlık iki kez yazılır: başlıktaki eşleşme içerikteki eşleşmeden ağır basar.
     belgeler = [tokens(k.title) * 2 + tokens(k.content) for k in kayitlar]
     skorlar = _BM25(belgeler).get_scores(sorgu_kokleri)
+    sorgu_kumesi = set(sorgu_kokleri)
+    # Az kayıtlı işletmede idf düşük kalır (tek SSS'de "iade" 0,3 civarı); başlıkla
+    # eşleşen kayıt bu yüzden eşikten bağımsız kabul edilir.
     sonuc = [
         (kayit, float(skor)) for kayit, belge, skor in zip(kayitlar, belgeler, skorlar)
-        if skor >= esik and set(sorgu_kokleri) & set(belge)
+        if sorgu_kumesi & set(belge)
+        and (skor >= esik or sorgu_kumesi & set(tokens(kayit.title)))
     ]
     sonuc.sort(key=lambda x: (-x[1], x[0].id))
     if sonuc:
