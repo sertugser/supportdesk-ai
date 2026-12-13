@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Siparişler · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1>Siparişler</h1>
+  <p><a class="btn btn-primary" href="{{ url_for('owner_orders.new') }}">Yeni sipariş</a></p>
+  <nav>
+    <a href="{{ url_for('owner_orders.index') }}">Tümü</a>
+    {% for kod, ad in statuses.items() %}
+      <a href="{{ url_for('owner_orders.index', status=kod) }}">{% if kod == secili %}<strong>{{ ad }}</strong>{% else %}{{ ad }}{% endif %}</a>
+    {% endfor %}
+  </nav>
+  {% if not orders %}
+    <p>Gösterilecek sipariş yok.</p>
+  {% else %}
+    <table class="table">
+      <thead><tr><th>Kod</th><th>Müşteri</th><th>Durum</th><th>Toplam</th></tr></thead>
+      <tbody>
+        {% for siparis in orders %}
+          <tr>
+            <td><a href="{{ url_for('owner_orders.detail', order_id=siparis.id) }}">{{ siparis.reference_code }}</a></td>
+            <td>{{ siparis.customer.username }}</td>
+            <td>{{ siparis.status_label }}</td>
+            <td>{{ siparis.total_kurus | tl }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+{% endblock %}

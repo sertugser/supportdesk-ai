@@ -3,7 +3,7 @@ from flask import current_app
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import db
-from ..models import User
+from ..models import ROLE_CUSTOMER, User
 
 # Kullanıcı bulunamadığında da şifre kontrolü yapılır; böylece yanıt süresinden
 # kullanıcı adının var olup olmadığı anlaşılmaz.
@@ -50,3 +50,12 @@ def authenticate(username, password):
         check_password_hash(_SAHTE_HASH, password or "")
         return None
     return user if user.check_password(password or "") else None
+
+
+def get_customer_by_username(username):
+    """Müşteri rolündeki kullanıcı; yoksa ya da rol farklıysa None."""
+    return (
+        db.session.query(User)
+        .filter_by(username=normalize_username(username), role=ROLE_CUSTOMER)
+        .one_or_none()
+    )

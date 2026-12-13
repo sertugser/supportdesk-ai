@@ -7,6 +7,7 @@ sunucu tarafından (oturumdan) verilir, model bunları belirtse bile kullanılma
 Başkasının ya da başka işletmenin siparişi için "bulunamadı" ile aynı cevap
 döner: kodun var olup olmadığı bilgisi sızmaz.
 """
+from ...money import tl
 from ...services import orders
 from ._result import error, ok
 
@@ -27,12 +28,6 @@ _BULUNAMADI = (
     "Bu kodla size ait bir sipariş bulamadım. Kodu kontrol edip tekrar yazar mısınız?"
 )
 _EN_UZUN_KOD = 50
-
-
-def _tl(kurus):
-    """1234567 -> '12.345,67 TL'"""
-    lira, kurus = divmod(kurus, 100)
-    return f"{lira:,}".replace(",", ".") + f",{kurus:02d} TL"
 
 
 def run(args, *, business_id, customer_id, **_context):
@@ -59,12 +54,12 @@ def run(args, *, business_id, customer_id, **_context):
         "status_label": siparis.status_label,
         "last_updated": siparis.updated_at.isoformat(timespec="minutes"),
         "estimated_delivery": tahmini.isoformat() if tahmini else None,
-        "total": _tl(siparis.total_kurus),
+        "total": tl(siparis.total_kurus),
         "items": [
             {
                 "description": kalem.description,
                 "quantity": kalem.quantity,
-                "line_total": _tl(kalem.line_total_kurus),
+                "line_total": tl(kalem.line_total_kurus),
             }
             for kalem in siparis.items
         ],

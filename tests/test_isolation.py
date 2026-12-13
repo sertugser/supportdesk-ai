@@ -79,6 +79,11 @@ SENARYOLAR = {
     orders.list_customer_orders: (lambda v: {"customer_id": v["musteri"]}, []),
     orders.get_order: (lambda v: {"order_id": v["siparis"]}, None),
     orders.list_orders: (lambda v: {}, []),
+    orders.create_order: (
+        lambda v: {"customer_id": v["musteri"],
+                   "items": [{"product_id": v["urun"], "quantity": 1}]}, None),
+    orders.update_order_status: (
+        lambda v: {"order_id": v["siparis"], "status": "cancelled"}, None),
     products.list_products: (lambda v: {"include_inactive": True}, []),
     products.get_product: (
         lambda v: {"product_id": v["urun"], "include_inactive": True}, None),
