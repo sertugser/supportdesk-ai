@@ -31,7 +31,9 @@
     this.form = kutu.querySelector("[data-sohbet-form]");
     this.alanlar = kutu.querySelector("[data-sohbet-alanlar]");
     this.girdi = kutu.querySelector("[data-sohbet-girdi]");
-    this.konusmaId = null;
+    // /b/<slug>?c=<id> ile açıldıysa aynı konuşmaya devam edilir (SD-08/B).
+    var onceki = parseInt(kutu.getAttribute("data-konusma") || "", 10);
+    this.konusmaId = onceki > 0 ? onceki : null;
     this.bekliyor = false;
     if (!this.form || !this.girdi || !this.api) { return; }  // ör. işletme sahibi: form yok
     this.baglan();
@@ -52,6 +54,7 @@
     });
     this.girdi.addEventListener("input", function () { self.yukseklikAyarla(); });
     this.alanlar.disabled = false;
+    this.asagiKaydir();
     this.girdi.focus({ preventScroll: true });
   };
 

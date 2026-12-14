@@ -7,6 +7,7 @@
 <section class="sohbet card shadow-sm" data-sohbet
          data-api="{{ url_for('chat.chat', slug=isletme.slug) }}"
          data-isletme="{{ isletme.name }}"
+         {% if konusma %}data-konusma="{{ konusma.id }}"{% endif %}
          aria-label="{{ isletme.name }} sohbeti">
   <div class="card-header d-flex align-items-center gap-2">
     <span class="sohbet-durum" aria-hidden="true"></span>
@@ -16,7 +17,11 @@
     </div>
   </div>
   <div class="sohbet-mesajlar card-body" data-mesajlar aria-live="polite">
-    <div class="mesaj mesaj-asistan">Merhaba! Sipariş durumu, fiyat ve {{ isletme.name }} hakkındaki sorularınızı yazabilirsiniz.</div>
+    {% for mesaj in gecmis or [] %}
+      <div class="mesaj {{ 'mesaj-musteri' if mesaj.role == 'user' else 'mesaj-asistan' }}">{{ mesaj.content }}</div>
+    {% else %}
+      <div class="mesaj mesaj-asistan">Merhaba! Sipariş durumu, fiyat ve {{ isletme.name }} hakkındaki sorularınızı yazabilirsiniz.</div>
+    {% endfor %}
   </div>
   <div class="card-footer">
     {% if musteri %}
