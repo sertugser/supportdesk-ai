@@ -1,0 +1,11 @@
+{# Sipariş durumu rozeti: panelde ve müşteri sayfalarında aynı renkler. #}
+{% macro durum_rozeti(kod, ad) %}
+  {%- set renk = {
+    "preparing": "text-bg-secondary",
+    "printing": "text-bg-info",
+    "shipped": "text-bg-primary",
+    "delivered": "text-bg-success",
+    "cancelled": "text-bg-danger",
+  }.get(kod, "text-bg-light") -%}
+  <span class="badge {{ renk }}">{{ ad }}</span>
+{%- endmacro %}

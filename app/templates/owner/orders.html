@@ -1,29 +1,40 @@
 {% extends "base.html" %}
+{% from "_durum.html" import durum_rozeti %}
 {% block title %}Siparişler · SupportDesk AI{% endblock %}
 {% block content %}
-  <h1>Siparişler</h1>
-  <p><a class="btn btn-primary" href="{{ url_for('owner_orders.new') }}">Yeni sipariş</a></p>
-  <nav>
-    <a href="{{ url_for('owner_orders.index') }}">Tümü</a>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Siparişler</h1>
+    <a class="btn btn-primary" href="{{ url_for('owner_orders.new') }}">Yeni sipariş</a>
+  </div>
+  <ul class="nav nav-pills flex-nowrap overflow-auto mb-3" aria-label="Duruma göre filtre">
+    <li class="nav-item">
+      <a class="nav-link{% if not secili %} active{% endif %}" href="{{ url_for('owner_orders.index') }}">Tümü</a>
+    </li>
     {% for kod, ad in statuses.items() %}
-      <a href="{{ url_for('owner_orders.index', status=kod) }}">{% if kod == secili %}<strong>{{ ad }}</strong>{% else %}{{ ad }}{% endif %}</a>
+      <li class="nav-item">
+        <a class="nav-link text-nowrap{% if kod == secili %} active{% endif %}"
+           {% if kod == secili %}aria-current="page"{% endif %}
+           href="{{ url_for('owner_orders.index', status=kod) }}">{{ ad }}</a>
+      </li>
     {% endfor %}
-  </nav>
+  </ul>
   {% if not orders %}
-    <p>Gösterilecek sipariş yok.</p>
+    <div class="alert alert-light border">Gösterilecek sipariş yok.</div>
   {% else %}
-    <table class="table">
-      <thead><tr><th>Kod</th><th>Müşteri</th><th>Durum</th><th>Toplam</th></tr></thead>
-      <tbody>
-        {% for siparis in orders %}
-          <tr>
-            <td><a href="{{ url_for('owner_orders.detail', order_id=siparis.id) }}">{{ siparis.reference_code }}</a></td>
-            <td>{{ siparis.customer.username }}</td>
-            <td>{{ siparis.status_label }}</td>
-            <td>{{ siparis.total_kurus | tl }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="table-responsive bg-body rounded border">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Kod</th><th>Müşteri</th><th>Durum</th><th class="text-end">Toplam</th></tr></thead>
+        <tbody>
+          {% for siparis in orders %}
+            <tr>
+              <td class="nowrap"><a href="{{ url_for('owner_orders.detail', order_id=siparis.id) }}">{{ siparis.reference_code }}</a></td>
+              <td>{{ siparis.customer.username }}</td>
+              <td>{{ durum_rozeti(siparis.status, siparis.status_label) }}</td>
+              <td class="text-end nowrap">{{ siparis.total_kurus | tl }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   {% endif %}
 {% endblock %}

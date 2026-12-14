@@ -2,15 +2,15 @@
 {% from "_form_alani.html" import alan %}
 {% block title %}Yeni sipariş · SupportDesk AI{% endblock %}
 {% block content %}
-  <h1>Yeni sipariş</h1>
+  <h1 class="h3 mb-3">Yeni sipariş</h1>
   {% for hata in hatalar %}
     <div class="alert alert-danger" role="alert">{{ hata }}</div>
   {% endfor %}
-  <form method="post" novalidate>
+  <form method="post" novalidate class="card card-body mb-3" style="max-width: 48rem">
     {{ form.hidden_tag() }}
     {{ alan(form.customer) }}
     {{ alan(form.estimated_delivery) }}
-    <table class="table">
+    <div class="table-responsive"><table class="table align-middle">
       <thead><tr><th>Ürün</th><th>Açıklama</th><th>Adet</th><th>Birim fiyat (boşsa ürün fiyatı)</th></tr></thead>
       <tbody>
         {% for satir in form["items"] %}
@@ -22,8 +22,8 @@
           </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
     {{ form.submit(class="btn btn-primary") }}
-    <a href="{{ url_for('owner_orders.index') }}">Vazgeç</a>
+    <a class="btn btn-link" href="{{ url_for('owner_orders.index') }}">Vazgeç</a>
   </form>
 {% endblock %}
