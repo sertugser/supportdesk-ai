@@ -58,6 +58,9 @@
               </a>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="{{ url_for('main.me') }}">Hesabım</a></li>
+                {% if current_user.is_owner and current_user.business %}
+                  <li><a class="dropdown-item" href="{{ url_for('owner_eval.index') }}">Değerlendirme sonuçları</a></li>
+                {% endif %}
                 <li><hr class="dropdown-divider"></li>
                 <li>
                   <form method="post" action="{{ url_for('auth.logout') }}">
