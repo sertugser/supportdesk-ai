@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_durum.html" import durum_rozeti %}
+{% block title %}Siparişlerim · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-3">Siparişlerim</h1>
+  {% if not orders %}
+    <div class="alert alert-light border">Henüz siparişiniz yok. Bir işletmeden sipariş verdiğinizde burada görünür.</div>
+  {% else %}
+    <div class="table-responsive bg-body rounded border">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr><th>Kod</th><th>İşletme</th><th>Durum</th><th>Tahmini teslim</th><th class="text-end">Toplam</th></tr>
+        </thead>
+        <tbody>
+          {% for siparis in orders %}
+            <tr>
+              <td class="nowrap"><a href="{{ url_for('customer.my_order', order_id=siparis.id) }}">{{ siparis.reference_code }}</a></td>
+              <td>{{ siparis.business.name }}</td>
+              <td>{{ durum_rozeti(siparis.status, siparis.status_label) }}</td>
+              <td class="nowrap">{{ siparis.estimated_delivery.strftime('%d.%m.%Y') if siparis.estimated_delivery else "-" }}</td>
+              <td class="text-end nowrap">{{ siparis.total_kurus | tl }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}
