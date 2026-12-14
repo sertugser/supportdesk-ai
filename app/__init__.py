@@ -36,6 +36,7 @@ def create_app(config_object=None):
     from .blueprints.owner_business import bp as owner_business_bp
     from .blueprints.owner_knowledge import bp as owner_knowledge_bp
     from .blueprints.owner_pricing import bp as owner_pricing_bp
+    from .blueprints.owner_tickets import bp as owner_tickets_bp
     from .blueprints.owner_products import bp as owner_products_bp
     from .cli import register_cli
     from .blueprints.owner_orders import bp as owner_orders_bp
@@ -52,6 +53,7 @@ def create_app(config_object=None):
     app.register_blueprint(owner_business_bp)
     app.register_blueprint(owner_knowledge_bp)
     app.register_blueprint(owner_pricing_bp)
+    app.register_blueprint(owner_tickets_bp)
     app.add_template_filter(tl)
     register_error_handlers(app)
     register_security_headers(app)

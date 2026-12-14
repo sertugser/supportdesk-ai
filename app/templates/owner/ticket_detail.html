@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "owner/_kayit.html" import kayit_durumu, oncelik %}
+{% block title %}{{ ticket.reference_code }} · SupportDesk AI{% endblock %}
+{% block content %}
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('owner_tickets.index') }}">Destek kayıtları</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ ticket.reference_code }}</li>
+    </ol>
+  </nav>
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">{{ ticket.reference_code }}</h1>
+    {{ kayit_durumu(ticket.status, statuses[ticket.status]) }}
+    {{ oncelik(ticket.priority, priorities[ticket.priority]) }}
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card mb-4">
+        <div class="card-body">
+          <h2 class="h5">{{ ticket.subject }}</h2>
+          <p class="mb-3 text-break" style="white-space: pre-wrap">{{ ticket.summary or "Özet yok." }}</p>
+          <dl class="row small mb-0">
+            <dt class="col-sm-4">Müşteri</dt><dd class="col-sm-8">{{ ticket.customer.username }}{% if ticket.customer.email %} · {{ ticket.customer.email }}{% endif %}</dd>
+            <dt class="col-sm-4">Açılış</dt><dd class="col-sm-8">{{ ticket.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</dd>
+            <dt class="col-sm-4">Son güncelleme</dt><dd class="col-sm-8 mb-0">{{ ticket.updated_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</dd>
+          </dl>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">Kaydın açıldığı konuşma</div>
+        <div class="card-body d-flex flex-column gap-2">
+          {% for mesaj in mesajlar %}
+            <div class="mesaj {{ 'mesaj-musteri' if mesaj.role == 'user' else 'mesaj-asistan' }}">{{ mesaj.content }}</div>
+          {% else %}
+            <p class="text-body-secondary mb-0">Bu kayda bağlı bir konuşma yok.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h5 card-title">Durum ve not</h2>
+          <form method="post" action="{{ url_for('owner_tickets.update', ticket_id=ticket.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="form-label" for="status">Durum</label>
+            <select id="status" name="status" class="form-select mb-3">
+              {% for kod, ad in statuses.items() %}
+                <option value="{{ kod }}" {% if kod == ticket.status %}selected{% endif %}>{{ ad }}</option>
+              {% endfor %}
+            </select>
+            <label class="form-label" for="owner_note">Not (yalnızca işletme görür)</label>
+            <textarea id="owner_note" name="owner_note" class="form-control mb-3" rows="5" maxlength="{{ not_siniri }}">{{ ticket.owner_note }}</textarea>
+            <button type="submit" class="btn btn-primary w-100">Kaydet</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
