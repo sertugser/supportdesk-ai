@@ -1,0 +1,59 @@
+{#
+  Örnek işletme sitesi iskeleti (SD-03/D). Gerçek bir işletme değildir; sayfanın
+  en üstündeki şerit bunu açıkça söyler. Sohbet düğmesi, bir işletmenin kendi
+  sitesine ekleyeceği tek satırlık betikle gelir (static/js/widget.js).
+#}
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} (örnek site)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="ornek-site" style="--vurgu: {% block vurgu %}#0d6efd{% endblock %}">
+  <div class="ornek-site-seridi py-2">
+    <div class="container d-flex flex-wrap justify-content-between gap-2">
+      <span><strong>Örnek site:</strong> SupportDesk AI tanıtımı için hazırlanmıştır, gerçek bir işletme değildir.</span>
+      <a class="link-light" href="{{ url_for('main.index') }}">SupportDesk AI ana sayfası</a>
+    </div>
+  </div>
+
+  {% if isletme is none %}
+    <div class="alert alert-warning rounded-0 mb-0 text-center small">
+      Bu örnek işletme veritabanında yok; sohbet açılmaz. Demo verisini kurmak için:
+      <code>python scripts/seed.py --reset</code>
+    </div>
+  {% endif %}
+
+  <nav class="navbar navbar-expand bg-body border-bottom">
+    <div class="container">
+      <span class="navbar-brand fw-bold" style="color: var(--vurgu)">{% block marka %}{% endblock %}</span>
+      <ul class="navbar-nav ms-auto small">
+        <li class="nav-item"><a class="nav-link" href="#hizmetler">Hizmetler</a></li>
+        <li class="nav-item"><a class="nav-link" href="#sss">SSS</a></li>
+        <li class="nav-item"><a class="nav-link" href="#iletisim">İletişim</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <header class="hero" style="background: var(--vurgu)">
+    <div class="container">
+      {% block hero %}{% endblock %}
+      <p class="mt-4 mb-0 small opacity-75">Sorunuz mu var? Sağ alttaki sohbet düğmesine basın.</p>
+    </div>
+  </header>
+
+  <main class="container py-5">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer id="iletisim" class="border-top py-4 bg-body-tertiary">
+    <div class="container small text-body-secondary">{% block iletisim %}{% endblock %}</div>
+  </footer>
+
+  {# İşletmenin kendi sitesine ekleyeceği satırın aynısı: #}
+  <script src="{{ url_for('static', filename='js/widget.js') }}" data-business="{{ slug }}" data-color="{{ self.vurgu() }}"></script>
+</body>
+</html>

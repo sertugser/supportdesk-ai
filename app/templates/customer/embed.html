@@ -1,0 +1,50 @@
+{#
+  Gömülebilir sohbet (/b/<slug>/embed): menü ve alt bilgi yok, iframe'e sığacak
+  biçimde. Bu sayfa her siteye gömülebilir (app/security.py); diğer sayfalar
+  iframe içinde açılmaz. Giriş formu bu adrese POST edilir.
+#}
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{{ isletme.name }} sohbet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="gomulu">
+  {% with mesajlar = get_flashed_messages(with_categories=true) %}
+    {% for kategori, mesaj in mesajlar %}
+      <div class="alert alert-{{ kategori if kategori in ('success', 'info', 'warning', 'danger') else 'secondary' }} m-2 mb-0 py-2 small" role="alert">{{ mesaj }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if form %}
+    <main class="p-3">
+      <h1 class="h5 mb-1">{{ isletme.name }}</h1>
+      <p class="small text-body-secondary">Sohbete başlamak için giriş yapın.</p>
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-2">
+          {{ form.username.label(class="form-label small mb-1") }}
+          {{ form.username(class="form-control form-control-sm" + (" is-invalid" if form.username.errors else ""), autocomplete="username") }}
+          {% for hata in form.username.errors %}<div class="invalid-feedback">{{ hata }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ form.password.label(class="form-label small mb-1") }}
+          {{ form.password(class="form-control form-control-sm" + (" is-invalid" if form.password.errors else ""), autocomplete="current-password") }}
+          {% for hata in form.password.errors %}<div class="invalid-feedback">{{ hata }}</div>{% endfor %}
+        </div>
+        {{ form.submit(class="btn btn-primary btn-sm w-100") }}
+      </form>
+      <p class="small mt-3 mb-0">Hesabınız yok mu?
+        <a href="{{ url_for('auth.register') }}" target="_blank" rel="noopener">Kayıt olun</a>
+        (yeni sekmede açılır), sonra burada giriş yapın.</p>
+    </main>
+  {% else %}
+    {% include "customer/_sohbet.html" %}
+  {% endif %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

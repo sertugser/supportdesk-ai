@@ -1,0 +1,170 @@
+"""Müşteri akışı (SD-03/D): /b/<slug>, gömülebilir sohbet, örnek siteler, ana sayfa."""
+import re
+
+import pytest
+from flask import g
+
+from app.extensions import db
+from app.models import Business
+from app.services.accounts import create_user
+
+SIFRE = "Parola123!"
+
+
+@pytest.fixture
+def veri(app):
+    def temiz_baslat():  # testte uygulama bağlamı istekler arasında paylaşılır
+        g.pop("_login_user", None)
+
+    app.before_request_funcs.setdefault(None, []).insert(0, temiz_baslat)
+    sahipler = [create_user(ad, SIFRE, "owner") for ad in ("sahip_pl", "sahip_kk", "sahip_gizli")]
+    create_user("ayse", SIFRE, "customer")
+    db.session.add_all([
+        Business(owner=sahipler[0], name="PrintLab 3D", slug="printlab-3d"),
+        Business(owner=sahipler[1], name="Kağıt Köşesi", slug="kagit-kosesi"),
+        Business(owner=sahipler[2], name="Gizli Atölye", slug="gizli-atolye"),
+    ])
+    db.session.commit()
+
+
+def _giris(app, ad="ayse"):
+    client = app.test_client()
+    assert client.post("/login", data={"username": ad, "password": SIFRE}).status_code == 302
+    return client
+
+
+# --- /b/<slug> ---
+
+def test_sohbet_sayfasi_giris_ister(app, veri):
+    cevap = app.test_client().get("/b/printlab-3d")
+    assert cevap.status_code == 302
+    assert "/login?next=%2Fb%2Fprintlab-3d" in cevap.headers["Location"]
+
+
+def test_musteri_sohbet_sayfasini_gorur(app, veri):
+    html = _giris(app).get("/b/printlab-3d").get_data(as_text=True)
+    assert "PrintLab 3D" in html
+    assert 'data-api="/api/b/printlab-3d/chat"' in html
+    assert "data-sohbet-form" in html
+
+
+def test_sahip_sayfayi_gorur_ama_sohbet_formu_yok(app, veri):
+    html = _giris(app, "sahip_pl").get("/b/printlab-3d").get_data(as_text=True)
+    assert "Sohbet müşteri hesaplarıyla kullanılır" in html
+    assert "data-sohbet-form" not in html
+
+
+def test_olmayan_isletme_404(app, veri):
+    assert _giris(app).get("/b/boyle-bir-isletme-yok").status_code == 404
+
+
+def test_isletme_adi_kacislanir(app, veri):
+    isletme = db.session.query(Business).filter_by(slug="kagit-kosesi").one()
+    isletme.name = "<script>alert(1)</script>"
+    db.session.commit()
+    html = _giris(app).get("/b/kagit-kosesi").get_data(as_text=True)
+    assert "<script>alert(1)" not in html
+
+
+# --- /b/<slug>/embed ---
+
+def test_gomulu_sayfa_girissizken_giris_formu(app, veri):
+    cevap = app.test_client().get("/b/printlab-3d/embed")
+    html = cevap.get_data(as_text=True)
+    assert cevap.status_code == 200
+    assert 'method="post"' in html and 'name="password"' in html
+    assert "navbar" not in html and "<footer" not in html
+
+
+def test_gomulu_giris_csrf_ister(app, veri):
+    app.config["WTF_CSRF_ENABLED"] = True
+    client = app.test_client()
+    assert 'name="csrf_token"' in client.get("/b/printlab-3d/embed").get_data(as_text=True)
+    cevap = client.post("/b/printlab-3d/embed", data={"username": "ayse", "password": SIFRE})
+    assert cevap.status_code == 400
+
+
+def test_gomulu_sayfa_iframe_icinde_acilabilir(app, veri):
+    cevap = app.test_client().get("/b/printlab-3d/embed")
+    assert "X-Frame-Options" not in cevap.headers
+    assert cevap.headers["Content-Security-Policy"] == "frame-ancestors *"
+
+
+@pytest.mark.parametrize("adres", ["/b/printlab-3d", "/login", "/demo/printlab-3d", "/"])
+def test_diger_sayfalar_iframe_icinde_acilmaz(app, veri, adres):
+    cevap = _giris(app).get(adres) if adres.startswith("/b/") else app.test_client().get(adres)
+    assert cevap.headers["X-Frame-Options"] == "DENY"
+
+
+def test_gomulu_giris_basarili_sohbeti_acar(app, veri):
+    client = app.test_client()
+    cevap = client.post("/b/printlab-3d/embed", data={"username": "ayse", "password": SIFRE})
+    assert cevap.status_code == 302
+    assert cevap.headers["Location"].endswith("/b/printlab-3d/embed")
+    html = client.get("/b/printlab-3d/embed").get_data(as_text=True)
+    assert "data-sohbet-form" in html
+    assert 'name="password"' not in html
+
+
+def test_gomulu_giris_hatali_genel_mesaj(app, veri):
+    client = app.test_client()
+    cevap = client.post("/b/printlab-3d/embed", data={"username": "ayse", "password": "yanlis-sifre"})
+    html = cevap.get_data(as_text=True)
+    assert cevap.status_code == 200
+    assert "Kullanıcı adı veya şifre hatalı." in html
+    assert client.get("/b/printlab-3d").status_code == 302  # giriş yapılmadı
+
+
+def test_gomulu_olmayan_isletme_404(app, veri):
+    assert app.test_client().get("/b/yok-boyle/embed").status_code == 404
+
+
+# --- örnek siteler ---
+
+@pytest.mark.parametrize("slug,ad", [("printlab-3d", "PrintLab 3D"), ("kagit-kosesi", "Kağıt Köşesi")])
+def test_ornek_site_etiketli_ve_dogru_isletmenin_dugmesi(app, veri, slug, ad):
+    html = app.test_client().get(f"/demo/{slug}").get_data(as_text=True)
+    assert "Örnek site" in html and "gerçek bir işletme değildir" in html
+    assert ad in html
+    betikler = re.findall(r'<script src="([^"]+)" data-business="([^"]+)"', html)
+    assert betikler == [("/static/js/widget.js", slug)]
+
+
+def test_iki_ornek_site_farkli_isletmeyi_acar(app, veri):
+    client = app.test_client()
+    pl = client.get("/demo/printlab-3d").get_data(as_text=True)
+    kk = client.get("/demo/kagit-kosesi").get_data(as_text=True)
+    assert 'data-business="printlab-3d"' in pl and 'data-business="kagit-kosesi"' not in pl
+    assert 'data-business="kagit-kosesi"' in kk and 'data-business="printlab-3d"' not in kk
+
+
+def test_bilinmeyen_ornek_site_404(client):
+    assert client.get("/demo/gizli-atolye").status_code == 404
+
+
+def test_veri_yoksa_ornek_site_uyari_verir(client):
+    html = client.get("/demo/printlab-3d").get_data(as_text=True)
+    assert "python scripts/seed.py --reset" in html
+
+
+def test_widget_betigi_sunuluyor_ve_innerhtml_yok(client):
+    cevap = client.get("/static/js/widget.js")
+    kod = cevap.get_data(as_text=True)
+    cevap.close()
+    assert cevap.status_code == 200
+    assert "data-business" in kod and "/embed" in kod
+    assert "innerHTML" not in kod
+    assert "textContent" in kod
+
+
+# --- ana sayfa ---
+
+def test_ana_sayfa_ornek_siteleri_gosterir_isletme_listesi_yok(app, veri):
+    html = app.test_client().get("/").get_data(as_text=True)
+    assert 'href="/demo/printlab-3d"' in html and 'href="/demo/kagit-kosesi"' in html
+    assert "Gizli Atölye" not in html and "gizli-atolye" not in html
+
+
+def test_ana_sayfa_sahibi_panele_yonlendirir(app, veri):
+    html = _giris(app, "sahip_pl").get("/").get_data(as_text=True)
+    assert "İşletme panelime git" in html

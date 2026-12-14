@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}SupportDesk AI · işletmeler için yapay zekâ destek asistanı{% endblock %}
+{% block content %}
+  <section class="py-4 py-md-5">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <h1 class="display-6 fw-bold">Müşteri sorularını işletmenizin verisiyle cevaplayan asistan</h1>
+        <p class="lead text-body-secondary">
+          SupportDesk AI, her işletmenin kendi sitesine tek satırla eklediği bir destek sohbetidir.
+          Sipariş durumunu veritabanından okur, fiyatı işletmenin kuralıyla hesaplar, SSS'den
+          cevap bulur ve çözemediği işi işletme sahibine destek kaydı olarak bırakır.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          {% if current_user.is_authenticated and current_user.is_owner %}
+            <a class="btn btn-primary" href="{{ url_for('main.me') }}">İşletme panelime git</a>
+          {% elif not current_user.is_authenticated %}
+            <a class="btn btn-primary" href="{{ url_for('auth.register') }}">İşletmenizi ekleyin</a>
+            <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Giriş yap</a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h5">Örnek işletme siteleri</h2>
+            <p class="small text-body-secondary">Sağ alttaki düğmeyle sohbeti açın, demo müşteri hesabıyla giriş yapın.</p>
+            <div class="list-group">
+              <a class="list-group-item list-group-item-action" href="{{ url_for('customer.demo_site', slug='printlab-3d') }}">
+                <strong>PrintLab 3D</strong><br><span class="small text-body-secondary">3D baskı atölyesi</span>
+              </a>
+              <a class="list-group-item list-group-item-action" href="{{ url_for('customer.demo_site', slug='kagit-kosesi') }}">
+                <strong>Kağıt Köşesi</strong><br><span class="small text-body-secondary">Kırtasiye ve baskı merkezi</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="row g-3 pb-2">
+    <div class="col-md-4"><div class="card h-100"><div class="card-body">
+      <h2 class="h6">Uydurmaz, araç kullanır</h2>
+      <p class="small mb-0">Sipariş ve fiyat bilgisini modele bırakmaz; veritabanından ve fiyat kuralından getirir.</p>
+    </div></div></div>
+    <div class="col-md-4"><div class="card h-100"><div class="card-body">
+      <h2 class="h6">Her işletmenin verisi ayrı</h2>
+      <p class="small mb-0">Müşteri yalnızca kendi siparişini, işletme yalnızca kendi verisini görür.</p>
+    </div></div></div>
+    <div class="col-md-4"><div class="card h-100"><div class="card-body">
+      <h2 class="h6">İşletme kendisi ayarlar</h2>
+      <p class="small mb-0">Ürünler, siparişler, fiyat kuralları ve SSS işletme panelinden yönetilir.</p>
+    </div></div></div>
+  </section>
+{% endblock %}
