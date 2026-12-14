@@ -1,0 +1,19 @@
+/* SupportDesk AI: Bootstrap üzerine küçük eklemeler. Renkler Bootstrap değişkenlerinden. */
+
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; background-color: var(--bs-tertiary-bg); }
+main { flex: 1 0 auto; }
+
+.navbar-brand { font-weight: 600; letter-spacing: .01em; }
+.navbar-brand .marka-nokta { color: var(--bs-primary); }
+
+/* Giriş ve kayıt formları ekranın ortasında, dar bir kartta. */
+.form-kart { max-width: 28rem; margin-inline: auto; }
+
+/* Hata sayfası: kod büyük, mesaj altında. */
+.hata-kodu { font-size: clamp(3.5rem, 12vw, 6rem); font-weight: 700; line-height: 1; color: var(--bs-secondary-color); }
+
+/* Panel tablolarında kısa bilgiler tek satırda kalsın. */
+.table td.nowrap, .table th.nowrap { white-space: nowrap; }
+
+footer { font-size: .875rem; }

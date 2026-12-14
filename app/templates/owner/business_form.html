@@ -2,13 +2,13 @@
 {% from "_form_alani.html" import alan %}
 {% block title %}{{ baslik }} · SupportDesk AI{% endblock %}
 {% block content %}
-  <h1>{{ baslik }}</h1>
+  <h1 class="h3 mb-3">{{ baslik }}</h1>
   {% if isletme %}
     <p>Müşterilerinizin sohbet adresi: <strong>/b/{{ isletme.slug }}</strong></p>
   {% else %}
     <p>Panele devam etmeden önce işletmenizi tanımlayın. Her hesabın bir işletmesi olur.</p>
   {% endif %}
-  <form method="post" novalidate>
+  <form method="post" novalidate class="card card-body mb-3" style="max-width: 48rem">
     {{ form.hidden_tag() }}
     {{ alan(form.name) }}
     {{ alan(form.description, rows=3) }}
