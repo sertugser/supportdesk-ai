@@ -125,15 +125,35 @@ def find_product(urun_kurallari, ad):
     return None
 
 
+def ile_lik(kelime):
+    """"yaprak" -> "yapraklık", "adet" -> "adetlik": son ünlüye göre -lık/-lik/-luk/-lük."""
+    for harf in reversed(normalize(kelime)):
+        for unluler, ek in (("aı", "lık"), ("ei", "lik"), ("ou", "luk"), ("öü", "lük")):
+            if harf in unluler:
+                return kelime + ek
+    return kelime + "lik"
+
+
 def product_values(kural, degerler):
-    """Model "adet", "miktar" ya da birim adını yazabilir; kuralın parametresine çevrilir."""
+    """Model "adet", "miktar", birim adı ya da "paket" yazabilir; kuralın parametresine çevrilir.
+
+    "paket" paket sayısıdır: "500 yaprak" birimli üründe {"paket": 2} 1000 yapraktır.
+    """
     if not isinstance(degerler, dict):
         return {}
     param = kural.parameters[0]
     kabul = {"adet", "miktar", normalize(param["unit"])}
-    for anahtar, deger in degerler.items():
-        if normalize(str(anahtar)) in kabul:
+    anahtarlar = {normalize(str(a)): d for a, d in degerler.items()}
+    for anahtar, deger in anahtarlar.items():
+        if anahtar in kabul:
             return {param["name"]: deger}
+    if "paket" in anahtarlar:
+        sayi = _sayi("paket", anahtarlar["paket"])
+        if sayi == 0:
+            raise FiyatHatasi("paket sayısı sıfırdan büyük olmalı.")
+        if sayi != sayi.to_integral_value():
+            raise FiyatHatasi("paket sayısı tam sayı olmalı.")
+        return {param["name"]: sayi * kural.paket}
     return {}
 
 
@@ -267,7 +287,7 @@ def calculate(rule, degerler):
         if paket > 1:  # paketle satılan ürün: yarım paket olmaz, yukarı yuvarlanır
             deger = (deger / paket).to_integral_value(rounding=ROUND_CEILING)
             miktar += f" = {_goster(deger)} paket ({paket}{birim})"
-            hesap.paket_notu = f"{paket} {p['unit'] or 'adet'}lik {_goster(deger)} paket"
+            hesap.paket_notu = f"{paket} {ile_lik(p['unit'] or 'adet')} {_goster(deger)} paket"
         tutar = (deger * p["coefficient_kurus"]).quantize(Decimal(1), rounding=ROUND_HALF_UP)
         toplam += tutar
         hesap.adimlar.append(f"{p['name']}: {miktar} x "

@@ -125,8 +125,8 @@ YALNIZCA_EKLEYEN = (products.create_product,)
 # Veritabanına gitmeyen hesap fonksiyonları: kendilerine verilen (zaten işletmeye
 # göre süzülmüş) kural listesi üzerinde çalışırlar, business_id almazlar.
 YALNIZCA_HESAPLAYAN = (
-    pricing.normalize, pricing.find_product, pricing.product_values, pricing.find_rule,
-    pricing.rule_for_values, pricing.rule_parameters, pricing.calculate,
+    pricing.normalize, pricing.ile_lik, pricing.find_product, pricing.product_values,
+    pricing.find_rule, pricing.rule_for_values, pricing.rule_parameters, pricing.calculate,
 )
 
 

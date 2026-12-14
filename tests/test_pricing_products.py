@@ -201,3 +201,42 @@ def test_kart_kurali_varken_kartvizit_fiyati_verilmez(veri):
     sonuc = _sor(veri, "kartvizit", adet=500)
     assert sonuc["data"]["status"] == "choose_rule"
     assert "estimated_total" not in sonuc["data"]
+
+
+# Paketle satılan ürün: müşteri paket sayısı söyleyebilir ("2 paket fotokopi kağıdı").
+@pytest.mark.parametrize("degerler, beklenen", [
+    ({"paket": 2}, "370,00 TL"), ({"paket": "2"}, "370,00 TL"), ({"paket": 1}, "185,00 TL"),
+    ({"yaprak": 1000}, "370,00 TL"), ({"yaprak": 700}, "370,00 TL"),
+])
+def test_paket_sayisiyla_fiyat(veri, degerler, beklenen):
+    _urun(veri, "A4 Fotokopi Kağıdı", 18500, "500 yaprak")
+    sonuc = _sor(veri, "A4 Fotokopi Kağıdı", **degerler)
+    assert sonuc["data"]["estimated_total"] == beklenen
+
+
+def test_paket_sayisi_mesajda_dogru(veri):
+    _urun(veri, "A4 Fotokopi Kağıdı", 18500, "500 yaprak")
+    assert "500 yapraklık 2 paket" in _sor(veri, "A4 Fotokopi Kağıdı", paket=2)["message"]
+
+
+def test_tekli_urunde_paket_adet_sayilir(veri):
+    _urun(veri, "Kupa")
+    assert _sor(veri, "Kupa", paket=3)["data"]["estimated_total"] == "150,00 TL"
+
+
+@pytest.mark.parametrize("paket, mesaj", [(0, "sıfırdan büyük"), (-1, "negatif olamaz"),
+                                          (1.5, "tam sayı"), ("iki", "sayı olmalı")])
+def test_gecersiz_paket_sayisi(veri, paket, mesaj):
+    _urun(veri, "A4 Fotokopi Kağıdı", 18500, "500 yaprak")
+    sonuc = _sor(veri, "A4 Fotokopi Kağıdı", paket=paket)
+    assert sonuc["ok"] is False and mesaj in sonuc["message"]
+
+
+def test_arac_aciklamasi_paketi_soyler(veri):
+    _urun(veri, "A4 Fotokopi Kağıdı", 18500, "500 yaprak")
+    _urun(veri, "Kupa")
+    isletme = db.session.get(Business, veri["a"])
+    [spec] = [t for t in registry.tool_specs(isletme) if t["name"] == "estimate_price"]
+    assert "A4 Fotokopi Kağıdı (miktar: yaprak; 500 yapraklık paket, ya da paket)" in spec["description"]
+    assert "Kupa (adet)" in spec["description"]
+    assert '"paket"' in spec["description"]
