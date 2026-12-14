@@ -96,6 +96,7 @@ Diğer komutlar:
 ```bash
 flask init-db                       # boş veritabanını kurar
 flask drop-db                       # tüm tabloları siler (onay ister)
+python scripts/demo_kontrol.py      # demo öncesi kontrol (--canli: modele tek istek)
 python scripts/llm_dene.py          # seçili modelle araç çağırma denemesi (gerçek API kullanır)
 ```
 
