@@ -8,12 +8,15 @@
   DENY) için giriş formu bu sayfanın içindedir ve aynı adrese POST edilir.
 - /me/orders, /me/chats: müşterinin tüm işletmelerdeki kendi siparişleri ve
   konuşmaları (SD-08/B). Başkasının kaydı 404'tür.
+- /b/<slug>/deneme: içinde yalnızca "Sitene ekle" satırı olan boş sayfa (SD-10/D);
+  işletme sahibi kodun nasıl çalıştığını müşteri hesabıyla burada dener.
 - /demo/<slug>: iki örnek işletme sitesi. Sağ alttaki sohbet düğmesi
   static/js/widget.js ile gelir; aynı sunucudan sunuldukları için oturum
   çerezi iframe içinde de çalışır.
 """
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user
+from markupsafe import Markup, escape
 
 from ..extensions import limiter
 from ..forms.auth import LoginForm
@@ -31,6 +34,12 @@ ORNEK_SITELER = {
     "printlab-3d": "demo/printlab.html",
     "kagit-kosesi": "demo/kagit_kosesi.html",
 }
+
+
+def embed_kodu(slug):
+    """İşletmenin sitesine yapıştıracağı tek satır (mutlak adresle, kaçışlanmış)."""
+    betik = escape(url_for("static", filename="js/widget.js", _external=True))
+    return f'<script src="{betik}" data-business="{escape(slug)}" async></script>'
 
 
 def _isletme(slug):
@@ -117,6 +126,13 @@ def embed(slug):
                 return redirect(url_for("customer.embed", slug=isletme.slug))
             flash(GIRIS_HATASI, "danger")
     return render_template("customer/embed.html", isletme=isletme, form=form)
+
+
+@bp.get("/b/<slug>/deneme")
+def try_page(slug):
+    isletme = _isletme(slug)
+    return render_template("customer/try_page.html", isletme=isletme,
+                           kod=Markup(embed_kodu(isletme.slug)))
 
 
 @bp.get("/demo/<slug>")

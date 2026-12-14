@@ -20,7 +20,7 @@
     </li>
   {% endmacro %}
 
-  <nav class="navbar navbar-expand-md bg-body border-bottom mb-4">
+  <nav class="navbar navbar-expand-lg bg-body border-bottom mb-4">
     <div class="container">
       <a class="navbar-brand" href="{{ url_for('main.index') }}">SupportDesk<span class="marka-nokta"> AI</span></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#ana-menu"
@@ -41,6 +41,7 @@
                  href="{{ url_for('owner_tickets.index') }}">Destek kayıtları{% if acik %}
                 <span class="badge rounded-pill text-bg-danger ms-1" title="Açık kayıt">{{ acik }}<span class="visually-hidden"> açık kayıt</span></span>{% endif %}</a>
             </li>
+            {{ menu_ogesi('owner_embed.index', 'Sitene ekle', 'owner_embed.') }}
             {{ menu_ogesi('owner_business.settings', 'Ayarlar') }}
           {% elif current_user.is_authenticated and current_user.is_customer %}
             {{ menu_ogesi('customer.my_orders', 'Siparişlerim', 'customer.my_order') }}
@@ -68,7 +69,7 @@
             </li>
           {% else %}
             {{ menu_ogesi('auth.login', 'Giriş') }}
-            <li class="nav-item ms-md-2">
+            <li class="nav-item ms-lg-2">
               <a class="btn btn-primary btn-sm mt-1" href="{{ url_for('auth.register') }}">Kayıt ol</a>
             </li>
           {% endif %}
