@@ -1,15 +1,38 @@
+{#
+  403, 404, 500 ve diğer hata sayfaları (SD-03/B, SD-12/C).
+  app/errors.py bu şablonu bağlam işleyicileri olmadan çizer (hata anında
+  veritabanına gidilmesin diye): current_user ve csrf_token() burada yoktur.
+#}
 <!doctype html>
 <html lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ kod }} | SupportDesk AI</title>
+  <link rel="stylesheet" href="/static/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
-  <main>
-    <h1>{{ kod }}</h1>
-    <p>{{ mesaj }}</p>
-    <p><a href="/">Ana sayfaya dön</a></p>
+  <nav class="navbar bg-body border-bottom mb-4">
+    <div class="container">
+      <a class="navbar-brand" href="/">SupportDesk<span class="marka-nokta"> AI</span></a>
+    </div>
+  </nav>
+  <main class="container pb-5">
+    <div class="text-center py-5">
+      <div class="hata-kodu mb-3">{{ kod }}</div>
+      <h1 class="h4 mb-3">
+        {%- if kod == 403 -%}Erişim yok
+        {%- elif kod == 404 -%}Sayfa bulunamadı
+        {%- elif kod == 429 -%}Biraz yavaşlayalım
+        {%- elif kod >= 500 -%}Bir şeyler ters gitti
+        {%- else -%}İstek işlenemedi
+        {%- endif -%}
+      </h1>
+      <p class="text-body-secondary mb-4">{{ mesaj }}</p>
+      <a class="btn btn-primary" href="/">Ana sayfaya dön</a>
+      {% if kod == 403 %}<a class="btn btn-outline-secondary ms-2" href="/login">Başka hesapla giriş yap</a>{% endif %}
+    </div>
   </main>
 </body>
 </html>
