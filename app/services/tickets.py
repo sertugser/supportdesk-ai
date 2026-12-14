@@ -7,7 +7,7 @@ kayıt olur; tekrar çağrı aynı kaydı günceller.
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
-from ..models import TICKET_PRIORITIES, Conversation, Ticket
+from ..models import TICKET_PRIORITIES, TICKET_STATUSES, Conversation, Ticket
 from ._scope import require_id
 
 _KOD_ON_EKI = "DK-"
@@ -95,15 +95,15 @@ def _ac_ya_da_guncelle(business_id, customer_id, conversation_id, subject, summa
     return kayit, False
 
 
-def list_tickets(*, business_id):
-    """İşletmenin kayıtları, en yeni önce."""
+def list_tickets(*, business_id, status=None):
+    """İşletmenin kayıtları, en yeni önce; status verilirse yalnızca o durumdakiler."""
     business_id = require_id(business_id, "business_id")
-    return (
-        db.session.query(Ticket)
-        .filter(Ticket.business_id == business_id)
-        .order_by(Ticket.created_at.desc(), Ticket.id.desc())
-        .all()
-    )
+    sorgu = db.session.query(Ticket).filter(Ticket.business_id == business_id)
+    if status is not None:
+        if status not in TICKET_STATUSES:
+            raise ValueError(f"Geçersiz kayıt durumu: {status!r}")
+        sorgu = sorgu.filter(Ticket.status == status)
+    return sorgu.order_by(Ticket.created_at.desc(), Ticket.id.desc()).all()
 
 
 def get_ticket(*, business_id, ticket_id):
@@ -111,3 +111,27 @@ def get_ticket(*, business_id, ticket_id):
     business_id = require_id(business_id, "business_id")
     ticket_id = require_id(ticket_id, "ticket_id")
     return db.session.query(Ticket).filter_by(id=ticket_id, business_id=business_id).one_or_none()
+
+
+NOT_UZUNLUK = 2000
+
+
+def update_ticket(*, business_id, ticket_id, status, owner_note):
+    """İşletme sahibi kaydın durumunu ve notunu günceller (SD-10/C); yetkisizse None."""
+    if status not in TICKET_STATUSES:
+        raise ValueError(f"Geçersiz kayıt durumu: {status!r}")
+    if not isinstance(owner_note, str) or len(owner_note) > NOT_UZUNLUK:
+        raise ValueError(f"Not en fazla {NOT_UZUNLUK} karakter olabilir.")
+    kayit = get_ticket(business_id=business_id, ticket_id=ticket_id)
+    if kayit is None:
+        return None
+    kayit.status, kayit.owner_note = status, owner_note.strip()
+    db.session.commit()
+    return kayit
+
+
+def count_open_tickets(*, business_id):
+    """Henüz ele alınmamış (open) kayıt sayısı: paneldeki rozet için."""
+    business_id = require_id(business_id, "business_id")
+    return (db.session.query(Ticket.id)
+            .filter(Ticket.business_id == business_id, Ticket.status == "open").count())
