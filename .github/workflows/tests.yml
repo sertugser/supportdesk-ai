@@ -35,6 +35,11 @@ jobs:
           flask init-db
           python -c "import sqlite3; c = sqlite3.connect('instance/supportdesk.db'); n = c.execute(\"select count(*) from sqlite_master where type='table'\").fetchone()[0]; print(n, 'tablo'); assert n == 13"
 
+      - name: Demo verisi kuruluyor (seed --reset, iki kez)
+        run: |
+          python scripts/seed.py --reset
+          python scripts/seed.py --reset
+
       - name: Başlangıç kontrolü (python run.py ve /health)
         run: |
           python run.py > server.log 2>&1 &
