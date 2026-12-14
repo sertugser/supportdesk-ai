@@ -1,6 +1,6 @@
 {#
   Sohbet kutusu: /b/<slug> sayfası ve /b/<slug>/embed aynı parçayı kullanır.
-  Mesaj gönderme ve listeleme static/js/chat.js ile gelir (SD-08/A); betik
+  Mesaj gönderme ve listeleme static/js/chat.js ile yapılır (SD-08/A); betik
   yüklenene kadar form kapalıdır. Yalnızca müşteri hesapları sohbet edebilir.
 #}
 {% set musteri = current_user.is_authenticated and current_user.is_customer %}
