@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Sohbetlerim · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-3">Sohbetlerim</h1>
+  {% if not sohbetler %}
+    <div class="alert alert-light border">Henüz bir sohbetiniz yok. Bir işletmenin sitesindeki sohbet düğmesiyle başlayabilirsiniz.</div>
+  {% else %}
+    <div class="list-group">
+      {% for konusma, son in sohbetler %}
+        <a class="list-group-item list-group-item-action" href="{{ url_for('customer.my_chat', conversation_id=konusma.id) }}">
+          <div class="d-flex justify-content-between gap-2">
+            <strong>{{ konusma.business.name }}</strong>
+            <span class="small text-body-secondary text-nowrap">{{ (son or konusma.created_at).strftime('%d.%m.%Y %H:%M') }} (UTC)</span>
+          </div>
+          <div class="small text-body-secondary text-truncate">{{ konusma.title or "Başlıksız sohbet" }}</div>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}
