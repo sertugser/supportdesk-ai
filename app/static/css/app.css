@@ -17,3 +17,21 @@ main { flex: 1 0 auto; }
 .table td.nowrap, .table th.nowrap { white-space: nowrap; }
 
 footer { font-size: .875rem; }
+
+/* Sohbet kutusu (/b/<slug> ve /b/<slug>/embed). */
+.sohbet-durum { width: .6rem; height: .6rem; border-radius: 50%; background: var(--bs-success); }
+.sohbet-mesajlar { height: min(60vh, 32rem); overflow-y: auto; display: flex; flex-direction: column; gap: .5rem; }
+.mesaj { max-width: 85%; padding: .5rem .75rem; border-radius: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mesaj-asistan { align-self: flex-start; background: var(--bs-secondary-bg); border-bottom-left-radius: .25rem; }
+.mesaj-musteri { align-self: flex-end; background: var(--bs-primary); color: #fff; border-bottom-right-radius: .25rem; }
+.mesaj-hata { align-self: stretch; max-width: 100%; }
+.sohbet textarea { resize: none; }
+
+/* Gömülü sohbet: iframe'in tamamını kaplar, kenar ve gölge yok. */
+body.gomulu { background: var(--bs-body-bg); }
+body.gomulu .sohbet { height: 100vh; border: 0; border-radius: 0; box-shadow: none !important; }
+body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
+
+/* Örnek işletme siteleri (/demo/...). */
+.ornek-site-seridi { background: #212529; color: #f8f9fa; font-size: .875rem; }
+.ornek-site .hero { padding: 4rem 0; color: #fff; }
