@@ -10,15 +10,16 @@
     {{ form.hidden_tag() }}
     {{ alan(form.customer) }}
     {{ alan(form.estimated_delivery) }}
-    <div class="table-responsive"><table class="table align-middle">
-      <thead><tr><th>Ürün</th><th>Açıklama</th><th>Adet</th><th>Birim fiyat (boşsa ürün fiyatı)</th></tr></thead>
+    <p class="form-text mb-2">Her satır bir kalem: katalogdan ürün seçin ya da açıklama ve birim fiyat yazın. Boş satırlar yok sayılır.</p>
+    <div class="table-responsive"><table class="table align-middle" style="min-width: 38rem">
+      <thead><tr><th style="width: 30%">Ürün</th><th>Açıklama</th><th style="width: 6rem">Adet</th><th style="width: 9rem">Birim fiyat (TL)</th></tr></thead>
       <tbody>
         {% for satir in form["items"] %}
           <tr>
-            <td>{{ satir.form.product_id(class="form-select") }}</td>
-            <td>{{ satir.form.description(class="form-control") }}</td>
-            <td>{{ satir.form.quantity(class="form-control", min=1) }}</td>
-            <td>{{ satir.form.price(class="form-control", inputmode="decimal") }}</td>
+            <td>{{ satir.form.product_id(class="form-select", **{"aria-label": loop.index|string + ". kalem ürünü"}) }}</td>
+            <td>{{ satir.form.description(class="form-control", **{"aria-label": loop.index|string + ". kalem açıklaması"}) }}</td>
+            <td>{{ satir.form.quantity(class="form-control", min=1, **{"aria-label": loop.index|string + ". kalem adedi"}) }}</td>
+            <td>{{ satir.form.price(class="form-control", inputmode="decimal", placeholder="ürün fiyatı", **{"aria-label": loop.index|string + ". kalem birim fiyatı"}) }}</td>
           </tr>
         {% endfor %}
       </tbody>
