@@ -84,6 +84,9 @@ SENARYOLAR = {
                    "limit": 5}, []),
     knowledge.list_entries: (lambda v: {}, []),
     knowledge.get_entry: (lambda v: {"entry_id": v["bilgi"]}, None),
+    knowledge.update_entry: (
+        lambda v: {"entry_id": v["bilgi"], "title": "Başka", "content": "Başka"}, None),
+    knowledge.delete_entry: (lambda v: {"entry_id": v["bilgi"]}, False),
     orders.get_customer_order: (
         lambda v: {"customer_id": v["musteri"], "reference_code": "PL-1"}, None),
     orders.list_customer_orders: (lambda v: {"customer_id": v["musteri"]}, []),
@@ -120,7 +123,7 @@ SENARYOLAR = {
 
 # Başka kayda başvurmayan ekleme fonksiyonları: "başkasının verisi" diye bir
 # senaryoları yoktur, yalnızca verilen işletmeye yazdıkları aşağıda sınanır.
-YALNIZCA_EKLEYEN = (products.create_product,)
+YALNIZCA_EKLEYEN = (products.create_product, knowledge.create_entry)
 
 # Veritabanına gitmeyen hesap fonksiyonları: kendilerine verilen (zaten işletmeye
 # göre süzülmüş) kural listesi üzerinde çalışırlar, business_id almazlar.
@@ -184,3 +187,9 @@ def test_yeni_urun_yalnizca_verilen_isletmeye_yazilir(veri):
                             unit_price_kurus=5, unit_label="adet")
     assert [u.name for u in products.list_products(business_id=veri["b"])] == ["B ürünü"]
     assert [u.name for u in products.list_products(business_id=veri["a"])] == ["Kupa"]
+
+
+def test_yeni_bilgi_yalnizca_verilen_isletmeye_yazilir(veri):
+    knowledge.create_entry(business_id=veri["b"], title="B kargo", content="2 gün")
+    assert [k.title for k in knowledge.list_entries(business_id=veri["b"])] == ["B kargo"]
+    assert [k.title for k in knowledge.list_entries(business_id=veri["a"])] == ["İade"]
