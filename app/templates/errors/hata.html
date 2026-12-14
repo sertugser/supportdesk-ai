@@ -23,7 +23,7 @@
       <div class="hata-kodu mb-3">{{ kod }}</div>
       <h1 class="h4 mb-3">
         {%- if kod == 403 -%}Erişim yok
-        {%- elif kod == 404 -%}Sayfa bulunamadı
+        {%- elif kod == 404 -%}Böyle bir sayfa yok
         {%- elif kod == 429 -%}Biraz yavaşlayalım
         {%- elif kod >= 500 -%}Bir şeyler ters gitti
         {%- else -%}İstek işlenemedi
