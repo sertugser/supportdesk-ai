@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Bilgi ve SSS · SupportDesk AI{% endblock %}
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Bilgi ve SSS</h1>
+    <a class="btn btn-primary" href="{{ url_for('owner_knowledge.new') }}">Yeni bilgi</a>
+  </div>
+  <p class="text-body-secondary">Asistan müşteri sorularını bu kayıtlara bakarak cevaplar; kayıtta olmayan bir bilgiyi uydurmaz, "bilmiyorum" der.</p>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <h2 class="h6">Asistan bu soruda ne bulur?</h2>
+      <form method="get" class="d-flex gap-2" role="search">
+        <label class="visually-hidden" for="q">Örnek müşteri sorusu</label>
+        <input id="q" name="q" class="form-control" maxlength="300" value="{{ sorgu }}"
+               placeholder="Örnek: Teslim süresi ne kadar?">
+        <button class="btn btn-outline-primary" type="submit">Dene</button>
+      </form>
+      {% if onizleme %}
+        <div class="mt-3">
+          {% if onizleme.data.found %}
+            <p class="small text-body-secondary mb-2">Asistanın göreceği kayıtlar (en iyi 3, skorlarıyla):</p>
+            <ol class="mb-0">
+              {% for sonuc in onizleme.data.results %}
+                <li><strong>{{ sonuc.title }}</strong> <span class="badge text-bg-light border">{{ sonuc.score }}</span></li>
+              {% endfor %}
+            </ol>
+          {% else %}
+            <div class="alert alert-warning mb-0 py-2">Bu soru için kayıt bulunamadı; asistan "bilmiyorum" der. Bu konuyu yeni bir bilgi olarak ekleyebilirsiniz.</div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if not entries %}
+    <div class="alert alert-light border">Henüz bilgi eklemediniz. Teslim süresi, iade, kargo ve çalışma saatleri iyi bir başlangıçtır.</div>
+  {% else %}
+    <div class="list-group">
+      {% for kayit in entries %}
+        <div class="list-group-item">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div class="me-auto">
+              <div class="fw-semibold">{{ kayit.title }}</div>
+              <div class="small text-body-secondary text-break">{{ kayit.content | truncate(220) }}</div>
+            </div>
+            <div class="text-nowrap">
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('owner_knowledge.edit', entry_id=kayit.id) }}">Düzenle</a>
+              <form method="post" class="d-inline" action="{{ url_for('owner_knowledge.delete', entry_id=kayit.id) }}"
+                    onsubmit="return confirm('Bu bilgi silinsin mi?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}
