@@ -35,3 +35,6 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 /* Örnek işletme siteleri (/demo/...). */
 .ornek-site-seridi { background: #212529; color: #f8f9fa; font-size: .875rem; }
 .ornek-site .hero { padding: 4rem 0; color: #fff; }
+.mesaj-yaziyor { color: var(--bs-secondary-color); font-style: italic; }
+.arac-rozetleri { align-self: flex-start; display: flex; flex-wrap: wrap; gap: .25rem; margin-top: -.25rem; }
+.arac-rozetleri .badge { font-weight: 500; }
