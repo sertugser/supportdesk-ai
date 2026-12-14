@@ -1,0 +1,39 @@
+{#
+  Sohbet kutusu: /b/<slug> sayfası ve /b/<slug>/embed aynı parçayı kullanır.
+  Mesaj gönderme ve listeleme static/js/chat.js ile gelir (SD-08/A); betik
+  yüklenene kadar form kapalıdır. Yalnızca müşteri hesapları sohbet edebilir.
+#}
+{% set musteri = current_user.is_authenticated and current_user.is_customer %}
+<section class="sohbet card shadow-sm" data-sohbet
+         data-api="{{ url_for('chat.chat', slug=isletme.slug) }}"
+         data-isletme="{{ isletme.name }}"
+         aria-label="{{ isletme.name }} sohbeti">
+  <div class="card-header d-flex align-items-center gap-2">
+    <span class="sohbet-durum" aria-hidden="true"></span>
+    <div class="me-auto">
+      <div class="fw-semibold">{{ isletme.name }}</div>
+      <div class="small text-body-secondary">Yapay zekâ destek asistanı</div>
+    </div>
+  </div>
+  <div class="sohbet-mesajlar card-body" data-mesajlar aria-live="polite">
+    <div class="mesaj mesaj-asistan">Merhaba! Sipariş durumu, fiyat ve {{ isletme.name }} hakkındaki sorularınızı yazabilirsiniz.</div>
+  </div>
+  <div class="card-footer">
+    {% if musteri %}
+      <form class="d-flex gap-2" data-sohbet-form autocomplete="off">
+        <fieldset class="d-flex gap-2 flex-grow-1" disabled data-sohbet-alanlar>
+          <label class="visually-hidden" for="sohbet-mesaj">Mesajınız</label>
+          <textarea id="sohbet-mesaj" class="form-control" rows="1" maxlength="{{ config.MESAJ_UZUNLUK }}"
+                    placeholder="Mesajınızı yazın…" data-sohbet-girdi required></textarea>
+          <button class="btn btn-primary" type="submit">Gönder</button>
+        </fieldset>
+      </form>
+      <div class="small text-body-secondary mt-1">Cevaplar yapay zekâ tarafından üretilir; fiyatlar tahminidir.</div>
+    {% else %}
+      <div class="alert alert-info mb-0 small">
+        Sohbet müşteri hesaplarıyla kullanılır. İşletme sahibi olarak giriş yaptınız;
+        müşterilerinizin göreceği sayfa budur.
+      </div>
+    {% endif %}
+  </div>
+</section>

@@ -31,6 +31,7 @@ def create_app(config_object=None):
     from . import models  # noqa: F401  modeller db.metadata'ya kaydolsun
     from .blueprints.auth import bp as auth_bp
     from .blueprints.chat import bp as chat_bp
+    from .blueprints.customer import bp as customer_bp
     from .blueprints.main import bp as main_bp
     from .blueprints.owner_business import bp as owner_business_bp
     from .blueprints.owner_products import bp as owner_products_bp
@@ -43,6 +44,7 @@ def create_app(config_object=None):
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(chat_bp)
+    app.register_blueprint(customer_bp)
     register_cli(app)
     app.register_blueprint(owner_products_bp)
     app.register_blueprint(owner_business_bp)
