@@ -12,6 +12,7 @@
   <title>{{ isletme.name }} sohbet</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
 </head>
 <body class="gomulu">
   {% with mesajlar = get_flashed_messages(with_categories=true) %}

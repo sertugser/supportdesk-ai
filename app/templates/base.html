@@ -9,9 +9,11 @@
   {# Yalnızca yerel Bootstrap: demoda CDN erişimi gerekmez (SD-03/B). #}
   <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   {% block head %}{% endblock %}
 </head>
 <body>
+  <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-light border" href="#icerik">İçeriğe geç</a>
   {% macro menu_ogesi(endpoint, metin, onek=None) %}
     {% set aktif = request.endpoint and request.endpoint.startswith(onek or endpoint) %}
     <li class="nav-item">
@@ -81,7 +83,7 @@
     </div>
   </nav>
 
-  <main class="container pb-5">
+  <main id="icerik" class="container pb-5" tabindex="-1">
     {% with mesajlar = get_flashed_messages(with_categories=true) %}
       {% for kategori, mesaj in mesajlar %}
         {% set renk = kategori if kategori in ("success", "info", "warning", "danger") else "secondary" %}
