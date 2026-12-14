@@ -32,6 +32,7 @@
           {% if current_user.is_authenticated and current_user.is_owner and current_user.business %}
             {{ menu_ogesi('owner_products.index', 'Ürünler', 'owner_products.') }}
             {{ menu_ogesi('owner_orders.index', 'Siparişler', 'owner_orders.') }}
+            {{ menu_ogesi('owner_pricing.index', 'Fiyat kuralları', 'owner_pricing.') }}
             {{ menu_ogesi('owner_knowledge.index', 'Bilgi ve SSS', 'owner_knowledge.') }}
             {{ menu_ogesi('owner_business.settings', 'Ayarlar') }}
           {% elif current_user.is_authenticated and current_user.is_customer %}
