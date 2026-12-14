@@ -1,0 +1,145 @@
+"""Demo verisi testleri (SD-03/C): scripts/seed.py"""
+import re
+from datetime import date, datetime
+from pathlib import Path
+
+import pytest
+
+from app.agent.tools import estimate_price, search_knowledge
+from app.extensions import db
+from app.models import Business, KnowledgeEntry, Order, PricingRule, Product, User
+from app.services import orders
+from app.services.accounts import authenticate
+from scripts.seed import DEMO_SIFRE, ISLETMELER, MUSTERILER, SeedHatasi, seed
+
+KOK = Path(__file__).resolve().parents[1]
+BUGUN = date(2026, 12, 15)
+SIMDI = datetime(2026, 12, 15, 10, 0)
+
+
+@pytest.fixture
+def kurulu(app):
+    seed(reset=True, bugun=BUGUN, simdi=SIMDI)
+    return {i.slug: i for i in db.session.query(Business).all()}
+
+
+def _id(kurulu, slug):
+    return kurulu[slug].id
+
+
+def _kullanici(ad):
+    return db.session.query(User).filter_by(username=ad).one()
+
+
+def test_iki_isletme_ve_demo_hesaplari_kurulur(kurulu):
+    assert set(kurulu) == {"printlab-3d", "kagit-kosesi"}
+    assert {u.username: u.role for u in db.session.query(User)} == {
+        "printlab": "owner", "kagitkosesi": "owner",
+        "ayse": "customer", "mehmet": "customer", "zeynep": "customer",
+    }
+    assert kurulu["printlab-3d"].owner.username == "printlab"
+    assert kurulu["kagit-kosesi"].owner.username == "kagitkosesi"
+
+
+@pytest.mark.parametrize("ad", ["printlab", "kagitkosesi", *MUSTERILER])
+def test_demo_hesaplariyla_giris_yapilir(kurulu, ad):
+    assert authenticate(ad, DEMO_SIFRE) is not None
+
+
+def test_siparisler_tum_durumlari_kapsar(kurulu):
+    durumlar = {s.status for s in db.session.query(Order)}
+    assert {"preparing", "printing", "shipped", "delivered", "cancelled"} <= durumlar
+    assert db.session.query(Order).filter_by(business_id=_id(kurulu, "printlab-3d")).count() == 5
+    assert db.session.query(Order).filter_by(business_id=_id(kurulu, "kagit-kosesi")).count() == 4
+
+
+def test_durum_gecmisi_akis_sirasiyla_dolar(kurulu):
+    siparis = orders.get_customer_order(business_id=_id(kurulu, "printlab-3d"),
+                                        customer_id=_kullanici("ayse").id,
+                                        reference_code="PL-2612-0003")
+    assert siparis.status == "delivered"
+    assert [a.status for a in siparis.status_history] == [
+        "preparing", "printing", "shipped", "delivered"]
+
+
+def test_tahmini_teslim_kurulum_gunune_gore(kurulu):
+    siparis = orders.get_customer_order(business_id=_id(kurulu, "printlab-3d"),
+                                        customer_id=_kullanici("ayse").id,
+                                        reference_code="PL-2612-0001")
+    assert siparis.estimated_delivery == date(2026, 12, 18)
+
+
+def test_isletmelerin_verisi_birbirinden_ayri(kurulu):
+    for model in (Product, PricingRule, KnowledgeEntry, Order):
+        sayilar = {slug: db.session.query(model).filter_by(business_id=i.id).count()
+                   for slug, i in kurulu.items()}
+        assert all(sayilar.values()), model.__tablename__
+    pl_urunleri = {u.name for u in db.session.query(Product).filter_by(
+        business_id=_id(kurulu, "printlab-3d"))}
+    kk_urunleri = {u.name for u in db.session.query(Product).filter_by(
+        business_id=_id(kurulu, "kagit-kosesi"))}
+    assert not pl_urunleri & kk_urunleri
+
+
+def test_ayni_kod_baska_isletmede_baskasinin_siparisi(kurulu):
+    ayse = _kullanici("ayse").id
+    kendi = orders.get_customer_order(business_id=_id(kurulu, "kagit-kosesi"),
+                                      customer_id=ayse, reference_code="PL-2612-0002")
+    assert kendi is not None and kendi.status == "printing"
+    assert orders.get_customer_order(business_id=_id(kurulu, "printlab-3d"),
+                                     customer_id=ayse, reference_code="PL-2612-0002") is None
+
+
+def test_pla_baski_fiyati_elle_hesaplananla_ayni(kurulu):
+    # 50 TL + 120 g x 1,50 TL + 3 saat x 25 TL = 305 TL (docs/demo-accounts.md)
+    sonuc = estimate_price.run({"rule": "PLA baskı", "values": {"gram": 120, "saat": 3}},
+                               business_id=_id(kurulu, "printlab-3d"))
+    assert sonuc["ok"], sonuc
+    assert sonuc["data"]["estimated_total"] == "305,00 TL"
+
+
+def test_asgari_tutar_uygulanir(kurulu):
+    sonuc = estimate_price.run({"rule": "PETG baskı", "values": {"gram": 10, "saat": 1}},
+                               business_id=_id(kurulu, "printlab-3d"))
+    assert sonuc["data"]["estimated_total"] == "120,00 TL"
+
+
+def test_renkli_baski_sayfa_basi(kurulu):
+    sonuc = estimate_price.run({"rule": "Renkli baskı", "values": {"sayfa": 200}},
+                               business_id=_id(kurulu, "kagit-kosesi"))
+    assert sonuc["data"]["estimated_total"] == "800,00 TL"
+
+
+def test_baska_isletmenin_kurali_kullanilmaz(kurulu):
+    sonuc = estimate_price.run({"rule": "PLA baskı", "values": {"gram": 120, "saat": 3}},
+                               business_id=_id(kurulu, "kagit-kosesi"))
+    assert "estimated_total" not in (sonuc["data"] or {})
+
+
+def test_teslim_suresi_sorusu_dogru_bilgiyi_bulur(kurulu):
+    sonuc = search_knowledge.run({"query": "Teslim süresi ne kadar?"},
+                                 business_id=_id(kurulu, "printlab-3d"))
+    assert sonuc["data"]["found"]
+    assert sonuc["data"]["results"][0]["title"] == "Teslim süresi"
+
+
+def test_reset_tekrar_calistirilabilir(kurulu):
+    seed(reset=True, bugun=BUGUN, simdi=SIMDI)
+    assert db.session.query(Business).count() == 2
+    assert db.session.query(User).count() == 5
+    assert db.session.query(Order).count() == 9
+
+
+def test_reset_olmadan_veri_silinmez(kurulu):
+    with pytest.raises(SeedHatasi):
+        seed(reset=False)
+    assert db.session.query(User).count() == 5
+
+
+def test_demo_hesaplari_dokumani_guncel():
+    metin = (KOK / "docs" / "demo-accounts.md").read_text(encoding="utf-8")
+    assert f"`{DEMO_SIFRE}`" in metin
+    for ad in [*MUSTERILER, *(i["owner"] for i in ISLETMELER)]:
+        assert re.search(rf"`{ad}`", metin), ad
+    for isletme in ISLETMELER:
+        assert f"`/b/{isletme['slug']}`" in metin
