@@ -33,6 +33,7 @@ def create_app(config_object=None):
     from .blueprints.chat import bp as chat_bp
     from .blueprints.customer import bp as customer_bp
     from .blueprints.main import bp as main_bp
+    from .blueprints.owner_agent import bp as owner_agent_bp
     from .blueprints.owner_business import bp as owner_business_bp
     from .blueprints.owner_conversations import bp as owner_conversations_bp
     from .blueprints.owner_embed import bp as owner_embed_bp
@@ -54,6 +55,7 @@ def create_app(config_object=None):
     register_cli(app)
     app.register_blueprint(owner_products_bp)
     app.register_blueprint(owner_business_bp)
+    app.register_blueprint(owner_agent_bp)
     app.register_blueprint(owner_embed_bp)
     app.register_blueprint(owner_eval_bp)
     app.register_blueprint(owner_knowledge_bp)

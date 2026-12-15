@@ -4,7 +4,7 @@ import re
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
-from ..models import ROLE_OWNER, Business
+from ..models import ALL_TOOLS, ROLE_OWNER, TONES, Business
 
 SLUG_UZUNLUK = (3, 50)
 _SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -92,4 +92,32 @@ def update_business(business, name, slug, description=""):
     business.slug = slug
     business.description = (description or "").strip()
     _kaydet()
+    return business
+
+
+# Ajan ayarları (SD-11/A). Uzunluklar formda da sınanır; burada son savunma.
+CALISMA_SAATI_UZUNLUK = 200
+KURAL_UZUNLUK = 1000
+
+
+def update_agent_settings(business, *, tone, working_hours, never_rules, routing_rules,
+                          enabled_tools):
+    """Ton, çalışma saati, kurallar ve açık araçlar. Sonraki mesajdan geçerli olur:
+    talimat ve araç listesi her mesajda işletmeden yeniden okunur."""
+    if tone not in TONES:
+        raise IsletmeHatasi("Geçersiz ton.", alan="tone")
+    bilinmeyen = set(enabled_tools) - set(ALL_TOOLS)
+    if bilinmeyen:
+        raise IsletmeHatasi("Bilinmeyen araç.", alan="tools")
+    metinler = {"working_hours": (working_hours, CALISMA_SAATI_UZUNLUK),
+                "never_rules": (never_rules, KURAL_UZUNLUK),
+                "routing_rules": (routing_rules, KURAL_UZUNLUK)}
+    for alan, (metin, siniri) in metinler.items():
+        if len((metin or "").strip()) > siniri:
+            raise IsletmeHatasi(f"En fazla {siniri} karakter.", alan=alan)
+    business.tone = tone
+    for alan, (metin, _) in metinler.items():
+        setattr(business, alan, (metin or "").strip())
+    business.enabled_tools = [ad for ad in ALL_TOOLS if ad in set(enabled_tools)]
+    db.session.commit()
     return business

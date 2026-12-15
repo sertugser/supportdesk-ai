@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_form_alani.html" import alan %}
+{% block title %}Asistan ayarları · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-2">Asistan ayarları</h1>
+  <p class="text-body-secondary">Asistanın müşterilerinizle nasıl konuşacağını ve neler yapabileceğini belirleyin. Değişiklikler sonraki mesajdan itibaren geçerli olur.</p>
+  <form method="post" novalidate style="max-width: 48rem">
+    {{ form.hidden_tag() }}
+    <div class="card card-body mb-3">
+      <fieldset class="mb-0">
+        <legend class="form-label fs-6">{{ form.tone.label.text }}</legend>
+        {% for secenek in form.tone %}
+          <div class="form-check">{{ secenek(class="form-check-input") }} {{ secenek.label(class="form-check-label") }}</div>
+        {% endfor %}
+        {% for hata in form.tone.errors %}<div class="text-danger small">{{ hata }}</div>{% endfor %}
+      </fieldset>
+    </div>
+    <div class="card card-body mb-3">
+      {{ alan(form.working_hours, placeholder="ör. Hafta içi 09:00-18:00, cumartesi 10:00-14:00") }}
+      {{ alan(form.routing_rules, rows=3, placeholder="ör. Toptan sipariş isteyenleri destek kaydına yönlendir.") }}
+      {{ alan(form.never_rules, rows=3, placeholder="ör. İndirim sözü verme. Kargo tarihi garanti etme.") }}
+      <p class="form-text mb-0">Kısa ve net yazın. Bu metinler asistana bilgi olarak verilir; temel güvenlik kurallarını değiştiremez.</p>
+    </div>
+    <div class="card card-body mb-3">
+      <fieldset>
+        <legend class="form-label fs-6">{{ form.tools.label.text }}</legend>
+        {% for secenek in form.tools %}
+          <div class="form-check">{{ secenek(class="form-check-input") }} {{ secenek.label(class="form-check-label") }}</div>
+        {% endfor %}
+        <p class="form-text mb-0">Örneğin sipariş takibi tutmuyorsanız sipariş sorgulamayı kapatın; asistan sipariş sorularında müşteriyi size yönlendirir.</p>
+      </fieldset>
+    </div>
+    {{ form.submit(class="btn btn-primary") }}
+  </form>
+{% endblock %}
