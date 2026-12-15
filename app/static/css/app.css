@@ -39,6 +39,10 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 .arac-rozetleri { align-self: flex-start; display: flex; flex-wrap: wrap; gap: .25rem; margin-top: -.25rem; }
 .arac-rozetleri .badge { font-weight: 500; }
 
+/* Öneri düğmeleri: yeni sohbette örnek sorular. */
+.sohbet-oneriler { align-self: flex-start; display: flex; flex-wrap: wrap; gap: .35rem; max-width: 95%; }
+.sohbet-oneriler .btn { border-radius: 1rem; text-align: left; }
+
 /* Cevap kartları: araçtan gelen gerçek veri (fiyat adımları, sipariş aşaması, kayıt). */
 .kart { align-self: flex-start; width: min(85%, 22rem); padding: .6rem .75rem; border: 1px solid var(--bs-border-color);
         border-left: 3px solid var(--bs-primary); border-radius: .5rem; background: var(--bs-body-bg); font-size: .875rem; }

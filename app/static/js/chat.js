@@ -53,6 +53,14 @@
       }
     });
     this.girdi.addEventListener("input", function () { self.yukseklikAyarla(); });
+    // Öneri düğmeleri: tıklanan soru gönderilir; ilk mesajdan sonra kutu kalkar.
+    this.oneriler = this.kutu.querySelector("[data-oneriler]");
+    if (this.oneriler) {
+      this.oneriler.addEventListener("click", function (olay) {
+        var dugme = olay.target.closest("[data-oneri]");
+        if (dugme && !self.bekliyor) { self.gonder(dugme.textContent); }
+      });
+    }
     this.alanlar.disabled = false;
     this.asagiKaydir();
     this.girdi.focus({ preventScroll: true });
@@ -207,6 +215,10 @@
     var self = this;
     metin = (metin || "").trim();
     if (!metin || this.bekliyor) { return; }
+    if (this.oneriler) {
+      this.oneriler.remove();
+      this.oneriler = null;
+    }
     if (!tekrar) {
       this.balon("musteri", metin);
       this.girdi.value = "";
