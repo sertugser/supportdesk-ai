@@ -1,7 +1,8 @@
 """Sohbet API'si (SD-04/B): POST /api/b/<slug>/chat
 
 İstek:  {"message": "...", "conversation_id": 12?}  + X-CSRFToken başlığı
-Cevap:  {"ok": true, "data": {"conversation_id", "answer", "tools_used"}}
+Cevap:  {"ok": true, "data": {"conversation_id", "answer", "tools_used", "cards"}}
+        cards: bu turda araçtan gelen gerçek veri (services/chat_cards.py)
 Hata:   {"ok": false, "error": {"code", "message"}}
 
 Ajan sözleşmesi (SD-05/D):
@@ -19,7 +20,7 @@ from flask_login import current_user
 from ..agent import llm
 from ..errors import MESAJLAR, api_error
 from ..extensions import db, limiter
-from ..services import conversations, tenants, usage
+from ..services import chat_cards, conversations, tenants, usage
 
 bp = Blueprint("chat", __name__)
 
@@ -108,4 +109,16 @@ def chat(slug):
         return api_error(503, hata.user_message)
     db.session.commit()
     return jsonify(ok=True, data={
-        "conversation_id": konusma.id, "answer": cevap, "tools_used": list(araclar)})
+        "conversation_id": konusma.id, "answer": cevap, "tools_used": list(araclar),
+        "cards": _kartlar(isletme, konusma)})
+
+
+def _kartlar(isletme, konusma):
+    """Kartlar süstür: oluşturulamazsa cevap yine gider, hata log'a yazılır."""
+    try:
+        return chat_cards.latest_turn_cards(
+            business_id=isletme.id, customer_id=current_user.id, conversation_id=konusma.id)
+    except Exception:  # noqa: BLE001 - cevap zaten kaydedildi, müşteri onu almalı
+        db.session.rollback()
+        current_app.logger.exception("Sohbet kartları oluşturulamadı (konuşma %s)", konusma.id)
+        return []

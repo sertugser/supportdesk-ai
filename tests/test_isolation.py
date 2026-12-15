@@ -24,6 +24,7 @@ from app.models import (
     User,
 )
 from app.services import (
+    chat_cards,
     conversations,
     knowledge,
     orders,
@@ -35,7 +36,7 @@ from app.services import (
 )
 
 # İşletmeye göre filtrelenen modüller. accounts kullanıcı hesabıdır, işletmesi yoktur.
-MODULLER = (conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
+MODULLER = (chat_cards, conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
 
 
 def _kullanici(ad, rol):
@@ -66,6 +67,10 @@ def veri(app):
                     input_tokens=7)
     db.session.add_all([kayit, mesaj])
     db.session.commit()
+    db.session.add(Message(business_id=a.id, conversation_id=konusma.id, role="tool",
+                           tool_name="create_ticket",
+                           tool_result={"ok": True, "data": {"reference_code": "DK-0001"}}))
+    db.session.commit()
 
     return {
         "a": a.id, "b": b.id, "musteri": musteri.id, "siparis": siparis.id,
@@ -76,6 +81,8 @@ def veri(app):
 
 # fonksiyon -> (business_id dışındaki argümanlar, başka işletme için beklenen sonuç)
 SENARYOLAR = {
+    chat_cards.latest_turn_cards: (
+        lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, []),
     conversations.get_conversation: (
         lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, None),
     conversations.add_user_message: (
