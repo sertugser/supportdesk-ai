@@ -25,6 +25,7 @@ from app.models import (
 )
 from app.services import (
     chat_cards,
+    chat_suggestions,
     conversations,
     knowledge,
     orders,
@@ -36,7 +37,7 @@ from app.services import (
 )
 
 # İşletmeye göre filtrelenen modüller. accounts kullanıcı hesabıdır, işletmesi yoktur.
-MODULLER = (chat_cards, conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
+MODULLER = (chat_cards, chat_suggestions, conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
 
 
 def _kullanici(ad, rol):
@@ -81,6 +82,9 @@ def veri(app):
 
 # fonksiyon -> (business_id dışındaki argümanlar, başka işletme için beklenen sonuç)
 SENARYOLAR = {
+    chat_suggestions.suggestions: (
+        lambda v: {"customer_id": v["musteri"],
+                   "tools": ("get_order_status", "estimate_price", "search_knowledge")}, []),
     chat_cards.latest_turn_cards: (
         lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, []),
     conversations.get_conversation: (
