@@ -9,9 +9,11 @@
   {# Yalnızca yerel Bootstrap: demoda CDN erişimi gerekmez (SD-03/B). #}
   <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   {% block head %}{% endblock %}
 </head>
 <body>
+  <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-light border" href="#icerik">İçeriğe geç</a>
   {% macro menu_ogesi(endpoint, metin, onek=None) %}
     {% set aktif = request.endpoint and request.endpoint.startswith(onek or endpoint) %}
     <li class="nav-item">
@@ -20,7 +22,7 @@
     </li>
   {% endmacro %}
 
-  <nav class="navbar navbar-expand-md bg-body border-bottom mb-4">
+  <nav class="navbar navbar-expand-lg bg-body border-bottom mb-4">
     <div class="container">
       <a class="navbar-brand" href="{{ url_for('main.index') }}">SupportDesk<span class="marka-nokta"> AI</span></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#ana-menu"
@@ -32,7 +34,20 @@
           {% if current_user.is_authenticated and current_user.is_owner and current_user.business %}
             {{ menu_ogesi('owner_products.index', 'Ürünler', 'owner_products.') }}
             {{ menu_ogesi('owner_orders.index', 'Siparişler', 'owner_orders.') }}
+            {{ menu_ogesi('owner_pricing.index', 'Fiyat kuralları', 'owner_pricing.') }}
+            {{ menu_ogesi('owner_knowledge.index', 'Bilgi ve SSS', 'owner_knowledge.') }}
+            {% set kayit_aktif = request.endpoint and request.endpoint.startswith('owner_tickets.') %}
+            {% set acik = acik_kayit_sayisi() %}
+            <li class="nav-item">
+              <a class="nav-link{% if kayit_aktif %} active{% endif %}" {% if kayit_aktif %}aria-current="page"{% endif %}
+                 href="{{ url_for('owner_tickets.index') }}">Destek kayıtları{% if acik %}
+                <span class="badge rounded-pill text-bg-danger ms-1" title="Açık kayıt">{{ acik }}<span class="visually-hidden"> açık kayıt</span></span>{% endif %}</a>
+            </li>
+            {{ menu_ogesi('owner_embed.index', 'Sitene ekle', 'owner_embed.') }}
             {{ menu_ogesi('owner_business.settings', 'Ayarlar') }}
+          {% elif current_user.is_authenticated and current_user.is_customer %}
+            {{ menu_ogesi('customer.my_orders', 'Siparişlerim', 'customer.my_order') }}
+            {{ menu_ogesi('customer.my_chats', 'Sohbetlerim', 'customer.my_chat') }}
           {% endif %}
           {% block menu_ek %}{% endblock %}
         </ul>
@@ -45,6 +60,9 @@
               </a>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="{{ url_for('main.me') }}">Hesabım</a></li>
+                {% if current_user.is_owner and current_user.business %}
+                  <li><a class="dropdown-item" href="{{ url_for('owner_eval.index') }}">Değerlendirme sonuçları</a></li>
+                {% endif %}
                 <li><hr class="dropdown-divider"></li>
                 <li>
                   <form method="post" action="{{ url_for('auth.logout') }}">
@@ -56,7 +74,7 @@
             </li>
           {% else %}
             {{ menu_ogesi('auth.login', 'Giriş') }}
-            <li class="nav-item ms-md-2">
+            <li class="nav-item ms-lg-2">
               <a class="btn btn-primary btn-sm mt-1" href="{{ url_for('auth.register') }}">Kayıt ol</a>
             </li>
           {% endif %}
@@ -65,7 +83,7 @@
     </div>
   </nav>
 
-  <main class="container pb-5">
+  <main id="icerik" class="container pb-5" tabindex="-1">
     {% with mesajlar = get_flashed_messages(with_categories=true) %}
       {% for kategori, mesaj in mesajlar %}
         {% set renk = kategori if kategori in ("success", "info", "warning", "danger") else "secondary" %}

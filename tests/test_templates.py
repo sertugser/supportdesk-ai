@@ -150,3 +150,32 @@ def test_flash_mesaji_kapatilabilir_uyari(app, veri):
     client = _giris(app, "musteri")
     html = client.post("/logout", follow_redirects=True).get_data(as_text=True)
     assert "alert-info" in html and "btn-close" in html
+
+
+# --- SD-15/B: cila ve erişilebilirlik ---
+
+def test_favicon_ve_icerige_gec_baglantisi(client):
+    html = client.get("/login").get_data(as_text=True)
+    assert 'rel="icon" type="image/svg+xml" href="/static/favicon.svg"' in html
+    assert 'href="#icerik"' in html and 'id="icerik"' in html
+    cevap = client.get("/static/favicon.svg")
+    assert cevap.status_code == 200 and b"<svg" in cevap.data
+    cevap.close()
+
+
+def test_hata_sayfasinda_favicon(client):
+    assert "/static/favicon.svg" in client.get("/yok").get_data(as_text=True)
+
+
+def test_musteri_hesabim_kisayollari(app, veri):
+    html = _giris(app, "musteri").get("/me").get_data(as_text=True)
+    assert "Kısayollar" in html and 'href="/me/orders"' in html and 'href="/me/chats"' in html
+
+
+def test_sahibin_hesabim_sayfasinda_musteri_kisayolu_yok(app, veri):
+    assert "Kısayollar" not in _giris(app, "sahip").get("/me").get_data(as_text=True)
+
+
+def test_siparis_formu_satirlari_etiketli(app, veri):
+    html = _giris(app, "sahip").get("/owner/orders/new").get_data(as_text=True)
+    assert 'aria-label="1. kalem ürünü"' in html and 'aria-label="5. kalem birim fiyatı"' in html

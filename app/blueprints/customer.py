@@ -1,0 +1,144 @@
+"""Müşteri akışı (SD-03/D): işletmenin sohbet sayfası, gömülebilir sohbet ve örnek siteler.
+
+- /b/<slug>: işletmenin sohbet sayfası (giriş gerekir). Müşteriler için işletme
+  listesi yoktur; müşteri işletmenin verdiği bağlantıyla ya da sitesindeki
+  sohbet düğmesiyle gelir.
+- /b/<slug>/embed: başka bir sayfaya <iframe> ile gömülen sade sohbet. Menü ve
+  alt bilgi yoktur. /login sayfası iframe içinde açılmadığı (X-Frame-Options:
+  DENY) için giriş formu bu sayfanın içindedir ve aynı adrese POST edilir.
+- /me/orders, /me/chats: müşterinin tüm işletmelerdeki kendi siparişleri ve
+  konuşmaları (SD-08/B). Başkasının kaydı 404'tür.
+- /b/<slug>/deneme: içinde yalnızca "Sitene ekle" satırı olan boş sayfa (SD-10/D);
+  işletme sahibi kodun nasıl çalıştığını müşteri hesabıyla burada dener.
+- /demo/<slug>: iki örnek işletme sitesi. Sağ alttaki sohbet düğmesi
+  static/js/widget.js ile gelir; aynı sunucudan sunuldukları için oturum
+  çerezi iframe içinde de çalışır.
+"""
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required, login_user
+from markupsafe import Markup, escape
+
+from ..extensions import limiter
+from ..forms.auth import LoginForm
+from ..models import ORDER_STATUSES
+from ..roles import role_required
+from ..services import conversations, customer_account, tenants
+from ..services.accounts import authenticate
+from ._owner import KIMLIK
+from .auth import GIRIS_HATASI
+
+bp = Blueprint("customer", __name__)
+
+# Örnek siteler: slug -> şablon. Demo verisi scripts/seed.py ile kurulur.
+ORNEK_SITELER = {
+    "printlab-3d": "demo/printlab.html",
+    "kagit-kosesi": "demo/kagit_kosesi.html",
+}
+
+
+def embed_kodu(slug):
+    """İşletmenin sitesine yapıştıracağı tek satır (mutlak adresle, kaçışlanmış)."""
+    betik = escape(url_for("static", filename="js/widget.js", _external=True))
+    return f'<script src="{betik}" data-business="{escape(slug)}" async></script>'
+
+
+def _isletme(slug):
+    isletme = tenants.get_business_by_slug(slug)
+    if isletme is None:
+        abort(404)
+    return isletme
+
+
+def _onceki_konusma(isletme):
+    """?c=<id> ile kaldığı yerden devam: (konuşma, görünen mesajlar) ya da (None, []).
+
+    Konuşma bu müşterinin ve bu işletmenin değilse 404.
+    """
+    kimlik = request.args.get("c", type=int)
+    if kimlik is None or not current_user.is_customer:
+        return None, []
+    if not 0 < kimlik < 2**31:
+        abort(404)
+    konusma = conversations.get_conversation(business_id=isletme.id, customer_id=current_user.id,
+                                             conversation_id=kimlik)
+    if konusma is None:
+        abort(404)
+    return konusma, customer_account.visible_messages(konusma)
+
+
+@bp.get("/b/<slug>")
+@login_required
+def chat_page(slug):
+    isletme = _isletme(slug)
+    konusma, gecmis = _onceki_konusma(isletme)
+    return render_template("customer/chat.html", isletme=isletme, konusma=konusma, gecmis=gecmis)
+
+
+@bp.get("/me/orders")
+@role_required("customer")
+def my_orders():
+    return render_template("customer/orders.html",
+                           orders=customer_account.list_orders(customer_id=current_user.id))
+
+
+@bp.get(f"/me/orders/<{KIMLIK}:order_id>")
+@role_required("customer")
+def my_order(order_id):
+    siparis = customer_account.get_order(customer_id=current_user.id, order_id=order_id)
+    if siparis is None:
+        abort(404)
+    return render_template("customer/order_detail.html", order=siparis, statuses=ORDER_STATUSES)
+
+
+@bp.get("/me/chats")
+@role_required("customer")
+def my_chats():
+    return render_template("customer/chats.html",
+                           sohbetler=customer_account.list_conversations(customer_id=current_user.id))
+
+
+@bp.get(f"/me/chats/<{KIMLIK}:conversation_id>")
+@role_required("customer")
+def my_chat(conversation_id):
+    konusma = customer_account.get_conversation(customer_id=current_user.id,
+                                                conversation_id=conversation_id)
+    if konusma is None:
+        abort(404)
+    return render_template("customer/chat_detail.html", konusma=konusma,
+                           mesajlar=customer_account.visible_messages(konusma))
+
+
+@bp.route("/b/<slug>/embed", methods=["GET", "POST"])
+@limiter.limit(
+    lambda: current_app.config["LOGIN_RATE_LIMIT"],
+    methods=["POST"],
+    deduct_when=lambda cevap: cevap.status_code != 302,  # başarılı giriş sayılmaz
+)
+def embed(slug):
+    isletme = _isletme(slug)
+    form = None
+    if not current_user.is_authenticated:
+        form = LoginForm()
+        if form.validate_on_submit():
+            user = authenticate(form.username.data, form.password.data)
+            if user is not None:
+                login_user(user)
+                return redirect(url_for("customer.embed", slug=isletme.slug))
+            flash(GIRIS_HATASI, "danger")
+    return render_template("customer/embed.html", isletme=isletme, form=form)
+
+
+@bp.get("/b/<slug>/deneme")
+def try_page(slug):
+    isletme = _isletme(slug)
+    return render_template("customer/try_page.html", isletme=isletme,
+                           kod=Markup(embed_kodu(isletme.slug)))
+
+
+@bp.get("/demo/<slug>")
+def demo_site(slug):
+    sablon = ORNEK_SITELER.get(slug)
+    if sablon is None:
+        abort(404)
+    # Demo verisi kurulmamışsa sayfa yine açılır, sohbet kutusu bunu söyler.
+    return render_template(sablon, slug=slug, isletme=tenants.get_business_by_slug(slug))

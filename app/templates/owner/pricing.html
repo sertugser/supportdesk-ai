@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Fiyat kuralları · SupportDesk AI{% endblock %}
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Fiyat kuralları</h1>
+    <a class="btn btn-primary" href="{{ url_for('owner_pricing.new') }}">Yeni kural</a>
+  </div>
+  <p class="text-body-secondary">Asistan fiyatı kendisi hesaplamaz; müşterinin sorduğu ürüne uyan kuralı bu ekrandaki değerlerle hesaplar ve "tahmini fiyat" olarak söyler. Ürünler sayfasındaki birim fiyatlar da kullanılır; aynı adda kural varsa kural geçerlidir.</p>
+  {% if not rules %}
+    <div class="alert alert-light border">Henüz fiyat kuralı yok. Örnek: "PLA baskı", doğrusal, temel 50 TL + gram başı 1,50 TL + saat başı 25 TL.</div>
+  {% else %}
+    <div class="table-responsive bg-body rounded border">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Kural</th><th>Hesap</th><th>Durum</th><th class="text-end">İşlemler</th></tr></thead>
+        <tbody>
+          {% for kural in rules %}
+            <tr{% if not kural.is_active %} class="text-body-secondary"{% endif %}>
+              <td class="fw-semibold">{{ kural.name }}</td>
+              <td class="small">
+                {%- if kural.rule_type == "fixed" -%}
+                  {{ kural.base_kurus | tl }}
+                {%- else -%}
+                  {% if kural.rule_type == "linear" and kural.base_kurus %}{{ kural.base_kurus | tl }} + {% endif %}
+                  {%- for p in kural.parameters -%}
+                    {{ p.name }} x {{ p.coefficient_kurus | tl }}{% if p.unit %}/{{ p.unit }}{% endif %}{% if not loop.last %} + {% endif %}
+                  {%- endfor -%}
+                {%- endif -%}
+                {% if kural.min_kurus %}<br><span class="text-body-secondary">asgari {{ kural.min_kurus | tl }}</span>{% endif %}
+              </td>
+              <td>{% if kural.is_active %}<span class="badge text-bg-success">Aktif</span>{% else %}<span class="badge text-bg-secondary">Pasif</span>{% endif %}</td>
+              <td class="text-end nowrap">
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('owner_pricing.edit', rule_id=kural.id) }}">Düzenle</a>
+                <form method="post" class="d-inline" action="{{ url_for('owner_pricing.set_active', rule_id=kural.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="active" value="{{ '0' if kural.is_active else '1' }}">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">{{ "Pasife al" if kural.is_active else "Aktif et" }}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

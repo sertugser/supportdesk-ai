@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "owner/_kayit.html" import kayit_durumu, oncelik %}
+{% block title %}Destek kayıtları · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-2">Destek kayıtları</h1>
+  <p class="text-body-secondary">Asistanın çözemediği ya da müşterinin bir yetkiliyle görüşmek istediği konular. Asistan aynı konuşmada ikinci kez kayıt açmaz, mevcut kaydı günceller.</p>
+  <ul class="nav nav-pills flex-nowrap overflow-auto mb-3" aria-label="Duruma göre filtre">
+    <li class="nav-item"><a class="nav-link{% if not secili %} active{% endif %}" href="{{ url_for('owner_tickets.index') }}">Tümü</a></li>
+    {% for kod, ad in statuses.items() %}
+      <li class="nav-item">
+        <a class="nav-link text-nowrap{% if kod == secili %} active{% endif %}" {% if kod == secili %}aria-current="page"{% endif %}
+           href="{{ url_for('owner_tickets.index', status=kod) }}">{{ ad }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+  {% if not tickets %}
+    <div class="alert alert-light border">Gösterilecek kayıt yok.</div>
+  {% else %}
+    <div class="table-responsive bg-body rounded border">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Kod</th><th>Konu</th><th>Müşteri</th><th>Öncelik</th><th>Durum</th><th>Açılış (UTC)</th></tr></thead>
+        <tbody>
+          {% for kayit in tickets %}
+            <tr>
+              <td class="nowrap"><a href="{{ url_for('owner_tickets.detail', ticket_id=kayit.id) }}">{{ kayit.reference_code }}</a></td>
+              <td>{{ kayit.subject }}</td>
+              <td>{{ kayit.customer.username }}</td>
+              <td>{{ oncelik(kayit.priority, priorities[kayit.priority]) }}</td>
+              <td>{{ kayit_durumu(kayit.status, statuses[kayit.status]) }}</td>
+              <td class="nowrap small">{{ kayit.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

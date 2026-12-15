@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_durum.html" import durum_rozeti %}
+{% block title %}{{ order.reference_code }} · SupportDesk AI{% endblock %}
+{% block content %}
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('customer.my_orders') }}">Siparişlerim</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ order.reference_code }}</li>
+    </ol>
+  </nav>
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">{{ order.reference_code }}</h1>
+    {{ durum_rozeti(order.status, order.status_label) }}
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card mb-4">
+        <div class="card-body">
+          <dl class="row mb-0">
+            <dt class="col-sm-4">İşletme</dt><dd class="col-sm-8">{{ order.business.name }}</dd>
+            <dt class="col-sm-4">Tahmini teslim</dt>
+            <dd class="col-sm-8">{{ order.estimated_delivery.strftime('%d.%m.%Y') if order.estimated_delivery else "Belirtilmedi" }}</dd>
+            <dt class="col-sm-4">Toplam</dt><dd class="col-sm-8 mb-0">{{ order.total_kurus | tl }}</dd>
+          </dl>
+        </div>
+      </div>
+      <div class="table-responsive bg-body rounded border mb-3">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Kalem</th><th class="text-end">Adet</th><th class="text-end">Tutar</th></tr></thead>
+          <tbody>
+            {% for kalem in order.items %}
+              <tr>
+                <td>{{ kalem.description }}</td>
+                <td class="text-end">{{ kalem.quantity }}</td>
+                <td class="text-end nowrap">{{ kalem.line_total_kurus | tl }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <a class="btn btn-outline-primary" href="{{ url_for('customer.chat_page', slug=order.business.slug) }}">Bu sipariş hakkında soru sor</a>
+    </div>
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h5 card-title">Durum geçmişi</h2>
+          <ul class="list-unstyled mb-0">
+            {% for adim in order.status_history %}
+              <li class="mb-2">
+                <span class="text-body-secondary small">{{ adim.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</span><br>
+                {{ statuses[adim.status] }}{% if adim.note %}: {{ adim.note }}{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

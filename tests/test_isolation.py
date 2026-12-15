@@ -28,13 +28,14 @@ from app.services import (
     knowledge,
     orders,
     pricing,
+    pricing_rules,
     products,
     tickets,
     usage,
 )
 
 # İşletmeye göre filtrelenen modüller. accounts kullanıcı hesabıdır, işletmesi yoktur.
-MODULLER = (conversations, knowledge, orders, pricing, products, tickets, usage)
+MODULLER = (conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
 
 
 def _kullanici(ad, rol):
@@ -69,6 +70,7 @@ def veri(app):
     return {
         "a": a.id, "b": b.id, "musteri": musteri.id, "siparis": siparis.id,
         "urun": urun.id, "bilgi": bilgi.id, "konusma": konusma.id, "kayit": kayit.id,
+        "kural": kural.id,
     }
 
 
@@ -84,6 +86,9 @@ SENARYOLAR = {
                    "limit": 5}, []),
     knowledge.list_entries: (lambda v: {}, []),
     knowledge.get_entry: (lambda v: {"entry_id": v["bilgi"]}, None),
+    knowledge.update_entry: (
+        lambda v: {"entry_id": v["bilgi"], "title": "Başka", "content": "Başka"}, None),
+    knowledge.delete_entry: (lambda v: {"entry_id": v["bilgi"]}, False),
     orders.get_customer_order: (
         lambda v: {"customer_id": v["musteri"], "reference_code": "PL-1"}, None),
     orders.list_customer_orders: (lambda v: {"customer_id": v["musteri"]}, []),
@@ -107,8 +112,17 @@ SENARYOLAR = {
                    "subject": "Başka", "summary": "Başka"}, (None, False)),
     tickets.list_tickets: (lambda v: {}, []),
     tickets.get_ticket: (lambda v: {"ticket_id": v["kayit"]}, None),
+    tickets.update_ticket: (
+        lambda v: {"ticket_id": v["kayit"], "status": "closed", "owner_note": ""}, None),
+    tickets.count_open_tickets: (lambda v: {}, 0),
     pricing.list_active_rules: (lambda v: {}, []),
     pricing.list_product_rules: (lambda v: {}, []),
+    pricing_rules.list_rules: (lambda v: {}, []),
+    pricing_rules.get_rule: (lambda v: {"rule_id": v["kural"]}, None),
+    pricing_rules.update_rule: (
+        lambda v: {"rule_id": v["kural"], "name": "Başka", "rule_type": "fixed",
+                   "base_kurus": 1}, None),
+    pricing_rules.set_rule_active: (lambda v: {"rule_id": v["kural"], "active": False}, None),
     usage.count_customer_messages_today: (lambda v: {"customer_id": v["musteri"]}, 0),
     usage.message_limit_reached: (
         lambda v: {"customer_id": v["musteri"], "limit": 1}, False),
@@ -120,13 +134,15 @@ SENARYOLAR = {
 
 # Başka kayda başvurmayan ekleme fonksiyonları: "başkasının verisi" diye bir
 # senaryoları yoktur, yalnızca verilen işletmeye yazdıkları aşağıda sınanır.
-YALNIZCA_EKLEYEN = (products.create_product,)
+YALNIZCA_EKLEYEN = (products.create_product, knowledge.create_entry,
+                    pricing_rules.create_rule)
 
 # Veritabanına gitmeyen hesap fonksiyonları: kendilerine verilen (zaten işletmeye
 # göre süzülmüş) kural listesi üzerinde çalışırlar, business_id almazlar.
 YALNIZCA_HESAPLAYAN = (
     pricing.normalize, pricing.ile_lik, pricing.find_product, pricing.product_values,
     pricing.find_rule, pricing.rule_for_values, pricing.rule_parameters, pricing.calculate,
+    pricing_rules.temizle, pricing_rules.taslak,
 )
 
 
@@ -184,3 +200,16 @@ def test_yeni_urun_yalnizca_verilen_isletmeye_yazilir(veri):
                             unit_price_kurus=5, unit_label="adet")
     assert [u.name for u in products.list_products(business_id=veri["b"])] == ["B ürünü"]
     assert [u.name for u in products.list_products(business_id=veri["a"])] == ["Kupa"]
+
+
+def test_yeni_bilgi_yalnizca_verilen_isletmeye_yazilir(veri):
+    knowledge.create_entry(business_id=veri["b"], title="B kargo", content="2 gün")
+    assert [k.title for k in knowledge.list_entries(business_id=veri["b"])] == ["B kargo"]
+    assert [k.title for k in knowledge.list_entries(business_id=veri["a"])] == ["İade"]
+
+
+def test_yeni_kural_yalnizca_verilen_isletmeye_yazilir(veri):
+    pricing_rules.create_rule(business_id=veri["b"], name="B baskı", rule_type="fixed",
+                              base_kurus=100)
+    assert [k.name for k in pricing_rules.list_rules(business_id=veri["b"])] == ["B baskı"]
+    assert [k.name for k in pricing_rules.list_rules(business_id=veri["a"])] == ["Kartvizit"]

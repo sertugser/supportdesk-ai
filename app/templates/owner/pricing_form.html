@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_form_alani.html" import alan %}
+{% block title %}{{ baslik }} · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-3">{{ baslik }}</h1>
+  {% if hata %}<div class="alert alert-danger" role="alert">{{ hata }}</div>{% endif %}
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card card-body mb-3">
+          {{ alan(form.name, placeholder="Ör. PLA baskı, Kartvizit, Renkli baskı") }}
+          <fieldset class="mb-3">
+            <legend class="form-label fs-6">{{ form.rule_type.label.text }}</legend>
+            {% for secenek in form.rule_type %}
+              <div class="form-check">{{ secenek(class="form-check-input") }} {{ secenek.label(class="form-check-label") }}</div>
+            {% endfor %}
+            <div class="form-text">
+              Sabit: her zaman temel ücret. Birim: tek parametre x birim fiyat (temel ücret kullanılmaz).
+              Doğrusal: temel ücret + her parametre x birim fiyatı (ör. gram ve saat).
+            </div>
+          </fieldset>
+          <div class="row g-2">
+            <div class="col-sm-4">{{ alan(form.base, inputmode="decimal", placeholder="0,00") }}</div>
+            <div class="col-sm-4">{{ alan(form.minimum, inputmode="decimal", placeholder="0,00") }}</div>
+            <div class="col-sm-4">
+              <div class="mb-3">{{ form.rounding.label(class="form-label") }}{{ form.rounding(class="form-select") }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="card mb-3">
+          <div class="card-header">Parametreler (birim ve doğrusal kurallar için)</div>
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead><tr><th>Ad</th><th>Birim</th><th>Birim fiyat (TL)</th><th>Deneme değeri</th></tr></thead>
+              <tbody>
+                {% for satir in form.parameters %}
+                  <tr>
+                    <td>{{ satir.form.name(class="form-control form-control-sm" + (" is-invalid" if satir.form.name.errors else ""), placeholder="ör. gram", **{"aria-label": "Parametre adı"}) }}</td>
+                    <td>{{ satir.form.unit(class="form-control form-control-sm", placeholder="ör. g", **{"aria-label": "Birim"}) }}</td>
+                    <td>
+                      {{ satir.form.coefficient(class="form-control form-control-sm" + (" is-invalid" if satir.form.coefficient.errors else ""), inputmode="decimal", placeholder="ör. 1,50", **{"aria-label": "Birim fiyat"}) }}
+                      {% for e in satir.form.coefficient.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                    </td>
+                    <td>{{ satir.form.deneme(class="form-control form-control-sm", inputmode="decimal", placeholder="ör. 120", **{"aria-label": "Deneme değeri"}) }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="card-footer small text-body-secondary">Adı boş satırlar yok sayılır. Asistan müşteriden bu adlarla değer ister (ör. "kaç gram?").</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          {{ form.submit(class="btn btn-primary") }}
+          {{ form.hesapla(class="btn btn-outline-primary") }}
+          <a class="btn btn-link" href="{{ url_for('owner_pricing.index') }}">Vazgeç</a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card">
+          <div class="card-body">
+            <h2 class="h5 card-title">Canlı deneme</h2>
+            {% if hesap is none %}
+              <p class="small text-body-secondary mb-0">Parametrelere deneme değeri yazıp "Kaydetmeden hesapla"ya basın. Hesap, asistanın kullandığı motorla yapılır; kural kaydedilmez.</p>
+            {% elif hesap.eksik %}
+              <div class="alert alert-warning mb-0 py-2">Eksik değer: {{ hesap.eksik | map(attribute="name") | join(", ") }}. Asistan bunları müşteriye sorar.</div>
+            {% else %}
+              <div class="display-6 fw-semibold mb-2">{{ hesap.kurus | tl }}</div>
+              <div class="small text-body-secondary mb-2">Tahmini fiyat</div>
+              <ol class="small mb-0">{% for adim in hesap.adimlar %}<li>{{ adim }}</li>{% endfor %}</ol>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+{% endblock %}
