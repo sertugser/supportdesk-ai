@@ -9,7 +9,7 @@ from flask_login import current_user
 from ..agent.tools import search_knowledge
 from ..forms.owner_knowledge import KnowledgeForm
 from ..services import knowledge
-from ..services.knowledge import ICERIK_UZUNLUK
+from ..services.knowledge import BASLIK_UZUNLUK, ICERIK_UZUNLUK
 from ._owner import KIMLIK, yalnizca_isletme_sahibi
 
 bp = Blueprint("owner_knowledge", __name__, url_prefix="/owner/knowledge")
@@ -39,6 +39,9 @@ def new():
                                content=form.content.data)
         flash("Bilgi eklendi. Asistan bir sonraki soruda bunu kullanabilir.", "success")
         return redirect(url_for(".index"))
+    if request.method == "GET" and request.args.get("title"):
+        # Rapordaki "Bilgi ekle" kısayolu (SD-11/D): başlık müşterinin sorusuyla dolar.
+        form.title.data = request.args["title"].strip()[:BASLIK_UZUNLUK]
     return render_template("owner/knowledge_form.html", form=form, baslik="Yeni bilgi",
                            sinir=ICERIK_UZUNLUK)
 
