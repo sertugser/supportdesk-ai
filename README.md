@@ -24,12 +24,12 @@ SupportDesk AI'da modelin işi dili anlamak ve doğru aracı seçmektir; **bilgi
 - **İşletmeye özel sohbet:** `/b/<slug>` sayfası ve başka bir siteye tek satırla eklenen gömülebilir sohbet düğmesi (`widget.js`).
 - **İki örnek işletme sitesi:** `/demo/printlab-3d`, `/demo/kagit-kosesi`.
 - **Araç kullanan ajan:** en fazla 5 tur, tekrar eden araç çağrısında durur, süre bütçesi var, her adım veritabanına yazılır.
-- **İşletme paneli:** ürünler, siparişler ve sipariş durumu, işletme ayarları.
+- **İşletme paneli:** ürünler, siparişler ve sipariş durumu, bilgi ve SSS, fiyat kuralları (kaydetmeden canlı hesaplama), destek kayıtları, "Sitene ekle" kodu, değerlendirme sonuçları, işletme ayarları.
 - **Müşteri sayfaları:** Siparişlerim, Sohbetlerim, kaldığı yerden devam.
 - **Çok işletmeli veri ayrımı:** her sorgu işletme ve müşteri kimliğiyle filtrelenir; kimliği model değil sunucu verir.
 - **Güvenlik:** şifre hash'i, CSRF, rol kontrolü, iframe (clickjacking) koruması, hız sınırı, günlük mesaj ve token limiti, güvenli log.
 
-Geliştirme süren işler (bilgi/fiyat kuralı/destek kaydı panelleri, ajan ayarları, değerlendirme) için [açık issue'lara](https://github.com/sertugser/supportdesk-ai/issues) bakın.
+Sürümler ve değişiklikler: [CHANGELOG.md](CHANGELOG.md). Geliştirme süren işler (ajan ayarları, değerlendirme çalıştırıcısı) için [açık issue'lara](https://github.com/sertugser/supportdesk-ai/issues) bakın.
 
 ## Ders kurallarına uyum
 
