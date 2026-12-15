@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Konuşmalar · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-2">Konuşmalar</h1>
+  <p class="text-body-secondary">Müşterilerinizin asistanla konuşmaları. Bir konuşmayı açınca asistanın her adımda hangi aracı kullandığını ve ne sonuç aldığını görürsünüz. En son {{ sinir }} konuşma listelenir.</p>
+  {% if not satirlar %}
+    <div class="alert alert-light border">Henüz konuşma yok.</div>
+  {% else %}
+    <div class="table-responsive bg-body rounded border">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Konuşma</th><th>Müşteri</th><th class="text-end">Soru</th><th>Kullanılan araçlar</th><th class="text-end">Token</th><th>Son mesaj (UTC)</th></tr></thead>
+        <tbody>
+          {% for s in satirlar %}
+            <tr>
+              <td>
+                <a href="{{ url_for('owner_conversations.detail', conversation_id=s.konusma.id) }}">{{ s.konusma.title or "Başlıksız konuşma" }}</a>
+                {% if s.kayit %}<span class="badge text-bg-warning ms-1">Destek kaydı</span>{% endif %}
+              </td>
+              <td>{{ s.konusma.customer.username }}</td>
+              <td class="text-end">{{ s.soru_sayisi }}</td>
+              <td class="small">{{ s.araclar | join(", ") or "—" }}</td>
+              <td class="text-end small">{{ "{:,}".format(s.token).replace(",", ".") }}</td>
+              <td class="nowrap small">{{ s.konusma.updated_at.strftime('%d.%m.%Y %H:%M') }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

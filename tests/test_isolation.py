@@ -24,6 +24,7 @@ from app.models import (
     User,
 )
 from app.services import (
+    agent_log,
     chat_cards,
     chat_suggestions,
     conversations,
@@ -37,7 +38,7 @@ from app.services import (
 )
 
 # İşletmeye göre filtrelenen modüller. accounts kullanıcı hesabıdır, işletmesi yoktur.
-MODULLER = (chat_cards, chat_suggestions, conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
+MODULLER = (agent_log, chat_cards, chat_suggestions, conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
 
 
 def _kullanici(ad, rol):
@@ -87,6 +88,9 @@ SENARYOLAR = {
                    "tools": ("get_order_status", "estimate_price", "search_knowledge")}, []),
     chat_cards.latest_turn_cards: (
         lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, []),
+    agent_log.list_conversations: (lambda v: {}, []),
+    agent_log.get_conversation: (lambda v: {"conversation_id": v["konusma"]}, None),
+    agent_log.conversation_turns: (lambda v: {"conversation_id": v["konusma"]}, []),
     conversations.get_conversation: (
         lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, None),
     conversations.add_user_message: (
@@ -153,7 +157,7 @@ YALNIZCA_EKLEYEN = (products.create_product, knowledge.create_entry,
 YALNIZCA_HESAPLAYAN = (
     pricing.normalize, pricing.ile_lik, pricing.find_product, pricing.product_values,
     pricing.find_rule, pricing.rule_for_values, pricing.rule_parameters, pricing.calculate,
-    pricing_rules.temizle, pricing_rules.taslak,
+    pricing_rules.temizle, pricing_rules.taslak, agent_log.arac_adi,
 )
 
 
