@@ -81,3 +81,15 @@ def test_surum_tanimli_ve_model_ile_calisir(app):
     isletme = Business(name="A", slug="isletme-a", tone="formal", working_hours="",
                        never_rules="", routing_rules="", description="")
     assert "İşletme adı: A" in prompt.build_system_prompt(isletme)
+
+
+def test_kapali_arac_icin_yonlendirme_kurali():
+    acik = prompt.build_system_prompt(_isletme(enabled_tools=[
+        "get_order_status", "create_ticket", "estimate_price", "search_knowledge"]))
+    assert "Bu işletmeye özel sınırlar" not in acik
+    kapali = prompt.build_system_prompt(_isletme(enabled_tools=["search_knowledge"]))
+    cekirdek = kapali.split("<isletme_verisi>")[0]
+    for ad in ("get_order_status", "create_ticket", "estimate_price"):
+        assert prompt.KAPALI_ARAC_KURALLARI[ad] in cekirdek
+        assert ad not in kapali  # araç adı talimatta geçmez
+    assert prompt.KAPALI_ARAC_KURALLARI["search_knowledge"] not in kapali
