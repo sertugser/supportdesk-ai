@@ -1,8 +1,8 @@
-"""İşletme paneli: konuşma geçmişi ve asistanın adımları (SD-11/B)."""
+"""İşletme paneli: konuşma geçmişi, asistanın adımları (SD-11/B) ve 👎 alan cevaplar (SD-11/C)."""
 from flask import Blueprint, abort, render_template
 from flask_login import current_user
 
-from ..services import agent_log
+from ..services import agent_log, feedback
 from ._owner import KIMLIK, yalnizca_isletme_sahibi
 
 bp = Blueprint("owner_conversations", __name__, url_prefix="/owner/conversations")
@@ -11,8 +11,18 @@ bp.before_request(yalnizca_isletme_sahibi)
 
 @bp.get("")
 def index():
+    isletme_id = current_user.business.id
     return render_template("owner/conversations.html", satirlar=agent_log.list_conversations(
-        business_id=current_user.business.id), sinir=agent_log.LISTE_SINIRI)
+        business_id=isletme_id), sinir=agent_log.LISTE_SINIRI,
+        oylar=feedback.counts(business_id=isletme_id))
+
+
+@bp.get("/feedback")
+def negative():
+    isletme_id = current_user.business.id
+    return render_template("owner/feedback.html", satirlar=feedback.list_negative(
+        business_id=isletme_id), oylar=feedback.counts(business_id=isletme_id),
+        sinir=feedback.LISTE_SINIRI)
 
 
 @bp.get(f"/<{KIMLIK}:conversation_id>")
