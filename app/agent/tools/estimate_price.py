@@ -22,7 +22,8 @@ log = logging.getLogger(__name__)
 NAME = "estimate_price"
 DESCRIPTION = ("Tahmini fiyat hesaplar; fiyatı asla kendin hesaplama. rule: ürün ya da "
                "fiyat kuralı adı (bilmiyorsan boş bırak, liste döner). values: parametre "
-               "değerleri, ör. {\"adet\": 500}. Eksik değer dönerse müşteriye sor.")
+               "değerleri, ör. {\"adet\": 500}. Paketle satılan üründe müşteri paket "
+               "sayısı söylerse {\"paket\": 2} gönder. Eksik değer dönerse müşteriye sor.")
 INPUT_SCHEMA = {
     "type": "object",
     "properties": {
@@ -85,6 +86,10 @@ def describe(business_id):
             params = ", ".join(p["name"] for p in pricing.rule_parameters(kural)) or "sabit"
         except pricing.KuralHatasi:
             continue
+        paket = getattr(kural, "paket", 1)
+        if paket > 1:  # "A4 Kağıt (miktar: yaprak; 500 yapraklık paket, ya da paket)"
+            birim = kural.parameters[0]["unit"]
+            params = f"{params}: {birim}; {paket} {pricing.ile_lik(birim)} paket, ya da paket"
         parcalar.append(f"{kural.name} ({params})".replace("<", "").replace(">", "")[:160])
     if not parcalar:
         return ""
