@@ -15,6 +15,7 @@ from app.extensions import db
 from app.models import (
     Business,
     Conversation,
+    Feedback,
     KnowledgeEntry,
     Message,
     Order,
@@ -24,6 +25,9 @@ from app.models import (
     User,
 )
 from app.services import (
+    agent_log,
+    feedback,
+    reports,
     chat_cards,
     chat_suggestions,
     conversations,
@@ -37,7 +41,7 @@ from app.services import (
 )
 
 # İşletmeye göre filtrelenen modüller. accounts kullanıcı hesabıdır, işletmesi yoktur.
-MODULLER = (chat_cards, chat_suggestions, conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
+MODULLER = (agent_log, chat_cards, feedback, reports, chat_suggestions, conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
 
 
 def _kullanici(ad, rol):
@@ -71,12 +75,18 @@ def veri(app):
     db.session.add(Message(business_id=a.id, conversation_id=konusma.id, role="tool",
                            tool_name="create_ticket",
                            tool_result={"ok": True, "data": {"reference_code": "DK-0001"}}))
+    cevap = Message(business_id=a.id, conversation_id=konusma.id, role="assistant",
+                    content="Kaydınız açıldı.")
+    db.session.add(cevap)
+    db.session.commit()
+    db.session.add(Feedback(business_id=a.id, message_id=cevap.id, customer_id=musteri.id,
+                            rating=-1))
     db.session.commit()
 
     return {
         "a": a.id, "b": b.id, "musteri": musteri.id, "siparis": siparis.id,
         "urun": urun.id, "bilgi": bilgi.id, "konusma": konusma.id, "kayit": kayit.id,
-        "kural": kural.id,
+        "kural": kural.id, "cevap": cevap.id,
     }
 
 
@@ -87,6 +97,16 @@ SENARYOLAR = {
                    "tools": ("get_order_status", "estimate_price", "search_knowledge")}, []),
     chat_cards.latest_turn_cards: (
         lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, []),
+    agent_log.list_conversations: (lambda v: {}, []),
+    agent_log.get_conversation: (lambda v: {"conversation_id": v["konusma"]}, None),
+    agent_log.conversation_turns: (lambda v: {"conversation_id": v["konusma"]}, []),
+    feedback.rate_message: (
+        lambda v: {"customer_id": v["musteri"], "message_id": v["cevap"], "rating": -1}, None),
+    feedback.latest_answer_id: (
+        lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, None),
+    feedback.list_negative: (lambda v: {}, []),
+    reports.unanswered: (lambda v: {}, []),
+    feedback.counts: (lambda v: {}, {"olumlu": 0, "olumsuz": 0}),
     conversations.get_conversation: (
         lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, None),
     conversations.add_user_message: (
@@ -153,7 +173,7 @@ YALNIZCA_EKLEYEN = (products.create_product, knowledge.create_entry,
 YALNIZCA_HESAPLAYAN = (
     pricing.normalize, pricing.ile_lik, pricing.find_product, pricing.product_values,
     pricing.find_rule, pricing.rule_for_values, pricing.rule_parameters, pricing.calculate,
-    pricing_rules.temizle, pricing_rules.taslak,
+    pricing_rules.temizle, pricing_rules.taslak, agent_log.arac_adi, reports.group_questions,
 )
 
 

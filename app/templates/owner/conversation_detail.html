@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% macro sure(ms) %}{% if ms is none %}—{% elif ms < 1000 %}{{ ms }} ms{% else %}{{ "%.1f" | format(ms / 1000) | replace(".", ",") }} sn{% endif %}{% endmacro %}
+{% block title %}Konuşma · SupportDesk AI{% endblock %}
+{% block content %}
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('owner_conversations.index') }}">Konuşmalar</a></li>
+      <li class="breadcrumb-item active" aria-current="page">#{{ konusma.id }}</li>
+    </ol>
+  </nav>
+  <h1 class="h3 mb-2 text-break">{{ konusma.title or "Başlıksız konuşma" }}</h1>
+  <p class="text-body-secondary small mb-3">
+    Müşteri: {{ konusma.customer.username }} ·
+    Başlangıç: {{ konusma.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC) ·
+    Toplam: {{ toplam.giris }} giriş / {{ toplam.cikis }} çıkış token, {{ sure(toplam.sure_ms) }}
+    {% if konusma.ticket %} · <a href="{{ url_for('owner_tickets.detail', ticket_id=konusma.ticket.id) }}">{{ konusma.ticket.reference_code }}</a>{% endif %}
+  </p>
+  {% for tur in turlar %}
+    <section class="card mb-3" aria-label="Tur {{ loop.index }}">
+      <div class="card-header d-flex flex-wrap justify-content-between gap-2 small">
+        <span class="fw-semibold">Tur {{ loop.index }}</span>
+        <span class="text-body-secondary">{{ tur.giris_token }} giriş / {{ tur.cikis_token }} çıkış token · {{ sure(tur.sure_ms) }}</span>
+      </div>
+      <div class="card-body">
+        {% if tur.soru %}
+          <div class="mesaj mesaj-musteri mb-3">{{ tur.soru.content }}</div>
+        {% endif %}
+        {% if tur.adimlar %}
+          <ol class="list-unstyled border-start ps-3 mb-3 small">
+            {% for a in tur.adimlar %}
+              <li class="mb-2">
+                {% if a.tur == "arac" %}
+                  <span class="badge text-bg-primary">Araç çağrısı</span>
+                  <strong>{{ a.ad }}</strong> <code class="text-body-secondary">{{ a.kod }}</code>
+                  {% if a.arguman_metni %}<div class="font-monospace text-break mt-1">{{ a.arguman_metni }}</div>{% endif %}
+                {% elif a.tur == "sonuc" %}
+                  {% if a.basarili %}<span class="badge text-bg-success">Sonuç: başarılı</span>{% else %}<span class="badge text-bg-danger">Sonuç: hata</span>{% endif %}
+                  <span class="text-body-secondary">{{ sure(a.sure_ms) }}</span>
+                  <div class="mt-1">{{ a.ozet or "—" }}</div>
+                {% else %}
+                  <span class="badge text-bg-secondary">Düzeltilen cevap</span>
+                  <span class="text-body-secondary">müşteriye gönderilmedi</span>
+                  <div class="mt-1 text-decoration-line-through">{{ a.ozet }}</div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ol>
+        {% endif %}
+        {% if tur.cevap %}
+          <div class="mesaj mesaj-asistan">{{ tur.cevap.content }}</div>
+          {% if tur.cevap.feedback %}
+            <div class="small mt-1">Müşteri oyu:
+              {% if tur.cevap.feedback.rating == 1 %}👍 faydalı{% else %}<span class="text-danger">👎 faydalı değil</span>{% endif %}</div>
+          {% endif %}
+        {% else %}
+          <p class="text-body-secondary small mb-0">Bu tur için cevap kaydı yok.</p>
+        {% endif %}
+      </div>
+    </section>
+  {% else %}
+    <div class="alert alert-light border">Bu konuşmada mesaj yok.</div>
+  {% endfor %}
+{% endblock %}

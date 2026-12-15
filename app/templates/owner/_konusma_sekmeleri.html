@@ -1,0 +1,19 @@
+<ul class="nav nav-pills flex-nowrap overflow-auto mb-3" aria-label="Konuşma görünümü">
+  {% set olumsuz_aktif = request.endpoint == 'owner_conversations.negative' %}
+  {% set rapor_aktif = request.endpoint == 'owner_conversations.unanswered' %}
+  <li class="nav-item">
+    <a class="nav-link{% if not olumsuz_aktif and not rapor_aktif %} active{% endif %}" {% if not olumsuz_aktif and not rapor_aktif %}aria-current="page"{% endif %}
+       href="{{ url_for('owner_conversations.index') }}">Tüm konuşmalar</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link text-nowrap{% if olumsuz_aktif %} active{% endif %}" {% if olumsuz_aktif %}aria-current="page"{% endif %}
+       href="{{ url_for('owner_conversations.negative') }}">👎 alan cevaplar <span class="badge text-bg-light border">{{ oylar.olumsuz }}</span></a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link text-nowrap{% if rapor_aktif %} active{% endif %}" {% if rapor_aktif %}aria-current="page"{% endif %}
+       href="{{ url_for('owner_conversations.unanswered') }}">Cevaplanamayan sorular</a>
+  </li>
+  <li class="nav-item ms-auto align-self-center small text-body-secondary text-nowrap ps-2">
+    Müşteri oyları: 👍 {{ oylar.olumlu }} · 👎 {{ oylar.olumsuz }}
+  </li>
+</ul>
