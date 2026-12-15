@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 KOK = Path(__file__).resolve().parents[1]
-BELGELER = [KOK / "README.md", *sorted((KOK / "docs").rglob("*.md"))]
+BELGELER = [KOK / "README.md", KOK / "CHANGELOG.md", *sorted((KOK / "docs").rglob("*.md"))]
 _BAGLANTI = re.compile(r"\]\(([^)\s]+)\)")
 
 
@@ -30,3 +30,14 @@ def test_readme_ders_kurallari_ve_kurulum_basliklari():
     for baslik in ("## Hangi problemi çözüyor?", "## Ders kurallarına uyum", "## Teknolojiler",
                    "## Kurulum", "## Çalıştırma", "## Test", "## Mimari", "## Ekip"):
         assert baslik in metin, baslik
+
+
+def test_changelog_surum_basligi_ve_baglantisi():
+    """Her sürüm başlığının ([1.0.0] - tarih) altta bir release bağlantısı olsun (SD-15/C)."""
+    metin = (KOK / "CHANGELOG.md").read_text(encoding="utf-8")
+    surumler = re.findall(r"^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$", metin, re.M)
+    assert "1.0.0" in surumler
+    for surum in surumler:
+        assert f"[{surum}]: https://github.com/sertugser/supportdesk-ai/releases/tag/v{surum}" in metin
+    for bolum in ("### Eklenenler", "### Düzeltmeler", "### Bilinen sınırlar"):
+        assert bolum in metin, bolum
