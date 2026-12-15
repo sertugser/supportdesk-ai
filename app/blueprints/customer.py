@@ -18,11 +18,12 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_login import current_user, login_required, login_user
 from markupsafe import Markup, escape
 
+from ..agent.tools import registry
 from ..extensions import limiter
 from ..forms.auth import LoginForm
 from ..models import ORDER_STATUSES
 from ..roles import role_required
-from ..services import conversations, customer_account, tenants
+from ..services import chat_suggestions, conversations, customer_account, tenants
 from ..services.accounts import authenticate
 from ._owner import KIMLIK
 from .auth import GIRIS_HATASI
@@ -66,12 +67,22 @@ def _onceki_konusma(isletme):
     return konusma, customer_account.visible_messages(konusma)
 
 
+def _oneriler(isletme, gecmis=()):
+    """Yeni sohbette müşteriye öneri soruları; işletme sahibine ya da devam eden sohbette yok."""
+    if gecmis or not (current_user.is_authenticated and current_user.is_customer):
+        return []
+    acik = [arac.name for arac in registry.enabled_tools(isletme)]
+    return chat_suggestions.suggestions(business_id=isletme.id, customer_id=current_user.id,
+                                        tools=acik)
+
+
 @bp.get("/b/<slug>")
 @login_required
 def chat_page(slug):
     isletme = _isletme(slug)
     konusma, gecmis = _onceki_konusma(isletme)
-    return render_template("customer/chat.html", isletme=isletme, konusma=konusma, gecmis=gecmis)
+    return render_template("customer/chat.html", isletme=isletme, konusma=konusma, gecmis=gecmis,
+                           oneriler=_oneriler(isletme, gecmis))
 
 
 @bp.get("/me/orders")
@@ -125,7 +136,8 @@ def embed(slug):
                 login_user(user)
                 return redirect(url_for("customer.embed", slug=isletme.slug))
             flash(GIRIS_HATASI, "danger")
-    return render_template("customer/embed.html", isletme=isletme, form=form)
+    return render_template("customer/embed.html", isletme=isletme, form=form,
+                           oneriler=_oneriler(isletme))
 
 
 @bp.get("/b/<slug>/deneme")

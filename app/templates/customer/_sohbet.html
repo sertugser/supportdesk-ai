@@ -22,6 +22,15 @@
     {% else %}
       <div class="mesaj mesaj-asistan">Merhaba! Sipariş durumu, fiyat ve {{ isletme.name }} hakkındaki sorularınızı yazabilirsiniz.</div>
     {% endfor %}
+    {% if musteri and oneriler %}
+      {# İlk mesajla kaybolur (chat.js). Sorular işletmenin ve müşterinin gerçek verisinden. #}
+      <div class="sohbet-oneriler" data-oneriler role="group" aria-label="Örnek sorular">
+        <div class="small text-body-secondary w-100">Şunları sorabilirsiniz:</div>
+        {% for oneri in oneriler %}
+          <button type="button" class="btn btn-sm btn-outline-primary" data-oneri>{{ oneri }}</button>
+        {% endfor %}
+      </div>
+    {% endif %}
   </div>
   <div class="card-footer">
     {% if musteri %}
