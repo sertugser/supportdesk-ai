@@ -1,0 +1,82 @@
+{#
+  Ana sayfa: "Bir soru nasıl cevaplanır?" Üç örnek akış, her biri dört adım:
+  müşteri sorar -> model aracı seçer -> sunucu veriyi getirir -> asistan cevaplar.
+  Örnekler demo verisindendir (scripts/seed.py); fiyat örneği testle fiyat motoruna
+  karşı doğrulanır (tests/test_nasil_calisir.py). Adımlar static/js/akis.js ile
+  sırayla belirir; JS yoksa ya da "hareketi azalt" açıksa hepsi baştan görünür.
+#}
+{% set akislar = [
+  {"id": "siparis", "sekme": "Sipariş sorusu",
+   "soru": "PL-2612-0002 siparişim nerede?",
+   "arac": "get_order_status", "arguman": '{"reference_code": "PL-2612-0002"}',
+   "secim": "Soru bir sipariş kodu içeriyor; model sipariş aracını seçer.",
+   "veri": ["Durum: Kargoda", "Tutar: 450,00 TL"],
+   "kaynak": "Sipariş tablosu, yalnızca bu müşterinin bu işletmedeki siparişleri",
+   "cevap": "Siparişiniz kargoya verildi, 1-3 iş günü içinde elinizde olur."},
+  {"id": "fiyat", "sekme": "Fiyat sorusu",
+   "soru": "200 gramlık, 3 saatlik PLA baskı kaça olur?",
+   "arac": "estimate_price", "arguman": '{"rule": "PLA baskı", "values": {"gram": 200, "saat": 3}}',
+   "secim": "Model fiyatı kendisi hesaplamaz; kuralı ve değerleri araca verir.",
+   "veri": ["Temel ücret: 50,00 TL", "gram: 200 g x 1,50 TL = 300,00 TL",
+            "saat: 3 saat x 25,00 TL = 75,00 TL", "Tahmini toplam: 425,00 TL"],
+   "kaynak": "İşletmenin fiyat kuralı, kodla hesaplanır",
+   "cevap": "200 gram, 3 saatlik PLA baskı için tahmini fiyat 425 TL; kesin fiyat sipariş onayında belirlenir."},
+  {"id": "kayit", "sekme": "Destek kaydı",
+   "soru": "Ürünüm kırık geldi, bir yetkiliyle görüşmek istiyorum.",
+   "arac": "create_ticket", "arguman": '{"subject": "Kırık ürün", "summary": "Ürün kırık geldi…"}',
+   "secim": "Asistanın çözemeyeceği bir iş; model destek kaydı açar.",
+   "veri": ["Kayıt: DK-0001", "Öncelik: Yüksek (\"kırık\")"],
+   "kaynak": "Destek kayıtları, işletme panelinde görünür",
+   "cevap": "Destek kaydınızı açtım (DK-0001). İşletme en kısa sürede size dönüş yapacak."},
+] %}
+<section class="nasil-calisir py-4" aria-labelledby="nasil-calisir-baslik" data-akis>
+  <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div class="me-auto">
+      <h2 class="h4 mb-1" id="nasil-calisir-baslik">Bir soru nasıl cevaplanır?</h2>
+      <p class="small text-body-secondary mb-0">Model dili anlar ve aracı seçer; bilgi her zaman işletmenin verisinden gelir. Örnek akış, demo verisinden.</p>
+    </div>
+    <ul class="nav nav-pills small" role="tablist">
+      {% for akis in akislar %}
+        <li class="nav-item" role="presentation">
+          <button class="nav-link{{ ' active' if loop.first }}" id="akis-{{ akis.id }}-sekme" type="button" role="tab"
+                  data-bs-toggle="pill" data-bs-target="#akis-{{ akis.id }}" aria-controls="akis-{{ akis.id }}"
+                  aria-selected="{{ 'true' if loop.first else 'false' }}">{{ akis.sekme }}</button>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="tab-content">
+    {% for akis in akislar %}
+      <div class="tab-pane fade{{ ' show active' if loop.first }}" id="akis-{{ akis.id }}" role="tabpanel"
+           aria-labelledby="akis-{{ akis.id }}-sekme" tabindex="0">
+        <ol class="akis-adimlar">
+          <li class="akis-adim">
+            <div class="akis-no">1</div>
+            <div class="akis-baslik">Müşteri sorar</div>
+            <div class="mesaj mesaj-musteri">{{ akis.soru }}</div>
+          </li>
+          <li class="akis-adim">
+            <div class="akis-no">2</div>
+            <div class="akis-baslik">Model aracı seçer</div>
+            <code class="akis-kod"><strong>{{ akis.arac }}</strong><br>{{ akis.arguman }}</code>
+            <div class="akis-not">{{ akis.secim }} İşletme ve müşteri kimliğini model değil sunucu verir.</div>
+          </li>
+          <li class="akis-adim">
+            <div class="akis-no">3</div>
+            <div class="akis-baslik">Sunucu gerçek veriyi getirir</div>
+            <ul class="akis-veri">
+              {% for satir in akis.veri %}<li>{{ satir }}</li>{% endfor %}
+            </ul>
+            <div class="kart-kaynak">{{ akis.kaynak }}</div>
+          </li>
+          <li class="akis-adim">
+            <div class="akis-no">4</div>
+            <div class="akis-baslik">Asistan cevaplar</div>
+            <div class="mesaj mesaj-asistan">{{ akis.cevap }}</div>
+          </li>
+        </ol>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="text-end"><button type="button" class="btn btn-link btn-sm p-0 d-none" data-akis-tekrar>Tekrar oynat</button></div>
+</section>

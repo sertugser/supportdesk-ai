@@ -37,6 +37,7 @@
       </div>
     </div>
   </section>
+  {% include "_nasil_calisir.html" %}
   <section class="row g-3 pb-2">
     <div class="col-md-4"><div class="card h-100"><div class="card-body">
       <h2 class="h6">Uydurmaz, araç kullanır</h2>
@@ -51,4 +52,7 @@
       <p class="small mb-0">Ürünler, siparişler, fiyat kuralları ve SSS işletme panelinden yönetilir.</p>
     </div></div></div>
   </section>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/akis.js') }}"></script>
 {% endblock %}
