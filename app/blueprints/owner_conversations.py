@@ -1,8 +1,9 @@
-"""İşletme paneli: konuşma geçmişi, asistanın adımları (SD-11/B) ve 👎 alan cevaplar (SD-11/C)."""
+"""İşletme paneli: konuşma geçmişi, asistanın adımları (SD-11/B), 👎 alan cevaplar
+(SD-11/C) ve cevaplanamayan sorular raporu (SD-11/D)."""
 from flask import Blueprint, abort, render_template
 from flask_login import current_user
 
-from ..services import agent_log, feedback
+from ..services import agent_log, feedback, reports
 from ._owner import KIMLIK, yalnizca_isletme_sahibi
 
 bp = Blueprint("owner_conversations", __name__, url_prefix="/owner/conversations")
@@ -37,3 +38,12 @@ def detail(conversation_id):
               "sure_ms": sum(t.sure_ms for t in turlar)}
     return render_template("owner/conversation_detail.html", konusma=konusma, turlar=turlar,
                            toplam=toplam)
+
+
+@bp.get("/unanswered")
+def unanswered():
+    isletme_id = current_user.business.id
+    satirlar = reports.unanswered(business_id=isletme_id)
+    return render_template("owner/unanswered.html", gruplar=reports.group_questions(satirlar),
+                           toplam=len(satirlar), nedenler=reports.NEDENLER, gun=reports.RAPOR_GUN,
+                           oylar=feedback.counts(business_id=isletme_id))

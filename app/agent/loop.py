@@ -43,6 +43,8 @@ _HATA = "Bu isteği şu an tamamlayamadım."
 _DONGU = "Bu isteği otomatik olarak çözemedim."
 _SURE = "Cevabı hazırlamak beklenenden uzun sürdü, işlemi durdurdum."
 _BOS = "Bu soruya şu an cevap veremiyorum."
+# Döngünün durduğu durumlarda müşteriye giden metinler; rapor (SD-11/D) bunları "hata" sayar.
+GUVENLI_MESAJLAR = (_HATA, _DONGU, _SURE, _BOS)
 
 _DUZELTME_NOTU = (
     "(Sistem notu, müşteri yazmadı) Destek kaydı açtığını ya da talebi ilettiğini "

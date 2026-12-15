@@ -27,6 +27,7 @@ from app.models import (
 from app.services import (
     agent_log,
     feedback,
+    reports,
     chat_cards,
     chat_suggestions,
     conversations,
@@ -40,7 +41,7 @@ from app.services import (
 )
 
 # İşletmeye göre filtrelenen modüller. accounts kullanıcı hesabıdır, işletmesi yoktur.
-MODULLER = (agent_log, chat_cards, feedback, chat_suggestions, conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
+MODULLER = (agent_log, chat_cards, feedback, reports, chat_suggestions, conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
 
 
 def _kullanici(ad, rol):
@@ -104,6 +105,7 @@ SENARYOLAR = {
     feedback.latest_answer_id: (
         lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, None),
     feedback.list_negative: (lambda v: {}, []),
+    reports.unanswered: (lambda v: {}, []),
     feedback.counts: (lambda v: {}, {"olumlu": 0, "olumsuz": 0}),
     conversations.get_conversation: (
         lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, None),
@@ -171,7 +173,7 @@ YALNIZCA_EKLEYEN = (products.create_product, knowledge.create_entry,
 YALNIZCA_HESAPLAYAN = (
     pricing.normalize, pricing.ile_lik, pricing.find_product, pricing.product_values,
     pricing.find_rule, pricing.rule_for_values, pricing.rule_parameters, pricing.calculate,
-    pricing_rules.temizle, pricing_rules.taslak, agent_log.arac_adi,
+    pricing_rules.temizle, pricing_rules.taslak, agent_log.arac_adi, reports.group_questions,
 )
 
 
