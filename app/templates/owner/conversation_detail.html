@@ -48,6 +48,10 @@
         {% endif %}
         {% if tur.cevap %}
           <div class="mesaj mesaj-asistan">{{ tur.cevap.content }}</div>
+          {% if tur.cevap.feedback %}
+            <div class="small mt-1">Müşteri oyu:
+              {% if tur.cevap.feedback.rating == 1 %}👍 faydalı{% else %}<span class="text-danger">👎 faydalı değil</span>{% endif %}</div>
+          {% endif %}
         {% else %}
           <p class="text-body-secondary small mb-0">Bu tur için cevap kaydı yok.</p>
         {% endif %}

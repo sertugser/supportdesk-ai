@@ -3,6 +3,7 @@
 {% block content %}
   <h1 class="h3 mb-2">Konuşmalar</h1>
   <p class="text-body-secondary">Müşterilerinizin asistanla konuşmaları. Bir konuşmayı açınca asistanın her adımda hangi aracı kullandığını ve ne sonuç aldığını görürsünüz. En son {{ sinir }} konuşma listelenir.</p>
+  {% include "owner/_konusma_sekmeleri.html" %}
   {% if not satirlar %}
     <div class="alert alert-light border">Henüz konuşma yok.</div>
   {% else %}

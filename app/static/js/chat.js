@@ -5,6 +5,8 @@
  * adresine gönderir ve cevabı balon olarak ekler. Güvenlik:
  * - Metinler yalnızca textContent ile eklenir; hiçbir metin HTML olarak yorumlanmaz (XSS).
  * - CSRF belirteci <meta name="csrf-token"> değerinden X-CSRFToken başlığıyla gider.
+ * Her asistan cevabının altında 👍/👎 düğmeleri vardır (SD-11/C); oy
+ * POST /api/b/<slug>/feedback adresine gider, tekrar basılırsa güncellenir.
  */
 (function () {
   "use strict";
@@ -27,6 +29,7 @@
   function SohbetKutusu(kutu) {
     this.kutu = kutu;
     this.api = kutu.getAttribute("data-api");
+    this.oyApi = kutu.getAttribute("data-oy-api");
     this.mesajlar = kutu.querySelector("[data-mesajlar]");
     this.form = kutu.querySelector("[data-sohbet-form]");
     this.alanlar = kutu.querySelector("[data-sohbet-alanlar]");
@@ -36,6 +39,13 @@
     this.konusmaId = onceki > 0 ? onceki : null;
     this.bekliyor = false;
     if (!this.form || !this.girdi || !this.api) { return; }  // ör. işletme sahibi: form yok
+    var self = this;
+    // Geçmişten gelen cevaplar: sunucu kimliği ve önceki oyu yazar.
+    var eskiler = this.mesajlar.querySelectorAll("[data-mesaj-id]");
+    for (var i = 0; i < eskiler.length; i++) {
+      self.oyDugmeleri(eskiler[i], parseInt(eskiler[i].getAttribute("data-mesaj-id"), 10),
+                       parseInt(eskiler[i].getAttribute("data-oy") || "0", 10));
+    }
     this.baglan();
   }
 
@@ -170,6 +180,56 @@
     this.asagiKaydir();
   };
 
+  // 👍/👎: tek tıkla kaydedilir; seçili oy aria-pressed ile belirtilir.
+  SohbetKutusu.prototype.oyDugmeleri = function (balon, mesajId, mevcut) {
+    if (!this.oyApi || !(mesajId > 0)) { return; }
+    var self = this;
+    var grup = document.createElement("div");
+    grup.className = "oy-dugmeleri";
+    grup.setAttribute("role", "group");
+    grup.setAttribute("aria-label", "Bu cevap işinize yaradı mı?");
+    var durum = document.createElement("span");
+    durum.className = "visually-hidden";
+    durum.setAttribute("aria-live", "polite");
+    var dugmeler = [[1, "👍", "Faydalı"], [-1, "👎", "Faydalı değil"]].map(function (s) {
+      var d = document.createElement("button");
+      d.type = "button";
+      d.className = "btn btn-sm btn-link oy-dugmesi";
+      d.textContent = s[1];
+      d.title = s[2];
+      d.setAttribute("aria-label", s[2]);
+      d.setAttribute("aria-pressed", String(mevcut === s[0]));
+      d.addEventListener("click", function () { gonder(s[0]); });
+      grup.appendChild(d);
+      return { oy: s[0], el: d };
+    });
+    grup.appendChild(durum);
+    function isaretle(oy) {
+      dugmeler.forEach(function (x) { x.el.setAttribute("aria-pressed", String(x.oy === oy)); });
+    }
+    function gonder(oy) {
+      dugmeler.forEach(function (x) { x.el.disabled = true; });
+      fetch(self.oyApi, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "Accept": "application/json",
+                   "X-CSRFToken": csrfBelirteci() },
+        body: JSON.stringify({ message_id: mesajId, rating: oy })
+      }).then(function (cevap) { return cevap.json().catch(function () { return null; }); })
+        .then(function (veri) {
+          if (veri && veri.ok) {
+            isaretle(veri.data.rating);
+            durum.textContent = "Geri bildiriminiz kaydedildi.";
+          } else {
+            durum.textContent = "Geri bildirim kaydedilemedi.";
+          }
+        })
+        .catch(function () { durum.textContent = "Geri bildirim kaydedilemedi."; })
+        .then(function () { dugmeler.forEach(function (x) { x.el.disabled = false; }); });
+    }
+    balon.insertAdjacentElement("afterend", grup);
+  };
+
   SohbetKutusu.prototype.yaziyor = function (goster) {
     if (goster) {
       this.yaziyorEl = this.balon("asistan", "Yazıyor…");
@@ -248,9 +308,11 @@
       var veri = sonuc.veri;
       if (veri && veri.ok && veri.data) {
         self.konusmaId = veri.data.conversation_id;
-        self.balon("asistan", veri.data.answer || "");
+        var balon = self.balon("asistan", veri.data.answer || "");
         self.kartlar(veri.data.cards);
         self.rozetler(veri.data.tools_used);
+        self.oyDugmeleri(self.mesajlar.lastElementChild || balon, veri.data.message_id, 0);
+        self.asagiKaydir();
         return;
       }
       var mesaj = (veri && veri.error && veri.error.message) || GENEL_HATA;

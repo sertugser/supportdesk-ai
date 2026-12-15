@@ -1,7 +1,8 @@
 """Sohbet API'si (SD-04/B): POST /api/b/<slug>/chat
 
 İstek:  {"message": "...", "conversation_id": 12?}  + X-CSRFToken başlığı
-Cevap:  {"ok": true, "data": {"conversation_id", "answer", "tools_used", "cards"}}
+Cevap:  {"ok": true, "data": {"conversation_id", "message_id", "answer", "tools_used", "cards"}}
+        message_id: cevabın kimliği; 👍/👎 için POST /api/b/<slug>/feedback (SD-11/C)
         cards: bu turda araçtan gelen gerçek veri (services/chat_cards.py)
 Hata:   {"ok": false, "error": {"code", "message"}}
 
@@ -20,7 +21,7 @@ from flask_login import current_user
 from ..agent import llm
 from ..errors import MESAJLAR, api_error
 from ..extensions import db, limiter
-from ..services import chat_cards, conversations, tenants, usage
+from ..services import chat_cards, conversations, feedback, tenants, usage
 
 bp = Blueprint("chat", __name__)
 
@@ -28,6 +29,7 @@ _BOS = "Lütfen bir mesaj yazın."
 _UZUN = "Mesajınız çok uzun; en fazla {} karakter yazabilirsiniz."
 _GECERSIZ = "İstek biçimi geçersiz."
 _KONUSMA_YOK = "Konuşma bulunamadı."
+_CEVAP_YOK = "Cevap bulunamadı."
 _GUNLUK = "Günlük soru hakkınız doldu. Yarın tekrar deneyebilirsiniz."
 _KOTA = "Bu işletmenin günlük yapay zekâ kotası doldu. Lütfen yarın tekrar deneyin."
 _EN_BUYUK_ID = 2**63 - 1
@@ -108,9 +110,35 @@ def chat(slug):
         current_app.logger.error("Hata kategorisi llm: %s: %s", type(hata).__name__, hata)
         return api_error(503, hata.user_message)
     db.session.commit()
+    cevap_id = feedback.latest_answer_id(business_id=isletme.id, customer_id=current_user.id,
+                                         conversation_id=konusma.id)
     return jsonify(ok=True, data={
-        "conversation_id": konusma.id, "answer": cevap, "tools_used": list(araclar),
-        "cards": _kartlar(isletme, konusma)})
+        "conversation_id": konusma.id, "message_id": cevap_id, "answer": cevap,
+        "tools_used": list(araclar), "cards": _kartlar(isletme, konusma)})
+
+
+@bp.post("/api/b/<slug>/feedback")
+@limiter.limit(lambda: current_app.config["CHAT_RATE_LIMIT"], key_func=_kullanici_anahtari)
+def rate(slug):
+    """{"message_id": 12, "rating": 1 | -1} -> {"ok": true, "data": {"message_id", "rating"}}"""
+    if not current_user.is_authenticated:
+        return api_error(401, MESAJLAR[401])
+    if not current_user.is_customer:
+        return api_error(403, MESAJLAR[403])
+    isletme = tenants.get_business_by_slug(slug)
+    if isletme is None:
+        return api_error(404, MESAJLAR[404])
+    govde = request.get_json(silent=True)
+    kimlik = govde.get("message_id") if isinstance(govde, dict) else None
+    oy = govde.get("rating") if isinstance(govde, dict) else None
+    if (type(kimlik) is not int or not 0 < kimlik <= _EN_BUYUK_ID
+            or type(oy) is not int or oy not in feedback.OYLAR):
+        return api_error(400, _GECERSIZ)
+    kayit = feedback.rate_message(business_id=isletme.id, customer_id=current_user.id,
+                                  message_id=kimlik, rating=oy)
+    if kayit is None:
+        return api_error(404, _CEVAP_YOK)
+    return jsonify(ok=True, data={"message_id": kimlik, "rating": kayit.rating})
 
 
 def _kartlar(isletme, konusma):

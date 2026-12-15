@@ -38,6 +38,10 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 .mesaj-yaziyor { color: var(--bs-secondary-color); font-style: italic; }
 .arac-rozetleri { align-self: flex-start; display: flex; flex-wrap: wrap; gap: .25rem; margin-top: -.25rem; }
 .arac-rozetleri .badge { font-weight: 500; }
+.oy-dugmeleri { align-self: flex-start; display: flex; gap: .125rem; margin-top: -.375rem; }
+.oy-dugmesi { padding: .125rem .375rem; text-decoration: none; opacity: .55; line-height: 1.2; }
+.oy-dugmesi:hover, .oy-dugmesi:focus-visible { opacity: 1; }
+.oy-dugmesi[aria-pressed="true"] { opacity: 1; background: var(--bs-primary-bg-subtle); box-shadow: inset 0 0 0 1px var(--bs-primary-border-subtle); border-radius: .5rem; }
 
 /* Öneri düğmeleri: yeni sohbette örnek sorular. */
 .sohbet-oneriler { align-self: flex-start; display: flex; flex-wrap: wrap; gap: .35rem; max-width: 95%; }
