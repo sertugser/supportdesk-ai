@@ -38,3 +38,22 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 .mesaj-yaziyor { color: var(--bs-secondary-color); font-style: italic; }
 .arac-rozetleri { align-self: flex-start; display: flex; flex-wrap: wrap; gap: .25rem; margin-top: -.25rem; }
 .arac-rozetleri .badge { font-weight: 500; }
+
+/* Cevap kartları: araçtan gelen gerçek veri (fiyat adımları, sipariş aşaması, kayıt). */
+.kart { align-self: flex-start; width: min(85%, 22rem); padding: .6rem .75rem; border: 1px solid var(--bs-border-color);
+        border-left: 3px solid var(--bs-primary); border-radius: .5rem; background: var(--bs-body-bg); font-size: .875rem; }
+.kart-baslik { font-weight: 600; margin-bottom: .35rem; }
+.kart-adimlar { list-style: none; padding: 0; margin: 0 0 .35rem; color: var(--bs-secondary-color); }
+.kart-adimlar li { padding: .1rem 0; border-bottom: 1px dashed var(--bs-border-color); }
+.kart-toplam { display: flex; justify-content: space-between; font-size: 1rem; }
+.kart-kaynak { margin-top: .35rem; font-size: .75rem; color: var(--bs-secondary-color); }
+.kart-kaynak::before { content: "✓ "; color: var(--bs-success); }
+.kart-satirlar { color: var(--bs-secondary-color); }
+.kart-kayit { border-left-color: var(--bs-warning); }
+.kart-bilgi { border-left-color: var(--bs-info); padding: .35rem .75rem; }
+.kart-bilgi .kart-kaynak { margin-top: 0; }
+.kart-serit { display: flex; list-style: none; padding: 0; margin: .25rem 0 .5rem; gap: .25rem; }
+.kart-serit li { flex: 1 1 0; position: relative; padding-top: .6rem; font-size: .7rem; text-align: center;
+                 color: var(--bs-secondary-color); border-top: 4px solid var(--bs-border-color); border-radius: 2px; }
+.kart-serit li.tamam { border-top-color: var(--bs-success); }
+.kart-serit li.simdi { border-top-color: var(--bs-primary); color: var(--bs-body-color); font-weight: 600; }

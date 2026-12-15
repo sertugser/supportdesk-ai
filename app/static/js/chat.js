@@ -76,6 +76,78 @@
     return el;
   };
 
+  // Kart parçası: etiket, sınıf ve metin; metin her zaman textContent ile girer.
+  function el(etiket, sinif, metin) {
+    var e = document.createElement(etiket);
+    if (sinif) { e.className = sinif; }
+    if (metin !== undefined && metin !== null) { e.textContent = metin; }
+    return e;
+  }
+
+  // Cevabın altındaki kartlar: asistanın bu turda araçtan aldığı gerçek veri
+  // (services/chat_cards.py). Modelin cümlesinden bağımsızdır.
+  var KART_CIZICILERI = {
+    price: function (kart) {
+      var k = el("div", "kart kart-fiyat");
+      k.appendChild(el("div", "kart-baslik", "Fiyat hesabı · " + kart.rule));
+      var liste = el("ul", "kart-adimlar");
+      (kart.steps || []).forEach(function (adim) { liste.appendChild(el("li", "", adim)); });
+      k.appendChild(liste);
+      var toplam = el("div", "kart-toplam");
+      toplam.appendChild(el("span", "", "Tahmini toplam"));
+      toplam.appendChild(el("strong", "", kart.total));
+      k.appendChild(toplam);
+      k.appendChild(el("div", "kart-kaynak", "İşletmenin fiyat kuralıyla hesaplandı"));
+      return k;
+    },
+    order: function (kart) {
+      var k = el("div", "kart kart-siparis");
+      var baslik = el("div", "kart-baslik", "Sipariş " + kart.reference_code);
+      if (kart.cancelled) {
+        baslik.appendChild(el("span", "badge text-bg-danger ms-2", kart.status_label));
+      }
+      k.appendChild(baslik);
+      if (!kart.cancelled) {
+        var serit = el("ol", "kart-serit");
+        var sira = -1;
+        (kart.stages || []).forEach(function (asama, i) { if (asama.key === kart.status) { sira = i; } });
+        (kart.stages || []).forEach(function (asama, i) {
+          var adim = el("li", i < sira ? "tamam" : (i === sira ? "simdi" : ""), asama.label);
+          if (i === sira) { adim.setAttribute("aria-current", "step"); }
+          serit.appendChild(adim);
+        });
+        k.appendChild(serit);
+      }
+      var bilgi = el("div", "kart-satirlar");
+      if (kart.estimated_delivery) { bilgi.appendChild(el("div", "", "Tahmini teslim: " + kart.estimated_delivery)); }
+      if (kart.total) { bilgi.appendChild(el("div", "", "Tutar: " + kart.total)); }
+      k.appendChild(bilgi);
+      k.appendChild(el("div", "kart-kaynak", "Sipariş kaydından okundu"));
+      return k;
+    },
+    ticket: function (kart) {
+      var k = el("div", "kart kart-kayit");
+      k.appendChild(el("div", "kart-baslik",
+        "Destek kaydı " + kart.reference_code + (kart.created ? " açıldı" : " güncellendi")));
+      k.appendChild(el("div", "kart-satirlar", "İşletme size en kısa sürede dönüş yapacak."));
+      return k;
+    },
+    knowledge: function (kart) {
+      var k = el("div", "kart kart-bilgi");
+      k.appendChild(el("div", "kart-kaynak", "Kaynak: işletmenin bilgi kaydı “" + kart.title + "”"));
+      return k;
+    }
+  };
+
+  SohbetKutusu.prototype.kartlar = function (kartlar) {
+    var self = this;
+    (kartlar || []).forEach(function (kart) {
+      var ciz = kart && KART_CIZICILERI[kart.type];
+      if (ciz) { self.mesajlar.appendChild(ciz(kart)); }
+    });
+    this.asagiKaydir();
+  };
+
   SohbetKutusu.prototype.rozetler = function (araclar) {
     if (!araclar || !araclar.length) { return; }
     var satir = document.createElement("div");
@@ -165,6 +237,7 @@
       if (veri && veri.ok && veri.data) {
         self.konusmaId = veri.data.conversation_id;
         self.balon("asistan", veri.data.answer || "");
+        self.kartlar(veri.data.cards);
         self.rozetler(veri.data.tools_used);
         return;
       }
