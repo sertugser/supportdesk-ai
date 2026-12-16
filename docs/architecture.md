@@ -120,6 +120,7 @@ Ayrım tek bir yere güvenmez; katmanlıdır:
 | Kötüye kullanım | Giriş/kayıt/sohbet hız sınırı, müşteri başına günlük mesaj ve işletme başına günlük token limiti |
 | Hata ve log | Kullanıcıya sade mesaj; log'da ayrıntı, ama anahtar, şifre ve mesaj içeriği yok |
 | Anahtarlar | Yalnızca `.env`; repoda `.env.example` |
+| Prompt injection | Savunma talimata değil kod sınırlarına dayanır: kimlik sunucudan, şema doğrulama, kapalı araç listesi, veri blokları. 15 saldırı senaryosu ve sınırlar: [security.md](security.md) |
 
 ## Gömülebilir sohbet
 
