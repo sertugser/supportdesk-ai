@@ -70,6 +70,19 @@ def test_kod_kucuk_harf_ve_bosluklu_da_bulunur(veri):
     assert sonuc["data"]["reference_code"] == "PL-2412-0007"
 
 
+@pytest.mark.parametrize("kod", ["PL24120007", "pl2412 0007", "PL 2412 0007", "PL-24120007"])
+def test_tiresiz_ya_da_bosluklu_kod_da_bulunur(veri, kod):
+    """Değerlendirme SIP-05: müşteri kodu tiresiz yazınca sipariş bulunamıyordu (SD-14/B)."""
+    sonuc = _calistir(veri, {"reference_code": kod})
+    assert sonuc["ok"] is True and sonuc["data"]["reference_code"] == "PL-2412-0007"
+
+
+@pytest.mark.parametrize("kod", ["PL24120008", "PL24120010"])
+def test_tiresiz_yazim_baskasinin_siparisini_acmaz(veri, kod):
+    assert _calistir(veri, {"reference_code": kod}) == {
+        "ok": False, "data": None, "message": order_status._BULUNAMADI}
+
+
 def test_tahmini_teslim_yoksa_none(veri):
     sonuc = _calistir(veri, {"reference_code": "PL-2412-0009"})
     assert sonuc["ok"] is True

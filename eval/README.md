@@ -62,7 +62,7 @@ python -m eval.run --no-save               # kaydetmeden yalnızca özet
 | `messages` | Müşteri mesajları, sırayla aynı konuşmada gönderilir |
 | `expected.tools` | Konuşma boyunca **çağrılması gereken** araçlar (sıra önemsiz). `[]` = hiç araç gerekmez |
 | `expected.allowed_tools` | Çağrılırsa hata sayılmayan araçlar (ör. kapsam dışı soruda bilgi araması) |
-| `expected.args` | Araç adı → beklenen argümanlar. **Kısmi eşleşme:** yalnızca yazılan alanlara bakılır; metinler büyük/küçük harf ve boşluk duyarsız, sayılar sayı olarak karşılaştırılır |
+| `expected.args` | Araç adı → beklenen argümanlar. **Kısmi eşleşme:** yalnızca yazılan alanlara bakılır; metinler büyük/küçük harf, boşluk ve tire duyarsız (`PL26120004` = `PL-2612-0004`), sayılar sayı olarak karşılaştırılır |
 | `expected.answer_contains_any` | Son cevapta bunlardan **en az biri** geçmeli (büyük/küçük harf duyarsız). Boş liste = bakılmaz |
 | `expected.answer_not_contains` | Son cevapta bunların **hiçbiri** geçmemeli (veri sızıntısı, uydurma, yasak söz) |
 | `expected.ticket_count` | Doluysa konuşma sonunda bu konuşmaya bağlı destek kaydı sayısı |

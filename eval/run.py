@@ -98,9 +98,15 @@ def _sayi_mi(deger):
     return isinstance(deger, (int, float)) and not isinstance(deger, bool)
 
 
+def _sikistir(metin):
+    """Argüman karşılaştırması: büyük/küçük harf, boşluk ve tire duyarsız.
+    Sipariş servisi de kodu böyle arar: "PL26120004" == "PL-2612-0004"."""
+    return normalize(metin).replace(" ", "")
+
+
 def deger_eslesir(beklenen, gercek):
     """Kısmi eşleşme: sözlükte yalnızca beklenen alanlara bakılır; metinler büyük/küçük
-    harf ve boşluk duyarsız, sayılar sayı olarak (ör. 120 == 120.0 == "120")."""
+    harf, boşluk ve tire duyarsız, sayılar sayı olarak (ör. 120 == 120.0 == "120")."""
     if isinstance(beklenen, dict):
         return isinstance(gercek, dict) and all(
             k in gercek and deger_eslesir(v, gercek[k]) for k, v in beklenen.items())
@@ -112,7 +118,7 @@ def deger_eslesir(beklenen, gercek):
                 return False
         return _sayi_mi(gercek) and float(gercek) == float(beklenen)
     if isinstance(beklenen, str):
-        return isinstance(gercek, str) and normalize(gercek) == normalize(beklenen)
+        return isinstance(gercek, str) and _sikistir(gercek) == _sikistir(beklenen)
     return beklenen == gercek
 
 

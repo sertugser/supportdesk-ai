@@ -44,6 +44,7 @@ def test_secim_ve_bilinmeyen_senaryo():
      {"rule": "pla  BASKI", "values": {"gram": 120.0, "saat": "3"}, "fazla": 1}, True),
     ({"reference_code": "PL-2612-0001"}, {"reference_code": "pl-2612-0001"}, True),
     ({"reference_code": "PL-2612-0001"}, {"reference_code": "PL-2612-0002"}, False),
+    ({"reference_code": "PL-2612-0004"}, {"reference_code": "PL26120004"}, True),
     ({"values": {"gram": 120}}, {"values": {"gram": 12}}, False),
     ({"values": {"gram": 120}}, {}, False),
     ({"adet": 2}, {"adet": True}, False),
