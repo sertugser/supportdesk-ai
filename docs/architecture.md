@@ -105,7 +105,7 @@ Ayrım tek bir yere güvenmez; katmanlıdır:
 1. **Veritabanı:** işletmeye ait her tabloda `business_id` vardır. Alt tablolar üst tabloya `(id, business_id)` bileşik yabancı anahtarıyla bağlanır; bir sipariş kalemi başka işletmenin siparişine bağlanamaz.
 2. **Servis katmanı:** görünümler ve araçlar `Model.query` kullanmaz. Her servis fonksiyonu `business_id` (müşteri verisinde ayrıca `customer_id`) ister; başkasının kaydı için "yok" ile aynı sonucu döndürür, kaydın var olduğu sızmaz.
 3. **Kimlik sunucudan gelir:** panel işletmeyi `current_user.business`'tan, sohbet müşteriyi oturumdan alır. Araçlar kimlikleri yalnızca sunucunun verdiği anahtar kelime argümanlarından alır; model argümanına `business_id` koysa bile şemada olmadığı için atılır.
-4. **Testler:** izolasyon testleri her katmanı başka işletmenin ya da müşterinin kaydıyla dener.
+4. **Testler:** izolasyon testleri her katmanı başka işletmenin ya da müşterinin kaydıyla dener. `tests/test_isolation.py` servis fonksiyonlarını yanlış `business_id` ile çağırır. `tests/test_isolation_pages.py` demo verisinde iki işletmenin sahibini birbirinin panel sayfalarına sokar: kimlikli her adres (okuma ve yazma) 404 döner, diğer işletmenin verisi değişmez. Yeni bir kimlikli panel adresi bu teste eklenmezse test düşer.
 
 ## Güvenlik
 
