@@ -17,9 +17,15 @@ _YENIDEN_ESKIYE = (Order.created_at.desc(), Order.id.desc())
 
 
 def _normalize_reference(reference_code):
+    """Karşılaştırma için: büyük harf, tire ve boşluk yok ("pl 2612-0004" -> "PL26120004")."""
     if not isinstance(reference_code, str):
         return ""
-    return reference_code.strip().upper()
+    return "".join(reference_code.upper().replace("-", " ").split())
+
+
+def _kayitli_kod(kolon):
+    """SQL tarafında aynı normalizasyon: büyük harf, tire ve boşluklar atılır."""
+    return func.replace(func.replace(func.upper(kolon), "-", ""), " ", "")
 
 
 def get_customer_order(*, business_id, customer_id, reference_code):
@@ -29,15 +35,16 @@ def get_customer_order(*, business_id, customer_id, reference_code):
     code = _normalize_reference(reference_code)
     if not code:
         return None
-    # Kayıtlı kod küçük harfli ya da boşluklu olabilir: iki taraf da normalize edilir.
-    # UNIQUE kısıtı harf duyarlı olduğundan "A-1" ve "a-1" birlikte var olabilir;
-    # o durumda hata yerine en eski kayıt döner.
+    # Kayıtlı kod küçük harfli ya da boşluklu olabilir, müşteri tireleri atlayabilir
+    # ("PL26120004"): iki taraf da normalize edilir. UNIQUE kısıtı harf duyarlı
+    # olduğundan "A-1" ve "a-1" birlikte var olabilir; o durumda en eski kayıt döner.
+    # Filtre yine işletme ve müşteriyle: tiresiz yazım başkasının siparişini açmaz.
     return (
         db.session.query(Order)
         .filter(
             Order.business_id == business_id,
             Order.customer_id == customer_id,
-            func.upper(func.trim(Order.reference_code)) == code,
+            _kayitli_kod(Order.reference_code) == code,
         )
         .order_by(Order.id)
         .first()

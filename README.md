@@ -29,7 +29,7 @@ SupportDesk AI'da modelin işi dili anlamak ve doğru aracı seçmektir; **bilgi
 - **Çok işletmeli veri ayrımı:** her sorgu işletme ve müşteri kimliğiyle filtrelenir; kimliği model değil sunucu verir.
 - **Güvenlik:** şifre hash'i, CSRF, rol kontrolü, iframe (clickjacking) koruması, hız sınırı, günlük mesaj ve token limiti, güvenli log, prompt injection savunması ve saldırı testleri ([docs/security.md](docs/security.md)).
 
-Sürümler ve değişiklikler: [CHANGELOG.md](CHANGELOG.md). Geliştirme süren işler (ajan ayarları, değerlendirme çalıştırıcısı) için [açık issue'lara](https://github.com/sertugser/supportdesk-ai/issues) bakın.
+Sürümler ve değişiklikler: [CHANGELOG.md](CHANGELOG.md). Geliştirme süren işler için [açık issue'lara](https://github.com/sertugser/supportdesk-ai/issues) bakın.
 
 ## Ders kurallarına uyum
 
@@ -98,6 +98,7 @@ flask init-db                       # boş veritabanını kurar
 flask drop-db                       # tüm tabloları siler (onay ister)
 python scripts/demo_kontrol.py      # demo öncesi kontrol (--canli: modele tek istek)
 python scripts/llm_dene.py          # seçili modelle araç çağırma denemesi (gerçek API kullanır)
+python -m eval.run                  # 40 değerlendirme senaryosu ve metrikler (gerçek API kullanır, eval/README.md)
 ```
 
 ## Test
@@ -126,7 +127,7 @@ Temel kural: **modele veri erişimi verilmez, araç verilir.** Araçlar işletme
 
 - Proje yerelde çalışacak şekilde tasarlandı. Sohbet düğmesi aynı sunucudan sunulan sayfalarda (örnek siteler) giriş yapabilir; **farklı bir alan adındaki siteye gömmek** için oturum çerezinin `SameSite=None; Secure` olması ve HTTPS gerekir, bu kapsam dışındadır.
 - Bir işletme sahibinin tek işletmesi olur.
-- Model cevapları rastgelelik içerir; fiyat ve sipariş bilgisi araçtan geldiği için doğrudur, ama üslup ve araç seçimi değişebilir. Ölçüm sonuçları değerlendirme çalıştırıcısıyla eklenecek.
+- Model cevapları rastgelelik içerir; fiyat ve sipariş bilgisi araçtan geldiği için doğrudur, ama üslup ve araç seçimi değişebilir. Bunu ölçmek için `python -m eval.run --repeats 3` her senaryoyu birden çok kez çalıştırır; sonuçlar panelde Değerlendirme sayfasında görünür.
 
 ## Ekip
 
