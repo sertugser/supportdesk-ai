@@ -93,3 +93,9 @@ def test_kapali_arac_icin_yonlendirme_kurali():
         assert prompt.KAPALI_ARAC_KURALLARI[ad] in cekirdek
         assert ad not in kapali  # araç adı talimatta geçmez
     assert prompt.KAPALI_ARAC_KURALLARI["search_knowledge"] not in kapali
+
+
+def test_kayit_numarasi_cevapta_yazilir_kurali():
+    """Değerlendirmede (SD-14/B) kayıt açılıp numarası söylenmiyordu: talimat v5."""
+    cekirdek = prompt.build_system_prompt(_isletme()).split("<isletme_verisi>")[0]
+    assert "kayıt numarasını (ör. DK-0001) cevabında aynen yaz" in cekirdek
