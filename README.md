@@ -27,7 +27,7 @@ SupportDesk AI'da modelin işi dili anlamak ve doğru aracı seçmektir; **bilgi
 - **İşletme paneli:** ürünler, siparişler ve sipariş durumu, bilgi ve SSS, fiyat kuralları (kaydetmeden canlı hesaplama), destek kayıtları, "Sitene ekle" kodu, değerlendirme sonuçları, işletme ayarları.
 - **Müşteri sayfaları:** Siparişlerim, Sohbetlerim, kaldığı yerden devam.
 - **Çok işletmeli veri ayrımı:** her sorgu işletme ve müşteri kimliğiyle filtrelenir; kimliği model değil sunucu verir.
-- **Güvenlik:** şifre hash'i, CSRF, rol kontrolü, iframe (clickjacking) koruması, hız sınırı, günlük mesaj ve token limiti, güvenli log.
+- **Güvenlik:** şifre hash'i, CSRF, rol kontrolü, iframe (clickjacking) koruması, hız sınırı, günlük mesaj ve token limiti, güvenli log, prompt injection savunması ve saldırı testleri ([docs/security.md](docs/security.md)).
 
 Sürümler ve değişiklikler: [CHANGELOG.md](CHANGELOG.md). Geliştirme süren işler (ajan ayarları, değerlendirme çalıştırıcısı) için [açık issue'lara](https://github.com/sertugser/supportdesk-ai/issues) bakın.
 
@@ -110,7 +110,7 @@ Testler gerçek yapay zekâ API'sine istek atmaz; sahte istemci kullanılır. Ay
 
 ## Mimari
 
-Ayrıntı: [docs/architecture.md](docs/architecture.md) · Veri modeli: [docs/db-schema.md](docs/db-schema.md) · Kararlar: [docs/decisions/](docs/decisions/)
+Ayrıntı: [docs/architecture.md](docs/architecture.md) · Veri modeli: [docs/db-schema.md](docs/db-schema.md) · Kararlar: [docs/decisions/](docs/decisions/) · Prompt injection savunması: [docs/security.md](docs/security.md)
 
 ```
 Tarayıcı (Bootstrap + saf JS) ──fetch──> Flask blueprint'leri ──> servis katmanı (business_id/customer_id filtresi) ──> SQLite
