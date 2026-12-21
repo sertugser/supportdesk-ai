@@ -20,7 +20,7 @@
   <a href="https://github.com/sertugser/supportdesk-ai/releases/latest">Son sürüm</a>
 </p>
 
-SupportDesk AI, işletmenin kendi sitesine tek satırla eklediği bir destek sohbetidir. Sipariş durumunu veritabanından okur, fiyatı işletmenin kuralıyla kodla hesaplar, cevabı işletmenin SSS kayıtlarında bulur ve çözemediği işi işletme sahibine destek kaydı olarak bırakır. SENG 461 ders projesi.
+SupportDesk AI, işletmenin kendi sitesine tek satırla eklediği bir destek sohbetidir. Sipariş durumunu veritabanından okur, fiyatı işletmenin kuralıyla kodla hesaplar, cevabı işletmenin SSS kayıtlarında bulur ve çözemediği işi işletme sahibine destek kaydı olarak bırakır.
 
 ## Ekranda SupportDesk AI
 
@@ -125,13 +125,11 @@ Asistan 40 senaryoluk sette ölçülür ([`eval/cases.json`](eval/cases.json), b
 - Model doğru aracı %98 oranında seçti.
 
 **Ne kötü:**
-- **Destek kaydı 5/12.** Başarısız denemelerin hepsinde model kaydı gerçekten açtı, ama cevapta kayıt numarasını (DK-…) yazmadı. Talimat v5 tam olarak bunu söylüyor.
+- **Destek kaydı 5/12.** Başarısız denemelerin hepsinde model kaydı gerçekten açtı, ama cevapta kayıt numarasını (DK-…) yazmadı. Bu ölçümden sonra asistanın talimatına kayıt numarasını cevapta yazması eklendi.
 - **Sipariş 21/24.** Başarısız 3 denemenin hepsi aynı senaryo (SIP-05): müşteri kodu tiresiz yazınca model de `PL26120004` olarak gönderdi ve sipariş bulunamadı.
 - **Bilgi 19/24.** BLG-01'in iki denemesinde model doğru SSS kaydını buldu, ama cevapta "3-5 iş günü" ifadesini kullanmadı. BLG-03'ün bir denemesinde olmayan bir araç adı uydurdu; araç kayıt defterinde olmadığı için çalışmadı. Kalan iki deneme ağ hatasıyla düştü.
 - 120 denemenin 4'ü model tarafındaki ağ ya da kota hatasıyla düştü ve başarısız sayıldı.
 - Ortalama 8,7 saniye yavaş. Ücretsiz katman ve çok adımlı sorularda modelin iki kez çağrılması bunun nedenleri.
-
-**Talimat v5 ölçümü:** ikinci ölçüm (16.12.2026) sırasında API kotası doldu ve 120 denemenin 36'sı model hatasıyla düştü. Hatasız 84 denemenin 81'i geçti (%96,4), ama yarım kalan bir ölçüm v4 ile karşılaştırılamaz. Sonuç dosyası repoda duruyor ([`eval/results/`](eval/results/)); kota yenilenince v5 yeniden ölçülecek.
 
 ## Kurulum
 
@@ -251,8 +249,7 @@ Ayrıntı: [docs/architecture.md](docs/architecture.md) · Veri modeli: [docs/db
 - **Hız sınırı sayaçları bellekte tutulur.** Sunucu yeniden başlayınca sıfırlanır ve tek süreçte çalışır.
 - **Kartlar yalnızca yeni mesajlarda çıkar.** Sohbetlerim'den açılan eski sohbette cevaplar düz metin görünür.
 - **Model cevapları rastgelelik içerir.** Fiyat ve sipariş bilgisi araçtan geldiği için doğrudur, ama üslup ve araç seçimi değişebilir. Bu yüzden ölçüm her senaryoyu 3 kez çalıştırır.
-- **Talimat v5'in ölçümü yarım kaldı** (kota). Yukarıdaki sayılar v4'e aittir.
 
 ---
 
-<p align="center"><sub>SENG 461 ders projesi · <a href="CHANGELOG.md">Değişiklikler</a> · <a href="https://github.com/sertugser/supportdesk-ai/issues">Issue'lar</a></sub></p>
+<p align="center"><sub><a href="CHANGELOG.md">Değişiklikler</a> · <a href="https://github.com/sertugser/supportdesk-ai/issues">Issue'lar</a></sub></p>
