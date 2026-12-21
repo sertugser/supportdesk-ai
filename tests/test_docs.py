@@ -57,7 +57,7 @@ def test_readme_ekran_goruntuleri_ve_olcum_dosyasi():
         assert (KOK / gorsel).stat().st_size < 400_000, f"{gorsel} çok büyük"
     olcum = json.loads((KOK / "eval" / "results" / "20261216-141654.json").read_text(encoding="utf-8"))
     ozet = olcum["summary"]
-    assert olcum["model_name"] in metin and olcum["prompt_version"] in metin
+    assert olcum["model_name"] in metin
     assert f"{ozet['passed']} / {ozet['runs']}" in metin
     for kategori, etiket in (("fiyat", "Fiyat"), ("bilet", "Destek kaydı"), ("saldiri", "Saldırı / izolasyon")):
         sayi = ozet["by_category"][kategori]

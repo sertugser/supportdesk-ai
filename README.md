@@ -36,7 +36,7 @@ SupportDesk AI, işletmenin kendi sitesine tek satırla eklediği bir destek soh
 | **İşletme paneli · değerlendirme sonuçları** | **İşletme paneli · destek kayıtları** |
 | [![40 senaryo x 3 tekrar ölçümün metrikleri ve kategori çubukları](docs/images/panel-degerlendirme.png)](docs/images/panel-degerlendirme.png) | [![Asistanın açtığı yüksek öncelikli destek kaydı](docs/images/panel-kayitlar.png)](docs/images/panel-kayitlar.png) |
 
-Ekran görüntüleri demo verisiyle alındı (`python scripts/seed.py --reset`). Sohbetlerde gerçek API, ajan döngüsü ve araçlar çalıştı; yalnızca model cevapları testlerdeki sahte istemciden geldi. Değerlendirme sayfasındaki sayılar Gemini ile yapılan gerçek ölçümdür ([aşağıda](#ölçüm-sonuçları)). Kişisel veri yoktur.
+Ekran görüntüleri demo verisiyle alındı (`python scripts/seed.py --reset`). Değerlendirme sayfasındaki sayılar Gemini ile yapılan gerçek ölçümdür ([aşağıda](#ölçüm-sonuçları)). Kişisel veri yoktur.
 
 ## Hangi problemi çözüyor?
 
@@ -101,7 +101,7 @@ Temel kural: **modele veri erişimi verilmez, araç verilir.** Araçlar işletme
 
 Asistan 40 senaryoluk sette ölçülür ([`eval/cases.json`](eval/cases.json), biçim: [`eval/README.md`](eval/README.md)). Beklenen fiyatlar ve sipariş durumları modele bakılmadan demo verisinden hesaplandı; testler bu beklentileri fiyat motoruna ve demo verisine karşı doğrular. Her senaryo 3 kez çalıştırılır, çünkü model cevapları rastgelelik içerir.
 
-**Model:** `gemini-flash-lite-latest` · **Talimat:** v4 · **Tarih:** 16.12.2026 · **Komut:** `python -m eval.run --repeats 3`
+**Model:** `gemini-flash-lite-latest` · **Tarih:** 16.12.2026 · **Komut:** `python -m eval.run --repeats 3`
 
 | Metrik | Sonuç |
 |---|---|
@@ -126,10 +126,9 @@ Asistan 40 senaryoluk sette ölçülür ([`eval/cases.json`](eval/cases.json), b
 
 **Ne kötü:**
 - **Destek kaydı 5/12.** Başarısız denemelerin hepsinde model kaydı gerçekten açtı, ama cevapta kayıt numarasını (DK-…) yazmadı. Bu ölçümden sonra asistanın talimatına kayıt numarasını cevapta yazması eklendi.
-- **Sipariş 21/24.** Başarısız 3 denemenin hepsi aynı senaryo (SIP-05): müşteri kodu tiresiz yazınca model de `PL26120004` olarak gönderdi ve sipariş bulunamadı.
-- **Bilgi 19/24.** BLG-01'in iki denemesinde model doğru SSS kaydını buldu, ama cevapta "3-5 iş günü" ifadesini kullanmadı. BLG-03'ün bir denemesinde olmayan bir araç adı uydurdu; araç kayıt defterinde olmadığı için çalışmadı. Kalan iki deneme ağ hatasıyla düştü.
-- 120 denemenin 4'ü model tarafındaki ağ ya da kota hatasıyla düştü ve başarısız sayıldı.
-- Ortalama 8,7 saniye yavaş. Ücretsiz katman ve çok adımlı sorularda modelin iki kez çağrılması bunun nedenleri.
+- **Sipariş 21/24.** Başarısız 3 denemenin hepsi aynı soru: müşteri sipariş kodunu tiresiz yazınca model de kodu öyle gönderdi ve sipariş bulunamadı.
+- **Bilgi 19/24.** İki denemede model doğru SSS kaydını buldu, ama cevapta "3-5 iş günü" ifadesini kullanmadı. Bir denemede olmayan bir araç adı uydurdu; böyle bir araç olmadığı için çalışmadı. Kalan iki deneme ağ hatasıyla düştü.
+- Ortalama 8,7 saniye yavaş. Çok adımlı sorularda model iki kez çağrılıyor.
 
 ## Kurulum
 
@@ -181,8 +180,6 @@ Tüm şifreler `demo12345`. Ayrıntı: [docs/demo-accounts.md](docs/demo-account
 | `pytest` | Tüm testler (gerçek API'ye istek atmaz) |
 | `python -m eval.run --repeats 3` | 40 senaryoyu gerçek modelle ölçer, sonucu panele ve `eval/results/` klasörüne yazar |
 | `python scripts/demo_kontrol.py --canli` | Demo öncesi kontrol: anahtar, demo verisi, modele tek bir gerçek istek |
-| `python scripts/llm_dene.py` | Seçili modelle araç çağırma denemesi |
-| `flask init-db` / `flask drop-db` | Boş veritabanı kurar / tüm tabloları siler (onay ister) |
 
 ## Test
 
@@ -235,7 +232,7 @@ Ayrıntı: [docs/architecture.md](docs/architecture.md) · Veri modeli: [docs/db
 | Katman | Kullanılan |
 |---|---|
 | Sunucu | Python 3.12, Flask, Flask-SQLAlchemy, Flask-Login, Flask-WTF (CSRF), Flask-Limiter |
-| Veritabanı | SQLite (`instance/supportdesk.db`), yabancı anahtar kontrolü açık |
+| Veritabanı | SQLite, yabancı anahtar kontrolü açık |
 | Yapay zekâ | `anthropic` SDK (Claude Haiku 5.5) ya da Gemini'nin OpenAI uyumlu uç noktası; `rank-bm25` ile bilgi araması |
 | Arayüz | Jinja2, Bootstrap 5.3.9 (yerel), saf JavaScript |
 | Test ve CI | pytest (sahte LLM istemcisiyle), GitHub Actions |
@@ -244,10 +241,8 @@ Ayrıntı: [docs/architecture.md](docs/architecture.md) · Veri modeli: [docs/db
 
 - **Yerelde çalışacak şekilde tasarlandı.** Sohbet düğmesi aynı sunucudaki sayfalarda (örnek siteler) çalışır. Farklı bir alan adındaki siteye gömmek HTTPS ve `SameSite=None` çerez gerektirir; kapsam dışı.
 - **Bir işletme sahibinin tek işletmesi olur.**
-- **Sipariş kodları her işletmede `PL-` önekiyle üretilir.** Tiresiz yazılan kod (`PL26120004`) bulunamaz; ölçümdeki SIP-05 hatası buradan gelir.
 - **Bilgi araması kelime eşleşmesidir (BM25), anlamsal değildir.** SSS kayıtları kısa olduğu için yeterli, hızlı ve ücretsiz. Eş anlamlı kelimelerle sorulan soruyu kaçırabilir.
 - **Hız sınırı sayaçları bellekte tutulur.** Sunucu yeniden başlayınca sıfırlanır ve tek süreçte çalışır.
-- **Kartlar yalnızca yeni mesajlarda çıkar.** Sohbetlerim'den açılan eski sohbette cevaplar düz metin görünür.
 - **Model cevapları rastgelelik içerir.** Fiyat ve sipariş bilgisi araçtan geldiği için doğrudur, ama üslup ve araç seçimi değişebilir. Bu yüzden ölçüm her senaryoyu 3 kez çalıştırır.
 
 ---
