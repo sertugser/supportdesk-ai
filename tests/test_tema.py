@@ -1,4 +1,9 @@
-"""Tema testleri (SD-15): yerel yazı tipleri."""
+"""Tema testleri (SD-15): sıcak ve samimi arayüz teması.
+
+Kapsam: yerel yazı tipleri (dosyalar, lisanslar, @font-face ve url() hedefleri), --sd-* ve Bootstrap
+değişken eşlemesi (:root), düğme/odak/bağlantı renkleri, uyarı ve *-subtle renkleri, logo ve favicon,
+alt bilgi metni, giriş/kayıt kartı ve hata sayfası düzeni.
+"""
 import re
 from pathlib import Path
 
@@ -50,6 +55,28 @@ def test_tema_renkleri_ve_bootstrap_eslesmesi():
     for ad in ("--bs-body-bg", "--bs-body-color", "--bs-primary", "--bs-border-color",
                "--bs-body-font-family", "--bs-font-monospace", "--bs-link-color-rgb"):
         assert ad in d, ad
+
+
+def test_font_face_url_hedefleri_diskte_var():
+    adlar = re.findall(r"url\(\.\./fonts/([^)\s\"']+)\)", CSS)
+    assert adlar
+    for ad in adlar:
+        assert (FONTLAR / ad).is_file(), ad
+
+
+def test_btn_link_odak_halkasi_temada():
+    blok = re.search(r"\.btn-link\s*{([^}]*)}", CSS)
+    assert blok, ".btn-link kuralı yok"
+    assert "--bs-btn-focus-shadow-rgb: 196, 83, 42" in blok.group(1)
+
+
+def test_uyari_ve_subtle_renkleri_sicak_palete_baglandi():
+    d = _kok_degiskenleri()
+    assert d.get("--bs-danger-bg-subtle", "#f8d7da").strip().lower() != "#f8d7da"
+    assert d.get("--bs-light-bg-subtle", "#fcfcfd").strip().lower() != "#fcfcfd"
+    for renk in ("danger", "success", "info", "warning", "secondary", "light"):
+        for parca in ("bg-subtle", "border-subtle", "text-emphasis"):
+            assert f"--bs-{renk}-{parca}" in d, f"--bs-{renk}-{parca}"
 
 
 def test_bootstrap_mavisi_kalmadi():

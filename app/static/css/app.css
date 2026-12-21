@@ -140,6 +140,27 @@
   --bs-light-rgb: 246, 237, 224;
   --bs-code-color: var(--sd-ikinci);
 
+  /* Uyarı ve *-subtle renkleri: Bootstrap'in soğuk pembe/camgöbeği/gri tonları yerine sıcak palet.
+     Her metin rengi kendi zemininde en az 4.5:1 (danger 8.5, success 9.2, info 8.2, warning 8.4, secondary 8.5, light 13.7). */
+  --bs-danger-bg-subtle: #F6DAD6;
+  --bs-danger-border-subtle: #E4AFA9;
+  --bs-danger-text-emphasis: #6E1F19;
+  --bs-success-bg-subtle: #DDE9E3;
+  --bs-success-border-subtle: #A9C6B8;
+  --bs-success-text-emphasis: #1F3F36;
+  --bs-info-bg-subtle: #E3ECEC;
+  --bs-info-border-subtle: #B5CDCD;
+  --bs-info-text-emphasis: #24494A;
+  --bs-warning-bg-subtle: #FBEBC8;
+  --bs-warning-border-subtle: #EDCF8A;
+  --bs-warning-text-emphasis: #5C3D07;
+  --bs-secondary-bg-subtle: #EFE5D6;
+  --bs-secondary-border-subtle: #D9C7AC;
+  --bs-secondary-text-emphasis: #4A3C30;
+  --bs-light-bg-subtle: var(--sd-yuzey-2);
+  --bs-light-border-subtle: var(--sd-cizgi);
+  --bs-light-text-emphasis: var(--sd-metin);
+
   /* Bağlantılar */
   --bs-link-color: var(--sd-ana-koyu);
   --bs-link-color-rgb: 167, 71, 36;
@@ -213,6 +234,8 @@ code, kbd, pre { font-family: var(--sd-font-kod); }
   --bs-btn-active-color: #fff; --bs-btn-active-bg: var(--sd-hata); --bs-btn-active-border-color: var(--sd-hata);
   --bs-btn-disabled-color: var(--sd-hata); --bs-btn-disabled-border-color: var(--sd-hata);
 }
+/* Metin düğmesi: renk zaten --bs-link-color'dan gelir (koyu kiremit); odak halkası ve pasif renk temaya bağlanır. */
+.btn-link { --bs-btn-focus-shadow-rgb: 196, 83, 42; --bs-btn-disabled-color: var(--sd-soluk); }
 .btn-close { --bs-btn-close-focus-shadow: 0 0 0 .25rem var(--bs-focus-ring-color); }
 
 /* Giriş alanları: tek satırlılar tam yuvarlak, çok satırlılar küçük köşe. */
@@ -221,6 +244,7 @@ code, kbd, pre { font-family: var(--sd-font-kod); }
 .form-select { padding-right: 2.5rem; background-position: right 1rem center; }
 textarea.form-control, .form-select[multiple], .form-select[size]:not([size="1"]) { border-radius: var(--sd-r-kucuk); }
 .form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: #E2A995;   /* color-mix desteklemeyen tarayıcılar için */
   border-color: color-mix(in srgb, var(--sd-ana) 50%, #fff);
   box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
 }
@@ -264,21 +288,21 @@ main { flex: 1 0 auto; }
 .logo-isaret { width: 24px; height: 24px; flex: none; border-radius: 7px; background: var(--sd-ana); display: grid; place-items: center; }
 .logo-isaret::after { content: ""; width: 10px; height: 10px; border: 2px solid var(--sd-yuzey); border-radius: 3px 3px 3px 0; }
 
-/* Üst menü: yarı saydam sıcak yüzey, alt çizgi. Etkin bağlantı koyu kiremit (ana renk metin olarak 4.5:1'in altında). */
+/* Üst menü: yarı saydam sıcak yüzey (alt çizgi border-bottom sınıfından, --bs-border-color = krem çizgi). Etkin bağlantı koyu kiremit (ana renk metin olarak 4.5:1'in altında). */
 .ust-menu {
   --bs-navbar-color: var(--sd-soluk); --bs-navbar-hover-color: var(--sd-metin);
   --bs-navbar-active-color: var(--sd-ana-koyu); --bs-navbar-disabled-color: var(--sd-soluk);
+  background-color: rgba(255, 253, 249, .85);   /* color-mix desteklemeyen tarayıcılar için */
   background-color: color-mix(in srgb, var(--sd-yuzey) 85%, transparent);
-  border-bottom-color: var(--sd-cizgi) !important;
 }
 .ust-menu .nav-link.active { font-weight: 600; }
 .rozet-ana { background: var(--sd-ana-yumusak); color: var(--sd-ana-koyu); border: 1px solid var(--bs-primary-border-subtle); font-weight: 600; }
 
 /* Flash uyarıları: 14px köşe, ince çerçeve. */
-.alert { --bs-alert-border-radius: var(--sd-r-kucuk); --bs-alert-border: 1px solid var(--bs-alert-border-color); }
+.alert { --bs-alert-border-radius: var(--sd-r-kucuk); }
 
-/* Alt bilgi: krem zemin, soluk metin. */
-.alt-bilgi { background-color: var(--sd-bg); color: var(--sd-soluk); border-top-color: var(--sd-cizgi) !important; }
+/* Alt bilgi: krem zemin, soluk metin (üst çizgi border-top sınıfından, --bs-border-color = krem çizgi). */
+.alt-bilgi { background-color: var(--sd-bg); color: var(--sd-soluk); }
 
 /* ---------- Giriş ve hata ---------- */
 /* Giriş ve kayıt: ekranın ortasında dar bir kart; üstte logo işareti, Fraunces başlık, soluk tek satır açıklama. */
