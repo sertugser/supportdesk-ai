@@ -30,3 +30,31 @@ def test_font_face_kurallari_yerel_ve_turkce_kapsiyor():
         assert any("U+0100-02BA" in b or "U+0100-024F" in b for b in aileninkiler), aile
     assert "http" not in "".join(bloklar)          # dış adres yok
     assert all("url(../fonts/" in b for b in bloklar)
+
+
+def _kok_degiskenleri():
+    blok = re.search(r":root\s*{([^}]*)}", CSS).group(1)
+    return dict(re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", blok))
+
+
+def test_tema_renkleri_ve_bootstrap_eslesmesi():
+    d = _kok_degiskenleri()
+    beklenen = {"--sd-bg": "#FBF5EC", "--sd-yuzey": "#FFFDF9", "--sd-metin": "#2B2017",
+                "--sd-soluk": "#7B6A5B", "--sd-cizgi": "#EADCC8", "--sd-ana": "#C4532A",
+                "--sd-ikinci": "#2F5D50", "--sd-hata": "#A8322A",
+                "--bs-primary-rgb": "196, 83, 42", "--bs-danger": "#A8322A"}
+    for ad, deger in beklenen.items():
+        assert d.get(ad, "").strip().upper() == deger.upper(), ad
+    for ad in ("--bs-body-bg", "--bs-body-color", "--bs-primary", "--bs-border-color",
+               "--bs-body-font-family", "--bs-font-monospace", "--bs-link-color-rgb"):
+        assert ad in d, ad
+
+
+def test_bootstrap_mavisi_kalmadi():
+    assert "#0d6efd" not in CSS.lower() and "13, 110, 253" not in CSS
+
+
+def test_dugmeler_ve_odak_halkasi_temada():
+    assert re.search(r"\.btn-primary\s*{[^}]*--bs-btn-bg:\s*var\(--sd-ana\)", CSS)
+    assert re.search(r":focus-visible\s*{[^}]*outline:[^}]*var\(--sd-ana\)", CSS)
+    assert "--bs-form-invalid-color: var(--sd-hata)" in CSS
