@@ -108,3 +108,14 @@ def test_cevap_kacislanir(giris, kullanicilar):
 def test_musteri_403_ve_menu_baglantisi(giris, kullanicilar):
     assert giris("ayse").get("/owner/eval").status_code == 403
     assert 'href="/owner/eval"' in giris("sahip_a").get("/me").get_data(as_text=True)
+
+
+def test_tekrarli_olcumde_ozet_denemeleri_sayar(giris, kullanicilar):
+    """40 senaryo x 3 tekrar: 103 geçen 120 denemedir, "103/40" yazılmaz."""
+    run = _calistirma(datetime(2026, 12, 21, 9), {"cases": 40, "repeats": 3, "runs": 120, "passed": 103}, [])
+    run.repeats, run.started_at = 3, datetime(2026, 12, 16, 14, 16)
+    db.session.commit()
+    html = giris("sahip_a").get("/owner/eval").get_data(as_text=True)
+    assert "103/120" in html and "geçen deneme (40 senaryo x 3)" in html
+    assert "103/40" not in html
+    assert "Son çalıştırma: 16.12.2026 14:16 (UTC)" in html  # kayıt zamanı değil, başlangıç

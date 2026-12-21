@@ -20,14 +20,18 @@
       <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
           <div>
-            <div class="fw-semibold">Son çalıştırma: {{ son.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</div>
+            <div class="fw-semibold">Son çalıştırma: {{ (son.started_at or son.created_at).strftime('%d.%m.%Y %H:%M') }} (UTC)</div>
             <div class="small text-body-secondary">Model: <code>{{ son.model_name }}</code> · talimat {{ son.prompt_version or "-" }} · {{ son.case_count }} senaryo x {{ son.repeats }} tekrar</div>
           </div>
           {% set s = son.summary or {} %}
-          {% if s.get("passed") is not none and s.get("cases") %}
+          {# Tekrarlı ölçümde (ör. 40 senaryo x 3) geçen sayısı denemeleri sayar. #}
+          {% set toplam = s.get("runs") or s.get("cases") %}
+          {% if s.get("passed") is not none and toplam %}
             <div class="text-end">
-              <div class="display-6 fw-semibold">{{ s.passed }}/{{ s.cases }}</div>
-              <div class="small text-body-secondary">geçen senaryo</div>
+              <div class="display-6 fw-semibold">{{ s.passed }}/{{ toplam }}</div>
+              <div class="small text-body-secondary">
+                {%- if toplam != s.get("cases") %}geçen deneme ({{ s.cases }} senaryo x {{ s.repeats or son.repeats }}){% else %}geçen senaryo{% endif -%}
+              </div>
             </div>
           {% endif %}
         </div>

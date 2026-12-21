@@ -88,3 +88,6 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 .akis-hazir .akis-adim { opacity: 0; transform: translateY(.5rem); }
 .akis-hazir .akis-adim.gorunur { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .akis-adim { transition: none; } }
+
+/* Menü öğeleri iki satıra kırılmaz ("Fiyat kuralları", "Bilgi ve SSS"). */
+.navbar-nav .nav-link { white-space: nowrap; }
