@@ -36,15 +36,11 @@ def test_readme_ders_kurallari_ve_kurulum_basliklari():
         assert baslik in metin, baslik
 
 
-def test_changelog_surum_basligi_ve_baglantisi():
-    """Her sürüm başlığının ([1.0.0] - tarih) altta bir release bağlantısı olsun (SD-15/C)."""
+def test_changelog_bolumleri():
+    """Değişiklik listesinde eklenenler, düzeltmeler ve bilinen sınırlar bölümleri olsun (SD-15/C)."""
     metin = (KOK / "CHANGELOG.md").read_text(encoding="utf-8")
-    surumler = re.findall(r"^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$", metin, re.M)
-    assert "1.0.0" in surumler
-    for surum in surumler:
-        assert f"[{surum}]: https://github.com/sertugser/supportdesk-ai/releases/tag/v{surum}" in metin
-    for bolum in ("### Eklenenler", "### Düzeltmeler", "### Bilinen sınırlar"):
-        assert bolum in metin, bolum
+    for baslik in ("## Eklenenler", "## Düzeltmeler", "## Bilinen sınırlar"):
+        assert re.search(rf"^{baslik}$", metin, re.M), baslik
 
 
 def test_readme_ekran_goruntuleri_ve_olcum_dosyasi():

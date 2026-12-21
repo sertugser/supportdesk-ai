@@ -4,7 +4,6 @@
 
 <p align="center">
   <a href="https://github.com/sertugser/supportdesk-ai/actions/workflows/tests.yml"><img src="https://github.com/sertugser/supportdesk-ai/actions/workflows/tests.yml/badge.svg?branch=main" alt="Testler"></a>
-  <a href="https://github.com/sertugser/supportdesk-ai/releases/latest"><img src="https://img.shields.io/github/v/release/sertugser/supportdesk-ai?label=s%C3%BCr%C3%BCm" alt="Son sürüm"></a>
   <img src="https://img.shields.io/badge/python-3.12-3776AB" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Flask-3-000000" alt="Flask 3">
   <img src="https://img.shields.io/badge/Bootstrap-5.3-7952B3" alt="Bootstrap 5.3">
@@ -16,8 +15,7 @@
   <a href="docs/architecture.md">Mimari</a> ·
   <a href="docs/security.md">Güvenlik</a> ·
   <a href="docs/demo-script.md">Demo senaryosu</a> ·
-  <a href="CHANGELOG.md">Değişiklikler</a> ·
-  <a href="https://github.com/sertugser/supportdesk-ai/releases/latest">Son sürüm</a>
+  <a href="CHANGELOG.md">Değişiklikler</a>
 </p>
 
 SupportDesk AI, işletmenin kendi sitesine tek satırla eklediği bir destek sohbetidir. Sipariş durumunu veritabanından okur, fiyatı işletmenin kuralıyla kodla hesaplar, cevabı işletmenin SSS kayıtlarında bulur ve çözemediği işi işletme sahibine destek kaydı olarak bırakır.
@@ -101,7 +99,7 @@ Temel kural: **modele veri erişimi verilmez, araç verilir.** Araçlar işletme
 
 Asistan 40 senaryoluk sette ölçülür ([`eval/cases.json`](eval/cases.json), biçim: [`eval/README.md`](eval/README.md)). Beklenen fiyatlar ve sipariş durumları modele bakılmadan demo verisinden hesaplandı; testler bu beklentileri fiyat motoruna ve demo verisine karşı doğrular. Her senaryo 3 kez çalıştırılır, çünkü model cevapları rastgelelik içerir.
 
-**Model:** `gemini-flash-lite-latest` · **Tarih:** 16.12.2026 · **Komut:** `python -m eval.run --repeats 3`
+**Model:** `gemini-flash-lite-latest` · **Komut:** `python -m eval.run --repeats 3`
 
 | Metrik | Sonuç |
 |---|---|
@@ -225,7 +223,7 @@ Ayrıntı: [docs/architecture.md](docs/architecture.md) · Veri modeli: [docs/db
 | Giriş, roller, veritabanı | Flask-Login, `owner` / `customer` rolleri, SQLAlchemy + SQLite |
 | Her hesap kendi verisini görür | Servis katmanında zorunlu `business_id` / `customer_id` filtresi, servis ve sayfa izolasyon testleri |
 | Yapay zekâ | Yerel araç çağırma ile ajan; Anthropic Claude ya da Google Gemini; 40 senaryoluk ölçüm |
-| Git en iyi uygulamaları | Korumalı `main`, issue → dal → PR, CODEOWNERS, PR şablonu, her PR'da GitHub Actions, sürüm etiketi ve [CHANGELOG](CHANGELOG.md) |
+| Git en iyi uygulamaları | Korumalı `main`, issue → dal → PR, CODEOWNERS, PR şablonu, her PR'da GitHub Actions ve [değişiklik listesi](CHANGELOG.md) |
 
 ## Teknolojiler
 
