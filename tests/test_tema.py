@@ -58,3 +58,20 @@ def test_dugmeler_ve_odak_halkasi_temada():
     assert re.search(r"\.btn-primary\s*{[^}]*--bs-btn-bg:\s*var\(--sd-ana\)", CSS)
     assert re.search(r":focus-visible\s*{[^}]*outline:[^}]*var\(--sd-ana\)", CSS)
     assert "--bs-form-invalid-color: var(--sd-hata)" in CSS
+
+
+def test_logo_isareti_ust_menude_ve_favicon_temada(client):
+    html = client.get("/login").get_data(as_text=True)
+    assert 'class="logo-isaret" aria-hidden="true"' in html
+    svg = (KOK / "app/static/favicon.svg").read_text(encoding="utf-8")
+    assert "#C4532A" in svg.upper() and "#0D6EFD" not in svg.upper()
+
+
+def test_alt_bilgide_ders_projesi_metni_yok(client):
+    html = client.get("/login").get_data(as_text=True)
+    assert "SENG 461" not in html
+    assert "çok işletmeli yapay zekâ destek asistanı" in html
+
+
+def test_akis_kod_vurgusu_koyu_ana_renkte():
+    assert re.search(r"\.akis-kod strong\s*{[^}]*var\(--sd-ana-koyu\)", CSS)

@@ -255,8 +255,30 @@ html, body { height: 100%; }
 body { display: flex; flex-direction: column; background-color: var(--sd-bg); }
 main { flex: 1 0 auto; }
 
-.navbar-brand { font-weight: 600; letter-spacing: .01em; }
-.navbar-brand .marka-nokta { color: var(--bs-primary); }
+/* ---------- Çerçeve: üst menü, logo, uyarılar, alt bilgi ---------- */
+/* Logo: kiremit yuvarlak kare, içinde krem konuşma balonu çerçevesi (favicon.svg ile aynı şekil). */
+.logo { display: inline-flex; align-items: center; gap: 9px; font-family: var(--sd-font-baslik); font-weight: 600;
+        font-size: 1.15rem; letter-spacing: -.01em; color: var(--sd-metin); }
+.logo:hover, .logo:focus { color: var(--sd-metin); }
+.logo em { font-style: normal; color: var(--sd-ana-koyu); }
+.logo-isaret { width: 24px; height: 24px; flex: none; border-radius: 7px; background: var(--sd-ana); display: grid; place-items: center; }
+.logo-isaret::after { content: ""; width: 10px; height: 10px; border: 2px solid var(--sd-yuzey); border-radius: 3px 3px 3px 0; }
+
+/* Üst menü: yarı saydam sıcak yüzey, alt çizgi. Etkin bağlantı koyu kiremit (ana renk metin olarak 4.5:1'in altında). */
+.ust-menu {
+  --bs-navbar-color: var(--sd-soluk); --bs-navbar-hover-color: var(--sd-metin);
+  --bs-navbar-active-color: var(--sd-ana-koyu); --bs-navbar-disabled-color: var(--sd-soluk);
+  background-color: color-mix(in srgb, var(--sd-yuzey) 85%, transparent);
+  border-bottom-color: var(--sd-cizgi) !important;
+}
+.ust-menu .nav-link.active { font-weight: 600; }
+.rozet-ana { background: var(--sd-ana-yumusak); color: var(--sd-ana-koyu); border: 1px solid var(--bs-primary-border-subtle); font-weight: 600; }
+
+/* Flash uyarıları: 14px köşe, ince çerçeve. */
+.alert { --bs-alert-border-radius: var(--sd-r-kucuk); --bs-alert-border: 1px solid var(--bs-alert-border-color); }
+
+/* Alt bilgi: krem zemin, soluk metin. */
+.alt-bilgi { background-color: var(--sd-bg); color: var(--sd-soluk); border-top-color: var(--sd-cizgi) !important; }
 
 /* Giriş ve kayıt formları ekranın ortasında, dar bir kartta. */
 .form-kart { max-width: 28rem; margin-inline: auto; }
@@ -328,7 +350,7 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 .akis-baslik { font-weight: 600; }
 .akis-kod { display: block; padding: .5rem .6rem; border-radius: .5rem; background: var(--bs-tertiary-bg); color: var(--bs-body-color);
             font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-.akis-kod strong { color: var(--bs-primary); }
+.akis-kod strong { color: var(--sd-ana-koyu); }
 .akis-not { font-size: .8rem; color: var(--bs-secondary-color); }
 .akis-veri { list-style: none; padding: 0; margin: 0; font-size: .85rem; }
 .akis-veri li { padding: .15rem 0; border-bottom: 1px dashed var(--bs-border-color); }

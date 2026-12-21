@@ -24,9 +24,9 @@
 
   {# İşletme menüsü kalabalık: 1200 pikselin altında açılır menüye döner. #}
   {% set sahip_menusu = current_user.is_authenticated and current_user.is_owner and current_user.business %}
-  <nav class="navbar navbar-expand-{{ 'xl' if sahip_menusu else 'lg' }} bg-body border-bottom mb-4">
+  <nav class="navbar ust-menu navbar-expand-{{ 'xl' if sahip_menusu else 'lg' }} border-bottom mb-4">
     <div class="container">
-      <a class="navbar-brand" href="{{ url_for('main.index') }}">SupportDesk<span class="marka-nokta"> AI</span></a>
+      <a class="navbar-brand logo" href="{{ url_for('main.index') }}"><span class="logo-isaret" aria-hidden="true"></span>SupportDesk <em>AI</em></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#ana-menu"
               aria-controls="ana-menu" aria-expanded="false" aria-label="Menüyü aç/kapat">
         <span class="navbar-toggler-icon"></span>
@@ -59,7 +59,7 @@
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 {{ current_user.username }}
-                <span class="badge text-bg-light border ms-1">{{ "İşletme" if current_user.is_owner else "Müşteri" }}</span>
+                <span class="badge rounded-pill rozet-ana ms-1">{{ "İşletme" if current_user.is_owner else "Müşteri" }}</span>
               </a>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="{{ url_for('main.me') }}">Hesabım</a></li>
@@ -100,10 +100,9 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="border-top bg-body py-3 mt-auto">
+  <footer class="alt-bilgi border-top py-3 mt-auto">
     <div class="container d-flex flex-column flex-sm-row justify-content-between gap-1 text-body-secondary">
       <span>SupportDesk AI · çok işletmeli yapay zekâ destek asistanı</span>
-      <span>SENG 461 ders projesi</span>
     </div>
   </footer>
 
