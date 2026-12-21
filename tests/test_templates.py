@@ -1,5 +1,6 @@
 """Arayüz temeli testleri (SD-03/B): yerel Bootstrap, menü, hata sayfaları."""
 import re
+from pathlib import Path
 
 import pytest
 from flask import g
@@ -179,3 +180,19 @@ def test_sahibin_hesabim_sayfasinda_musteri_kisayolu_yok(app, veri):
 def test_siparis_formu_satirlari_etiketli(app, veri):
     html = _giris(app, "sahip").get("/owner/orders/new").get_data(as_text=True)
     assert 'aria-label="1. kalem ürünü"' in html and 'aria-label="5. kalem birim fiyatı"' in html
+
+
+def test_isletme_menusu_kirilmaz_ve_ayarlar_kullanici_menusunde(app):
+    """Sahip menüsü 9 öğe: 1200 pikselin altında açılır menü; ayarlar kullanıcı menüsünde."""
+    sahip = create_user("menu_sahip", "Parola123!", "owner")
+    db.session.add(Business(owner=sahip, name="Menü", slug="menu"))
+    db.session.commit()
+    istemci = app.test_client()
+    istemci.post("/login", data={"username": "menu_sahip", "password": "Parola123!"})
+    html = istemci.get("/owner/products").get_data(as_text=True)
+    assert "navbar-expand-xl" in html
+    menu, kullanici = html.split('<ul class="dropdown-menu', 1)
+    assert 'href="/owner/settings"' not in menu.split('<ul class="navbar-nav me-auto">', 1)[1]
+    assert 'href="/owner/settings">İşletme ayarları' in kullanici
+    css = (Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "app.css").read_text(encoding="utf-8")
+    assert ".navbar-nav .nav-link { white-space: nowrap; }" in css

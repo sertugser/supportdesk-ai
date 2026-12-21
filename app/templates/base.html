@@ -22,7 +22,9 @@
     </li>
   {% endmacro %}
 
-  <nav class="navbar navbar-expand-lg bg-body border-bottom mb-4">
+  {# İşletme menüsü kalabalık: 1200 pikselin altında açılır menüye döner. #}
+  {% set sahip_menusu = current_user.is_authenticated and current_user.is_owner and current_user.business %}
+  <nav class="navbar navbar-expand-{{ 'xl' if sahip_menusu else 'lg' }} bg-body border-bottom mb-4">
     <div class="container">
       <a class="navbar-brand" href="{{ url_for('main.index') }}">SupportDesk<span class="marka-nokta"> AI</span></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#ana-menu"
@@ -46,7 +48,6 @@
             </li>
             {{ menu_ogesi('owner_embed.index', 'Sitene ekle', 'owner_embed.') }}
             {{ menu_ogesi('owner_agent.settings', 'Asistan', 'owner_agent.') }}
-            {{ menu_ogesi('owner_business.settings', 'Ayarlar') }}
           {% elif current_user.is_authenticated and current_user.is_customer %}
             {{ menu_ogesi('customer.my_orders', 'Siparişlerim', 'customer.my_order') }}
             {{ menu_ogesi('customer.my_chats', 'Sohbetlerim', 'customer.my_chat') }}
@@ -63,6 +64,7 @@
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="{{ url_for('main.me') }}">Hesabım</a></li>
                 {% if current_user.is_owner and current_user.business %}
+                  <li><a class="dropdown-item" href="{{ url_for('owner_business.settings') }}">İşletme ayarları</a></li>
                   <li><a class="dropdown-item" href="{{ url_for('owner_eval.index') }}">Değerlendirme sonuçları</a></li>
                 {% endif %}
                 <li><hr class="dropdown-divider"></li>
