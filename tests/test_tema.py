@@ -2,6 +2,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 KOK = Path(__file__).resolve().parents[1]
 CSS = (KOK / "app/static/css/app.css").read_text(encoding="utf-8")
 FONTLAR = KOK / "app/static/fonts"
@@ -75,3 +77,18 @@ def test_alt_bilgide_ders_projesi_metni_yok(client):
 
 def test_akis_kod_vurgusu_koyu_ana_renkte():
     assert re.search(r"\.akis-kod strong\s*{[^}]*var\(--sd-ana-koyu\)", CSS)
+
+
+@pytest.mark.parametrize("adres", ["/login", "/register"])
+def test_giris_kayit_karti_yeni_duzende(client, adres):
+    html = client.get(adres).get_data(as_text=True)
+    assert 'class="giris-kart' in html and "giris-baslik" in html
+    assert 'class="logo-isaret" aria-hidden="true"' in html
+
+
+def test_hata_sayfasi_temayi_ve_logoyu_aliyor(client):
+    html = client.get("/yok/boyle").get_data(as_text=True)
+    assert "/static/css/app.css" in html and 'class="logo-isaret"' in html
+    assert 'class="btn btn-primary' in html
+    # Marka metni ayrı bir öğede: flex boşluğu "SupportDesk" ile "AI" arasını açmasın.
+    assert "<span>SupportDesk <em>AI</em></span>" in html

@@ -280,11 +280,22 @@ main { flex: 1 0 auto; }
 /* Alt bilgi: krem zemin, soluk metin. */
 .alt-bilgi { background-color: var(--sd-bg); color: var(--sd-soluk); border-top-color: var(--sd-cizgi) !important; }
 
-/* Giriş ve kayıt formları ekranın ortasında, dar bir kartta. */
-.form-kart { max-width: 28rem; margin-inline: auto; }
+/* ---------- Giriş ve hata ---------- */
+/* Giriş ve kayıt: ekranın ortasında dar bir kart; üstte logo işareti, Fraunces başlık, soluk tek satır açıklama. */
+.giris-kart { max-width: 28rem; margin: 1.5rem auto 0; padding: 2.5rem; background: var(--sd-yuzey);
+              border: 1px solid var(--sd-cizgi); border-radius: var(--sd-r); box-shadow: var(--sd-golge-buyuk); }
+.giris-isaret { display: flex; justify-content: center; margin-bottom: 1rem; }
+.giris-isaret .logo-isaret { width: 40px; height: 40px; border-radius: 12px; }
+.giris-isaret .logo-isaret::after { width: 16px; height: 16px; border-width: 3px; border-radius: 5px 5px 5px 0; }
+.giris-baslik { font-family: var(--sd-font-baslik); font-weight: 600; font-size: 1.75rem; letter-spacing: -.01em;
+                text-align: center; margin-bottom: .5rem; }
+.giris-aciklama { text-align: center; color: var(--sd-soluk); margin-bottom: 1.75rem; }
+.giris-alt { max-width: 28rem; margin: 1rem auto 0; text-align: center; color: var(--sd-soluk); }
+@media (max-width: 575.98px) { .giris-kart { padding: 1.75rem 1.25rem; } }
 
-/* Hata sayfası: kod büyük, mesaj altında. */
-.hata-kodu { font-size: clamp(3.5rem, 12vw, 6rem); font-weight: 700; line-height: 1; color: var(--bs-secondary-color); }
+/* Hata sayfası: büyük Fraunces kod (koyu kiremit, metin olarak 4.5:1), altında başlık ve mesaj. */
+.hata-kodu { font-family: var(--sd-font-baslik); font-size: clamp(4rem, 14vw, 7rem); font-weight: 600; line-height: 1;
+             letter-spacing: -.02em; color: var(--sd-ana-koyu); }
 
 /* Panel tablolarında kısa bilgiler tek satırda kalsın. */
 .table td.nowrap, .table th.nowrap { white-space: nowrap; }
