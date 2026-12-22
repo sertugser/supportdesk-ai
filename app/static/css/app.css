@@ -426,9 +426,183 @@ body.gomulu { background: var(--bs-body-bg); }
 body.gomulu .sohbet { height: 100vh; border: 0; border-radius: 0; box-shadow: none !important; }
 body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 
-/* Örnek işletme siteleri (/demo/...). */
+/* Örnek işletme siteleri (/demo/...): uygulamanın krem-kiremit temasından bağımsız, her işletmenin kendi kimliği.
+   Renkler <body style="--vurgu: ...; ..."> değişkenlerinden (demo/_site.html "vurgu" ve "renkler" blokları);
+   aşağıdakiler yalnızca varsayılan. Üstteki "Örnek site" şeridi SupportDesk renginde kalır. */
 .ornek-site-seridi { background: var(--sd-metin); color: var(--sd-bg); font-size: .875rem; }
-.ornek-site .hero { padding: 4rem 0; color: #fff; }
+.ornek-site {
+  --vurgu-koyu: #1F2924; --vurgu-yumusak: #E4E8E6; --zemin: #F6F6F4; --yuzey: #FFFFFF; --metin: #1E2422;
+  --soluk: #56605B; --cizgi: #D6DAD8; --isaret: #F0C75E; --koyu-metin: #F6F6F4; --koyu-soluk: #C3CBC7;
+  --site-r: 10px; --site-baslik-font: var(--sd-font-metin);
+  --bs-body-bg: var(--zemin); --bs-body-color: var(--metin);
+  background: var(--zemin); color: var(--metin); font-family: var(--sd-font-metin);
+}
+.ornek-site :focus-visible { outline: 2px solid var(--vurgu); outline-offset: 3px; }
+.ornek-site .site-bolum-koyu :focus-visible, .ornek-site .site-alt :focus-visible { outline-color: var(--isaret); }
+.ornek-site #hizmetler, .ornek-site #nasil, .ornek-site #sss, .ornek-site #iletisim { scroll-margin-top: 5rem; }
+
+/* Gezinme: marka (satır içi SVG işaret + ad) ve bölüm bağlantıları; geniş ekranda üstte yapışık. */
+.site-gezinme { background: var(--zemin); border-bottom: 1px solid var(--cizgi); }
+@media (min-width: 768px) { .site-gezinme { position: sticky; top: 0; z-index: 20; } }
+.site-gezinme-ic { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1.5rem;
+                   padding-top: .8rem; padding-bottom: .8rem; }
+.site-marka { display: inline-flex; align-items: center; gap: .6rem; color: var(--metin); text-decoration: none;
+              font-family: var(--site-baslik-font); font-weight: 700; font-size: 1.15rem; letter-spacing: -.01em; }
+.site-marka:hover { color: var(--metin); }
+.site-marka .marka-isaret { flex: none; display: block; }
+.site-baglantilar { display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; margin: 0; padding: 0; list-style: none;
+                    font-size: .925rem; font-weight: 500; }
+.site-baglantilar a { display: inline-block; padding: .3rem 0; color: var(--metin); text-decoration: none;
+                      border-bottom: 2px solid transparent; }
+.site-baglantilar a:hover { color: var(--vurgu); border-bottom-color: var(--vurgu); }
+@media (max-width: 575.98px) {
+  .site-baglantilar { width: 100%; justify-content: space-between; gap: .25rem .75rem; font-size: .875rem; }
+}
+
+/* Hero: solda başlık, açıklama, iki düğme ve sohbet notu; sağda sitenin görseli. */
+.site-hero { padding: 4.5rem 0 5rem; border-bottom: 1px solid var(--cizgi); }
+.site-hero-ic { display: grid; gap: 3rem; align-items: center; }
+@media (min-width: 992px) { .site-hero-ic { grid-template-columns: 1.05fr .95fr; } }
+.site-hero-gorsel:empty { display: none; }
+.site-etiket { margin: 0 0 .9rem; font-family: var(--sd-font-kod); font-size: .78rem; font-weight: 500;
+               letter-spacing: .08em; text-transform: uppercase; color: var(--vurgu); }
+.site-hero-baslik { margin-bottom: 1.1rem; font-family: var(--site-baslik-font); font-weight: 700;
+                    font-size: clamp(2.2rem, 1.3rem + 3.3vw, 3.7rem); line-height: 1.04; letter-spacing: -.035em;
+                    color: var(--metin); text-wrap: balance; }
+.site-hero-baslik em { font-style: normal; color: var(--vurgu); }
+.site-hero-aciklama { max-width: 34rem; margin-bottom: 1.75rem; font-size: 1.15rem; color: var(--soluk); }
+.site-hero-dugmeler { display: flex; flex-wrap: wrap; gap: .75rem; }
+.site-dugme { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .65rem 1.4rem;
+              border: 2px solid var(--vurgu); border-radius: var(--site-r); font-weight: 600; text-decoration: none;
+              transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.site-dugme-ana { background: var(--vurgu); color: var(--koyu-metin); }
+.site-dugme-ana:hover { background: var(--vurgu-koyu); border-color: var(--vurgu-koyu); color: var(--koyu-metin); }
+.site-dugme-cizgi { background: transparent; color: var(--vurgu); }
+.site-dugme-cizgi:hover { background: var(--vurgu-yumusak); color: var(--vurgu); }
+.sohbet-notu { display: flex; gap: .5rem; align-items: flex-start; max-width: 31rem; margin: 1.1rem 0 0;
+               font-size: .9rem; color: var(--soluk); }
+.sohbet-notu svg { flex: none; margin-top: .15rem; color: var(--vurgu); }
+
+/* Bölümler ve hizmet kartları. */
+.site-bolum { padding: 5rem 0; }
+.bolum-bas { max-width: 42rem; margin-bottom: 2.5rem; }
+.bolum-baslik { margin-bottom: .75rem; font-family: var(--site-baslik-font); font-weight: 700;
+                font-size: clamp(1.7rem, 1.25rem + 1.6vw, 2.45rem); line-height: 1.1; letter-spacing: -.025em;
+                color: inherit; text-wrap: balance; }
+.bolum-giris { margin: 0; font-size: 1.05rem; color: var(--soluk); }
+.bolum-giris:empty { display: none; }
+.hizmet-kartlari { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.hizmet-karti { position: relative; display: flex; flex-direction: column; gap: .6rem; padding: 1.5rem;
+                background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--site-r);
+                transition: border-color .15s ease; }
+.hizmet-karti:hover { border-color: var(--vurgu); }
+.hizmet-karti h3 { margin: 0; font-family: var(--site-baslik-font); font-weight: 700; font-size: 1.2rem; letter-spacing: -.01em; }
+.hizmet-karti p { margin: 0; color: var(--soluk); }
+.ornek-site .hizmet-kod { align-self: flex-start; padding: .2rem .55rem; border-radius: 4px; font-family: var(--sd-font-kod);
+                          font-size: .8rem; font-weight: 500; color: var(--vurgu); background: var(--vurgu-yumusak); }
+.hizmet-ozellik { display: grid; gap: .4rem; margin: auto 0 0; padding-top: .9rem; border-top: 1px dashed var(--cizgi); font-size: .85rem; }
+.hizmet-ozellik div { display: flex; justify-content: space-between; gap: 1rem; }
+.hizmet-ozellik dt { font-family: var(--sd-font-kod); font-weight: 400; color: var(--soluk); }
+.hizmet-ozellik dd { margin: 0; text-align: right; font-weight: 500; color: var(--metin); }
+
+/* "Nasıl çalışıyoruz": koyu bant, üç numaralı adım. */
+.site-bolum-koyu { background: var(--vurgu-koyu); color: var(--koyu-metin); }
+.site-bolum-koyu .site-etiket { color: var(--isaret); }
+.site-bolum-koyu .bolum-giris { color: var(--koyu-soluk); }
+.adimlar { display: grid; gap: 2.25rem 2rem; margin: 0; padding: 0; list-style: none; counter-reset: adim; }
+@media (min-width: 768px) { .adimlar { grid-template-columns: repeat(3, 1fr); } }
+.adim { position: relative; padding-top: 1.4rem; border-top: 1px solid var(--koyu-soluk); counter-increment: adim; }
+.adim::before { content: counter(adim, decimal-leading-zero); display: block; margin-bottom: .9rem;
+                font-family: var(--sd-font-kod); font-size: .95rem; font-weight: 500; color: var(--isaret); }
+.adim h3 { margin-bottom: .5rem; font-family: var(--site-baslik-font); font-weight: 700; font-size: 1.3rem; color: var(--koyu-metin); }
+.adim p { margin: 0; color: var(--koyu-soluk); }
+.ornek-site .adim-meta { margin-top: .9rem; font-family: var(--sd-font-kod); font-size: .8rem; color: var(--isaret); }
+
+/* SSS (details) ve çalışma saatleri + iletişim kutusu. */
+.site-alt-izgara { display: grid; gap: 3rem; }
+@media (min-width: 992px) { .site-alt-izgara { grid-template-columns: 1.45fr 1fr; align-items: start; } }
+.sss-liste { margin-top: 1.5rem; border-top: 1px solid var(--cizgi); }
+.sss-oge { border-bottom: 1px solid var(--cizgi); }
+.sss-oge summary { position: relative; padding: 1.1rem 2.75rem 1.1rem 0; font-weight: 600; font-size: 1.05rem;
+                   list-style: none; cursor: pointer; }
+.sss-oge summary::-webkit-details-marker { display: none; }
+.sss-oge summary::after { content: "+"; position: absolute; top: 50%; right: .25rem; transform: translateY(-50%);
+                          font-family: var(--sd-font-kod); font-size: 1.35rem; line-height: 1; color: var(--vurgu); }
+.sss-oge[open] summary::after { content: "\2212"; }
+.sss-oge summary:hover { color: var(--vurgu); }
+.sss-oge p { margin: 0; padding: 0 2.75rem 1.25rem 0; color: var(--soluk); }
+.iletisim-kutusu { padding: 2rem; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--site-r); }
+.iletisim-kutusu .bolum-baslik { font-size: 1.5rem; }
+.saatler { margin: 1rem 0 1.75rem; }
+.saatler div { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px dashed var(--cizgi); }
+.saatler dt { font-weight: 500; }
+.saatler dd { margin: 0; font-family: var(--sd-font-kod); }
+.iletisim-alt-baslik { margin-bottom: .35rem; font-family: var(--sd-font-kod); font-size: .78rem; font-weight: 500;
+                       letter-spacing: .08em; text-transform: uppercase; color: var(--soluk); }
+.iletisim-adres { margin-bottom: 1.5rem; font-size: 1.05rem; }
+.iletisim-not { font-size: .9rem; color: var(--soluk); }
+.iletisim-sohbet { margin: 0; padding: 1rem 1.1rem; border-radius: calc(var(--site-r) - 2px); font-size: .925rem;
+                   color: var(--metin); background: var(--vurgu-yumusak); }
+
+/* Alt bilgi: koyu vurgu zemin, marka ve kısa not. */
+.site-alt { padding: 2.25rem 0 2.5rem; font-size: .9rem; color: var(--koyu-soluk); background: var(--vurgu-koyu); }
+.site-alt-ic { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+/* Sağ alttaki sohbet düğmesi (sabit, 60px + 20px) son satırı örtmesin. */
+@media (min-width: 768px) { .site-alt-ic { padding-right: 96px; } }
+@media (max-width: 767.98px) {
+  .site-alt { padding-bottom: 6.5rem; }
+  .site-hero { padding: 3rem 0 3.5rem; }
+  .site-bolum { padding: 3.75rem 0; }
+  .iletisim-kutusu { padding: 1.5rem; }
+}
+.site-alt .site-marka, .site-alt .site-marka:hover { color: var(--koyu-metin); }
+
+/* PrintLab 3D: atölye ve teknik çizim. DM Sans başlıklar, DM Mono etiketler, milimetrik kâğıt ızgarası,
+   ölçü çizgisi gibi adımlar ve çizim paftası. */
+.site-printlab { --site-r: 6px; }
+.site-printlab .site-hero, .site-printlab .site-bolum-koyu {
+  --izgara: color-mix(in srgb, var(--vurgu) 9%, transparent);
+  --izgara-ince: color-mix(in srgb, var(--vurgu) 5%, transparent);
+  background-image: linear-gradient(var(--izgara) 1px, transparent 1px), linear-gradient(90deg, var(--izgara) 1px, transparent 1px),
+                    linear-gradient(var(--izgara-ince) 1px, transparent 1px), linear-gradient(90deg, var(--izgara-ince) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: -1px -1px;
+}
+.site-printlab .site-bolum-koyu {
+  --izgara: color-mix(in srgb, var(--koyu-metin) 7%, transparent);
+  --izgara-ince: color-mix(in srgb, var(--koyu-metin) 3%, transparent);
+}
+.site-printlab .site-hero-baslik em { background: linear-gradient(transparent 72%, color-mix(in srgb, var(--isaret) 55%, transparent) 72%); }
+.site-printlab main { counter-reset: bolum; }
+.site-printlab main .site-etiket::before { counter-increment: bolum; content: counter(bolum, decimal-leading-zero) " / "; }
+/* Kartın köşelerinde çizim paftasındaki gibi kesim işaretleri. */
+.site-printlab .hizmet-karti::before, .site-printlab .hizmet-karti::after {
+  content: ""; position: absolute; width: 12px; height: 12px; border-color: var(--vurgu); border-style: solid;
+}
+.site-printlab .hizmet-karti::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-top-left-radius: var(--site-r); }
+.site-printlab .hizmet-karti::after { right: -1px; bottom: -1px; border-width: 0 2px 2px 0; border-bottom-right-radius: var(--site-r); }
+/* Adımlar ölçü çizgisi gibi: üst çizginin iki ucunda dikey çentik. */
+.site-printlab .adim { border-top-color: color-mix(in srgb, var(--koyu-metin) 45%, transparent); }
+.site-printlab .adim::after { content: ""; position: absolute; top: -7px; left: 0; right: 0; height: 13px;
+                              border-left: 1px solid var(--isaret); border-right: 1px solid var(--isaret); }
+/* Çizim paftası: koyu yeşil zemin, krem çizgiler, amber ölçüler, altta künye. */
+.cizim-pafta { margin: 0; padding: 1.25rem 1.25rem 0; background-color: var(--vurgu-koyu); border-radius: var(--site-r);
+               box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--vurgu-koyu) 70%, transparent);
+               background-image: linear-gradient(color-mix(in srgb, var(--koyu-metin) 6%, transparent) 1px, transparent 1px),
+                                 linear-gradient(90deg, color-mix(in srgb, var(--koyu-metin) 6%, transparent) 1px, transparent 1px);
+               background-size: 20px 20px; }
+.cizim-pafta svg { display: block; width: 100%; height: auto; }
+.cizim-parca { fill: none; stroke: var(--koyu-metin); stroke-width: 2; stroke-linejoin: round; }
+.cizim-eksen { fill: none; stroke: var(--koyu-soluk); stroke-width: 1; stroke-dasharray: 8 3 2 3; }
+.cizim-olcu { fill: none; stroke: var(--isaret); stroke-width: 1.2; }
+.cizim-yazi { font-family: var(--sd-font-kod); font-size: 13px; fill: var(--isaret); }
+.cizim-kunye { display: grid; grid-template-columns: repeat(2, 1fr); margin: 1rem -1.25rem 0;
+               border-top: 1px solid color-mix(in srgb, var(--koyu-metin) 35%, transparent);
+               font-family: var(--sd-font-kod); font-size: .78rem; color: var(--koyu-metin); }
+.cizim-kunye span { padding: .55rem 1.25rem; border-bottom: 1px solid color-mix(in srgb, var(--koyu-metin) 20%, transparent); }
+.cizim-kunye span:nth-child(odd) { border-right: 1px solid color-mix(in srgb, var(--koyu-metin) 20%, transparent); }
+.cizim-kunye span:nth-last-child(-n+2) { border-bottom: 0; }
+.cizim-kunye b { display: block; font-weight: 400; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--koyu-soluk); }
 
 /* Ana sayfa hero: üst etiket, Fraunces başlık (vurgu koyu kiremit italik), son ölçüm satırı; sağda örnek sohbet. */
 .hero-etiket { display: inline-flex; align-items: center; gap: .5rem; margin-bottom: 1.1rem; padding: .3rem .8rem;

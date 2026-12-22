@@ -148,6 +148,72 @@ def test_veri_yoksa_ornek_site_uyari_verir(client):
     assert "python scripts/seed.py --reset" in html
 
 
+def _parlaklik(renk):
+    kanallar = [int(renk.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    d = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in kanallar]
+    return 0.2126 * d[0] + 0.7152 * d[1] + 0.0722 * d[2]
+
+
+def _kontrast(a, b):
+    acik, koyu = sorted((_parlaklik(a), _parlaklik(b)), reverse=True)
+    return (acik + 0.05) / (koyu + 0.05)
+
+
+def _govde_renkleri(html):
+    """<body style="--vurgu: ...; --zemin: ..."> içindeki renk değişkenleri."""
+    stil = re.search(r'<body class="ornek-site site-[a-z]+" style="([^"]+)"', html).group(1)
+    return dict(re.findall(r"--([\w-]+):\s*(#[0-9A-Fa-f]{6})", stil))
+
+
+@pytest.mark.parametrize("slug,sinif", [("printlab-3d", "site-printlab"), ("kagit-kosesi", "site-kagit")])
+def test_ornek_site_iskeleti_bolumler_ve_renk(app, veri, slug, sinif):
+    html = app.test_client().get(f"/demo/{slug}").get_data(as_text=True)
+    assert f'<body class="ornek-site {sinif}"' in html
+    assert ("<strong>Örnek site:</strong> SupportDesk AI tanıtımı için hazırlanmıştır, "
+            "gerçek bir işletme değildir.") in html
+    for capa in ("hizmetler", "nasil", "sss", "iletisim"):
+        assert f'id="{capa}"' in html and f'href="#{capa}"' in html, capa
+    assert "#0d6efd" not in html.lower()
+    # Sohbet düğmesinin rengi sitenin vurgusu: data-color = --vurgu
+    renk = re.search(r'data-color="(#[0-9A-Fa-f]{6})"', html).group(1)
+    assert _govde_renkleri(html)["vurgu"] == renk
+    # Logo satır içi SVG; dış kaynak yok; tek betik widget
+    assert re.search(r'class="site-marka"[^>]*>\s*<svg', html)
+    assert not re.search(r'(src|href)="(https?:)?//', html)
+    assert html.count("<script") == 1
+    assert not re.search("[\U0001F300-\U0001FAFF\u2600-\u27BF]", html)  # arayüzde emoji yok
+
+
+def test_printlab_kimligi_ve_icerigi(app, veri):
+    html = app.test_client().get("/demo/printlab-3d").get_data(as_text=True)
+    renkler = _govde_renkleri(html)
+    assert renkler["vurgu"] == "#1D4A36"  # koyu yeşil
+    assert 'data-color="#1D4A36"' in html
+    # Hero: iki düğme; "Sohbetten sorun" sağ alttaki sohbet düğmesini anlatır (JS yok)
+    assert ">Sohbetten sorun<" in html and 'href="#hizmetler"' in html
+    assert "Sağ alttaki" in html
+    # Nasıl çalışıyoruz: üç adım, dosya -> fiyat -> baskı/kargo
+    adimlar = re.findall(r'<li class="adim">.*?<h3[^>]*>(.*?)</h3>', html, re.S)
+    assert len(adimlar) == 3
+    assert "Dosya" in adimlar[0] and "Fiyat" in adimlar[1] and "kargo" in adimlar[2].lower()
+    # SSS açılır kapanır; mevcut içerik korunur
+    assert html.count('<details class="sss-oge"') >= 3
+    for metin in ("PLA", "PETG", "ABS", "STL, OBJ ve 3MF", "Sipariş kodunuzla",
+                  "Hafta içi", "09:00-18:00", "Cumartesi", "10:00-14:00", "Örnek Mah. Atölye Sok. No: 3"):
+        assert metin in html, metin
+
+
+def test_printlab_renk_ciftleri_okunur(app, veri):
+    r = _govde_renkleri(app.test_client().get("/demo/printlab-3d").get_data(as_text=True))
+    ciftler = [("metin", "zemin"), ("metin", "yuzey"), ("soluk", "zemin"), ("soluk", "yuzey"),
+               ("vurgu", "zemin"), ("vurgu", "yuzey"), ("vurgu", "vurgu-yumusak"),
+               ("koyu-metin", "vurgu-koyu"), ("koyu-soluk", "vurgu-koyu"), ("isaret", "vurgu-koyu"),
+               ("koyu-metin", "vurgu")]
+    for on, arka in ciftler:
+        assert _kontrast(r[on], r[arka]) >= 4.5, (on, arka)
+    assert _kontrast("#FFFFFF", r["vurgu"]) >= 4.5  # sohbet düğmesinin beyaz simgesi
+
+
 def test_widget_betigi_sunuluyor_ve_innerhtml_yok(client):
     cevap = client.get("/static/js/widget.js")
     kod = cevap.get_data(as_text=True)

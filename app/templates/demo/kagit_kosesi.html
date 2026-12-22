@@ -1,34 +1,63 @@
 {% extends "demo/_site.html" %}
+{# Kağıt Köşesi örnek sitesi. Yeni iskelet bloklarına taşındı; kendi kimliği (lacivert + kâğıt sarısı) ayrı işte. #}
 {% block title %}Kağıt Köşesi{% endblock %}
+{% block govde_sinifi %}site-kagit{% endblock %}
 {% block vurgu %}#198754{% endblock %}
+{% block marka_isaret %}<svg class="marka-isaret" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="6" fill="#198754"/><path d="M10 7h9l4 4v14H10z" fill="#FFFFFF"/><path d="M13 15h7M13 19h7" stroke="#198754" stroke-width="1.6"/></svg>{% endblock %}
 {% block marka %}Kağıt Köşesi{% endblock %}
-{% block hero %}
-  <h1 class="display-5 fw-bold">Kırtasiye ve baskı, tek adreste</h1>
-  <p class="lead mb-0">Defter, kalem ve ofis malzemeleri; aynı gün fotokopi, renkli baskı ve spiral cilt.</p>
+
+{% block hero_etiket %}Kırtasiye ve baskı merkezi{% endblock %}
+{% block hero_baslik %}Kırtasiye ve baskı, tek adreste{% endblock %}
+{% block hero_metin %}Defter, kalem ve ofis malzemeleri; aynı gün fotokopi, renkli baskı ve spiral cilt.{% endblock %}
+
+{% block hizmetler_baslik %}Ürünler ve hizmetler{% endblock %}
+{% block hizmetler %}
+  <article class="hizmet-karti">
+    <h3>Kırtasiye</h3>
+    <p>Defter, kalem, fosforlu kalem setleri ve fotokopi kağıdı.</p>
+  </article>
+  <article class="hizmet-karti">
+    <h3>Toplu baskı</h3>
+    <p>Siyah beyaz ve renkli baskı; 500 sayfaya kadar aynı gün teslim.</p>
+  </article>
+  <article class="hizmet-karti">
+    <h3>Kartvizit ve cilt</h3>
+    <p>Çift yüz kartvizit ve spiral cilt.</p>
+  </article>
 {% endblock %}
-{% block content %}
-  <section id="hizmetler" class="mb-5">
-    <h2 class="h4 mb-3">Ürünler ve hizmetler</h2>
-    <div class="row g-3">
-      <div class="col-md-4"><div class="card h-100"><div class="card-body">
-        <h3 class="h6">Kırtasiye</h3>
-        <p class="small mb-0">Defter, kalem, fosforlu kalem setleri ve fotokopi kağıdı.</p>
-      </div></div></div>
-      <div class="col-md-4"><div class="card h-100"><div class="card-body">
-        <h3 class="h6">Toplu baskı</h3>
-        <p class="small mb-0">Siyah beyaz ve renkli baskı; 500 sayfaya kadar aynı gün teslim.</p>
-      </div></div></div>
-      <div class="col-md-4"><div class="card h-100"><div class="card-body">
-        <h3 class="h6">Kartvizit ve cilt</h3>
-        <p class="small mb-0">Çift yüz kartvizit ve spiral cilt.</p>
-      </div></div></div>
-    </div>
-  </section>
-  <section id="sss">
-    <h2 class="h4 mb-3">Sık sorulanlar</h2>
-    <p class="mb-1"><strong>Baskı fiyatı ne kadar?</strong> Sayfa başı fiyatlandırılır; sohbetten sayfa sayısıyla sorabilirsiniz.</p>
-    <p class="mb-1"><strong>İade yapıyor musunuz?</strong> Açılmamış ürünlerde 14 gün içinde.</p>
-    <p class="mb-0"><strong>Çalışma saatleri?</strong> Her gün 08:30-20:00.</p>
-  </section>
+
+{% block adimlar %}
+  <li class="adim">
+    <h3>Dosyanı getir ya da gönder</h3>
+    <p>Baskı dosyanı mağazaya getir ya da sohbetten sayfa sayısıyla fiyat sor.</p>
+  </li>
+  <li class="adim">
+    <h3>Aynı gün baskı</h3>
+    <p>500 sayfaya kadar toplu baskı aynı gün hazırlanır.</p>
+  </li>
+  <li class="adim">
+    <h3>Teslim al</h3>
+    <p>Siparişini mağazadan teslim al ya da kargo ile iste.</p>
+  </li>
 {% endblock %}
-{% block iletisim %}Kağıt Köşesi (örnek) · Her gün 08:30-20:00 · Örnek Cad. No: 12{% endblock %}
+
+{% block sss %}
+  <details class="sss-oge" open>
+    <summary>Baskı fiyatı ne kadar?</summary>
+    <p>Sayfa başı fiyatlandırılır; sohbetten sayfa sayısıyla sorabilirsiniz.</p>
+  </details>
+  <details class="sss-oge">
+    <summary>İade yapıyor musunuz?</summary>
+    <p>Açılmamış ürünlerde 14 gün içinde.</p>
+  </details>
+  <details class="sss-oge">
+    <summary>Çalışma saatleri?</summary>
+    <p>Her gün 08:30-20:00.</p>
+  </details>
+{% endblock %}
+
+{% block saatler %}
+  <div><dt>Her gün</dt><dd>08:30-20:00</dd></div>
+{% endblock %}
+{% block adres %}Örnek Cad. No: 12{% endblock %}
+{% block alt_bilgi %}Kağıt Köşesi (örnek işletme) · Bu sitedeki sohbet SupportDesk AI ile çalışır.{% endblock %}
