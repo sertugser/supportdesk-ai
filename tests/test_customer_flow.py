@@ -214,6 +214,17 @@ def test_printlab_renk_ciftleri_okunur(app, veri):
     assert _kontrast("#FFFFFF", r["vurgu"]) >= 4.5  # sohbet düğmesinin beyaz simgesi
 
 
+def test_widget_varsayilan_renk_kiremit_ve_dugme_halkali():
+    from pathlib import Path
+    kod = (Path(__file__).resolve().parents[1] / "app/static/js/widget.js").read_text(encoding="utf-8")
+    assert "#0d6efd" not in kod.lower()
+    assert 'getAttribute("data-color") || "#C4532A"' in kod
+    # Düğme her sitede seçilsin: açık halka (koyu zeminde) + ince koyu dış kenar (açık zeminde) + gölge
+    golge = re.search(r'boxShadow: "(0 0 0 3px #FFFDF9, 0 0 0 4\.5px #2B2017, [^"]+)"', kod)
+    assert golge, "düğmede halka yok"
+    assert _kontrast("#FFFDF9", "#12301F") >= 3 and _kontrast("#2B2017", "#F2EFE4") >= 3
+
+
 def test_widget_betigi_sunuluyor_ve_innerhtml_yok(client):
     cevap = client.get("/static/js/widget.js")
     kod = cevap.get_data(as_text=True)
