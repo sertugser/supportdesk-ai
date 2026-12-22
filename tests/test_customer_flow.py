@@ -1,5 +1,6 @@
 """Müşteri akışı (SD-03/D): /b/<slug>, gömülebilir sohbet, örnek siteler, ana sayfa."""
 import re
+from datetime import datetime
 
 import pytest
 from flask import g
@@ -170,24 +171,48 @@ def test_ana_sayfa_sahibi_panele_yonlendirir(app, veri):
     assert "İşletme panelime git" in html
 
 
-def _olcum_ekle(**summary):
+def _olcum_ekle(bitis=None, **summary):
     from app.models import EvalRun
     ozet = {"cases": 40, "repeats": 3, "runs": 120, "passed": 103,
             "tool_accuracy": 0.983, "isolation_violations": 0}
     ozet.update(summary)
     db.session.add(EvalRun(model_name="ornek-model", prompt_version="v4", case_count=40,
-                           repeats=3, summary=ozet, results=[]))
+                           repeats=3, summary=ozet, results=[], finished_at=bitis))
     db.session.commit()
 
 
 def test_ana_sayfa_olcum_satiri_son_kayittan(app, veri):
     _olcum_ekle(passed=90, tool_accuracy=0.5)  # eski kayıt
-    _olcum_ekle()
+    _olcum_ekle(bitis=datetime(2026, 12, 16, 14, 16, 54))
     html = app.test_client().get("/").get_data(as_text=True)
     assert "data-olcum" in html
+    assert "Ölçüm (16.12.2026):" in html and "Son ölçüm" not in html
     assert "103/120 geçti" in html and "doğru araç %98" in html and "izolasyon ihlali 0" in html
     assert "ornek-model" in html
     assert "90/120" not in html
+
+
+def test_ana_sayfa_olcum_tarihi_bitis_yoksa_olusturma_zamanindan(app, veri):
+    from app.models import EvalRun
+    _olcum_ekle()
+    kayit = db.session.query(EvalRun).one()
+    kayit.created_at = datetime(2026, 11, 3, 9, 0, 0)
+    db.session.commit()
+    html = app.test_client().get("/").get_data(as_text=True)
+    assert "Ölçüm (03.11.2026):" in html
+
+
+def test_ana_sayfa_olcum_tarihi_yoksa_yalniz_olcum(app, veri, monkeypatch):
+    from types import SimpleNamespace
+    from app.services import evaluations
+    # created_at boş bırakılamaz (NOT NULL); iki tarih de yoksa durumu sahte kayıtla dene.
+    sahte = SimpleNamespace(summary={"runs": 120, "passed": 103}, model_name="ornek-model",
+                            finished_at=None, created_at=None)
+    monkeypatch.setattr(evaluations, "latest_runs", lambda limit=2: [sahte])
+    assert evaluations.home_summary()["date"] is None
+    html = app.test_client().get("/").get_data(as_text=True)
+    assert '<span class="olcum-etiket">Ölçüm:</span>' in html
+    assert "Son ölçüm" not in html and "Ölçüm (" not in html
 
 
 def test_ana_sayfa_olcum_eksik_parcalar_atlanir(app, veri):

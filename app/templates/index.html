@@ -27,7 +27,7 @@
           {% if olcum.tool_accuracy is not none %}{% set _ = parcalar.append("doğru araç %" ~ (olcum.tool_accuracy * 100)|round|int) %}{% endif %}
           {% if olcum.isolation_violations is not none %}{% set _ = parcalar.append("izolasyon ihlali " ~ olcum.isolation_violations) %}{% endif %}
           <p class="olcum-satiri" data-olcum>
-            <span class="olcum-etiket">Son ölçüm:</span> {{ parcalar|join(" · ") }}
+            <span class="olcum-etiket">Ölçüm{% if olcum.date %} ({{ olcum.date }}){% endif %}:</span> {{ parcalar|join(" · ") }}
             <span class="olcum-model">{{ olcum.model_name }}</span>
           </p>
         {% endif %}

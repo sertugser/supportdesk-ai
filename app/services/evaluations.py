@@ -45,7 +45,8 @@ def _tam_sayi(deger):
 def home_summary():
     """Ana sayfadaki ölçüm satırı için en son çalıştırmanın özeti; yoksa None.
 
-    {"passed", "total", "tool_accuracy", "isolation_violations", "model_name"}.
+    {"passed", "total", "tool_accuracy", "isolation_violations", "model_name", "date"}.
+    date: çalıştırmanın bitiş (yoksa oluşturulma) günü "GG.AA.YYYY"; ikisi de yoksa None.
     total: deneme sayısı (runs), yoksa senaryo sayısı (cases). Geçen ya da toplam
     yoksa None döner; doğru araç oranı ve izolasyon ihlali yoksa None kalır.
     """
@@ -59,7 +60,9 @@ def home_summary():
         toplam = _tam_sayi(ozet.get("cases"))
     if gecen is None or not toplam:
         return None
+    zaman = son[0].finished_at or son[0].created_at
     return {"passed": gecen, "total": toplam,
+            "date": zaman.strftime("%d.%m.%Y") if zaman else None,
             "tool_accuracy": _sayi(ozet.get("tool_accuracy")),
             "isolation_violations": _tam_sayi(ozet.get("isolation_violations")),
             "model_name": son[0].model_name}

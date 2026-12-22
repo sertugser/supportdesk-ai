@@ -130,7 +130,8 @@
   // yalnızca izinli argümanları ve kısaltılmış metinleri gönderir).
   function aracSatiri(adim) {
     var satir = el("div", "arac-satiri" + (adim.ok ? "" : " arac-hata"));
-    if (ARAC_ETIKETLERI[adim.tool]) { satir.title = ARAC_ETIKETLERI[adim.tool]; }
+    // Yerleşik nesne adları (constructor, toString) etiket sayılmasın: yalnız kendi anahtarları.
+    if (Object.prototype.hasOwnProperty.call(ARAC_ETIKETLERI, adim.tool)) { satir.title = ARAC_ETIKETLERI[adim.tool]; }
     satir.appendChild(el("span", "arac-etiket", "Araç"));
     satir.appendChild(el("code", "arac-adi", adim.tool));
     var argumanlar = adim.args || {};

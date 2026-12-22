@@ -396,6 +396,8 @@ footer { font-size: .875rem; }
 .oy-dugmesi:hover, .oy-dugmesi:focus-visible { color: var(--sd-ana-koyu); }
 .oy-dugmesi[aria-pressed="true"] { color: var(--sd-ana-koyu); background: var(--sd-ana-yumusak);
                                    box-shadow: inset 0 0 0 1px var(--bs-primary-border-subtle); }
+/* Seçili düğmenin kutu gölgesi Bootstrap odak halkasını ezer; halkayı koru. */
+.oy-dugmesi[aria-pressed="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--bs-primary-border-subtle), var(--bs-btn-focus-box-shadow); }
 
 /* Öneri düğmeleri: yeni sohbette örnek sorular, hap biçiminde. */
 .sohbet-oneriler { align-self: flex-start; display: flex; flex-wrap: wrap; gap: .35rem; max-width: 95%; }
