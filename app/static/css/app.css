@@ -326,14 +326,80 @@ main { flex: 1 0 auto; }
 
 footer { font-size: .875rem; }
 
-/* Sohbet kutusu (/b/<slug> ve /b/<slug>/embed). */
-.sohbet-durum { width: .6rem; height: .6rem; border-radius: 50%; background: var(--bs-success); }
-.sohbet-mesajlar { height: min(60vh, 32rem); overflow-y: auto; display: flex; flex-direction: column; gap: .5rem; }
-.mesaj { max-width: 85%; padding: .5rem .75rem; border-radius: var(--sd-r-kucuk); white-space: pre-wrap; overflow-wrap: anywhere; }
-.mesaj-asistan { align-self: flex-start; background: var(--bs-secondary-bg); border-bottom-left-radius: .25rem; }
-.mesaj-musteri { align-self: flex-end; background: var(--bs-primary); color: #fff; border-bottom-right-radius: .25rem; }
-.mesaj-hata { align-self: stretch; max-width: 100%; }
+/* ---------- Sohbet ---------- */
+/* Sohbet kutusu (/b/<slug>, /b/<slug>/embed) ve geçmiş sohbet (/me/chats/<id>). Sıra: araç satırları,
+   asistan balonu, kartlar, oy düğmeleri. Araç satırı ve kart işaretlemesi hem sunucuda (_tur_ekleri.html)
+   hem chat.js'te aynı üretilir; buradaki kurallar ikisini birden biçimler. */
+.sohbet-durum { width: .6rem; height: .6rem; border-radius: 50%; background: var(--sd-ikinci); }
+.sohbet-mesajlar { height: min(60vh, 32rem); overflow-y: auto; display: flex; flex-direction: column; gap: .625rem;
+                   background: var(--sd-bg); }
 .sohbet textarea { resize: none; }
+
+/* Balonlar: müşteri koyu zemin + krem yazı, asistan yüzey + ince çizgi + gölge; konuşan tarafta küçük köşe. */
+.mesaj { max-width: 85%; padding: .55rem .9rem; border-radius: var(--sd-r); white-space: pre-wrap; overflow-wrap: anywhere;
+         line-height: 1.45; }
+.mesaj-asistan { align-self: flex-start; background: var(--sd-yuzey); color: var(--sd-metin); border: 1px solid var(--sd-cizgi);
+                 box-shadow: var(--sd-golge); border-bottom-left-radius: 6px; }
+.mesaj-musteri { align-self: flex-end; background: var(--sd-metin); color: var(--sd-yuzey); border-bottom-right-radius: 6px; }
+.mesaj-yaziyor { color: var(--sd-soluk); font-style: italic; }
+.mesaj-hata { align-self: stretch; max-width: 100%; border-radius: var(--sd-r-kucuk); }
+
+/* Araç satırları: asistan balonunun üstünde dikey yığın; dar ekranda parçalar alt satıra kayar.
+   Metin kontrastı yuzey-2 zeminde: argümanlar 9.1:1, araç adı 6.5:1, süre (soluk) 4.47:1. */
+.arac-adimlari { align-self: flex-start; display: flex; flex-direction: column; align-items: flex-start; gap: .3rem;
+                 max-width: 94%; min-width: 0; }
+.arac-satiri { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .55rem; max-width: 100%; padding: .35rem .7rem;
+               font-family: var(--sd-font-kod); font-size: .75rem; line-height: 1.5; color: var(--bs-secondary-text-emphasis);
+               background: var(--sd-yuzey-2); border: 1px solid var(--sd-cizgi); border-left: 3px solid var(--sd-ikinci);
+               border-radius: 8px; overflow-wrap: anywhere; }
+.arac-satiri > * { min-width: 0; overflow-wrap: anywhere; }
+.arac-etiket { font-family: var(--sd-font-metin); font-size: .625rem; font-weight: 600; line-height: 1.6; letter-spacing: .08em;
+               text-transform: uppercase; color: var(--sd-yuzey); background: var(--sd-ikinci); border-radius: 50rem; padding: 0 .45rem; }
+.arac-adi { font-size: 1em; font-weight: 500; color: var(--sd-ikinci); }
+.arac-sonuc { color: var(--sd-metin); }
+.arac-sure { color: var(--sd-soluk); }
+.arac-hata { border-left-color: var(--sd-hata); }
+.arac-hata .arac-etiket { background: var(--sd-hata); }
+.arac-hata .arac-adi { color: var(--sd-hata); }
+
+/* Cevap kartları: araçtan gelen gerçek veri (fiyat adımları, sipariş aşaması, kayıt), balonun altında tek kapta. */
+.tur-kartlari { align-self: flex-start; display: flex; flex-direction: column; gap: .5rem; width: min(85%, 22rem); }
+.kart { padding: .7rem .85rem; background: var(--sd-yuzey); border: 1px solid var(--sd-cizgi); border-radius: var(--sd-r-kucuk);
+        box-shadow: var(--sd-golge); font-size: .875rem; overflow-wrap: anywhere; }
+.kart-baslik { font-weight: 600; margin-bottom: .4rem; }
+.kart-adimlar { list-style: none; padding: 0; margin: 0 0 .4rem; color: var(--sd-soluk); }
+.kart-adimlar li { padding: .15rem 0; border-bottom: 1px dashed var(--sd-cizgi); }
+.kart-toplam { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; font-size: 1rem; }
+.kart-satirlar { color: var(--sd-soluk); }
+.kart-kaynak { margin-top: .45rem; font-size: .75rem; color: var(--sd-ikinci); }
+/* Kaynak işareti: metin karakteri değil, CSS ile çizilmiş küçük koyu yeşil nokta. */
+.kart-kaynak::before { content: ""; display: inline-block; width: .4rem; height: .4rem; margin-right: .4rem; border-radius: 50%;
+                       background: var(--sd-ikinci); vertical-align: .1em; }
+.kart-bilgi { padding: .45rem .85rem; }
+.kart-bilgi .kart-kaynak { margin-top: 0; }
+.kart-serit { display: flex; list-style: none; padding: 0; margin: .25rem 0 .5rem; gap: .25rem; }
+.kart-serit li { flex: 1 1 0; min-width: 0; padding-top: .4rem; font-size: .7rem; text-align: center; color: var(--sd-soluk);
+                 border-top: 5px solid var(--sd-cizgi); border-radius: 3px; overflow-wrap: anywhere; }
+.kart-serit li.tamam { border-top-color: var(--sd-ikinci); }
+.kart-serit li.simdi { border-top-color: var(--sd-ana); color: var(--sd-metin); font-weight: 600; }
+/* Çok dar ekranda (telefon, 320-400px) kartlar tüm genişliği alır; aşama adları sözcük ortasından bölünmesin. */
+@media (max-width: 400px) {
+  .tur-kartlari { width: 100%; }
+  .kart-serit { gap: .15rem; }
+  .kart-serit li { font-size: .65rem; }
+}
+
+/* Oy düğmeleri: satır içi SVG başparmak simgeleri; seçili oy yumuşak kiremit hap. */
+.oy-dugmeleri { align-self: flex-start; display: flex; gap: .125rem; margin-top: -.375rem; }
+.oy-dugmesi { display: inline-flex; align-items: center; padding: .3rem .45rem; line-height: 1; color: var(--sd-soluk);
+              text-decoration: none; }
+.oy-dugmesi:hover, .oy-dugmesi:focus-visible { color: var(--sd-ana-koyu); }
+.oy-dugmesi[aria-pressed="true"] { color: var(--sd-ana-koyu); background: var(--sd-ana-yumusak);
+                                   box-shadow: inset 0 0 0 1px var(--bs-primary-border-subtle); }
+
+/* Öneri düğmeleri: yeni sohbette örnek sorular, hap biçiminde. */
+.sohbet-oneriler { align-self: flex-start; display: flex; flex-wrap: wrap; gap: .35rem; max-width: 95%; }
+.sohbet-oneriler .btn { --bs-btn-bg: var(--sd-yuzey); border-radius: var(--bs-border-radius-pill); text-align: left; }
 
 /* Gömülü sohbet: iframe'in tamamını kaplar, kenar ve gölge yok. */
 body.gomulu { background: var(--bs-body-bg); }
@@ -343,36 +409,6 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 /* Örnek işletme siteleri (/demo/...). */
 .ornek-site-seridi { background: var(--sd-metin); color: var(--sd-bg); font-size: .875rem; }
 .ornek-site .hero { padding: 4rem 0; color: #fff; }
-.mesaj-yaziyor { color: var(--bs-secondary-color); font-style: italic; }
-.arac-rozetleri { align-self: flex-start; display: flex; flex-wrap: wrap; gap: .25rem; margin-top: -.25rem; }
-.arac-rozetleri .badge { font-weight: 500; }
-.oy-dugmeleri { align-self: flex-start; display: flex; gap: .125rem; margin-top: -.375rem; }
-.oy-dugmesi { padding: .125rem .375rem; text-decoration: none; opacity: .55; line-height: 1.2; }
-.oy-dugmesi:hover, .oy-dugmesi:focus-visible { opacity: 1; }
-.oy-dugmesi[aria-pressed="true"] { opacity: 1; background: var(--bs-primary-bg-subtle); box-shadow: inset 0 0 0 1px var(--bs-primary-border-subtle); border-radius: .5rem; }
-
-/* Öneri düğmeleri: yeni sohbette örnek sorular. */
-.sohbet-oneriler { align-self: flex-start; display: flex; flex-wrap: wrap; gap: .35rem; max-width: 95%; }
-.sohbet-oneriler .btn { border-radius: 1rem; text-align: left; }
-
-/* Cevap kartları: araçtan gelen gerçek veri (fiyat adımları, sipariş aşaması, kayıt). */
-.kart { align-self: flex-start; width: min(85%, 22rem); padding: .6rem .75rem; border: 1px solid var(--bs-border-color);
-        border-left: 3px solid var(--bs-primary); border-radius: var(--sd-r-kucuk); background: var(--bs-body-bg); font-size: .875rem; }
-.kart-baslik { font-weight: 600; margin-bottom: .35rem; }
-.kart-adimlar { list-style: none; padding: 0; margin: 0 0 .35rem; color: var(--bs-secondary-color); }
-.kart-adimlar li { padding: .1rem 0; border-bottom: 1px dashed var(--bs-border-color); }
-.kart-toplam { display: flex; justify-content: space-between; font-size: 1rem; }
-.kart-kaynak { margin-top: .35rem; font-size: .75rem; color: var(--bs-secondary-color); }
-.kart-kaynak::before { content: "✓ "; color: var(--bs-success); }
-.kart-satirlar { color: var(--bs-secondary-color); }
-.kart-kayit { border-left-color: var(--bs-warning); }
-.kart-bilgi { border-left-color: var(--bs-info); padding: .35rem .75rem; }
-.kart-bilgi .kart-kaynak { margin-top: 0; }
-.kart-serit { display: flex; list-style: none; padding: 0; margin: .25rem 0 .5rem; gap: .25rem; }
-.kart-serit li { flex: 1 1 0; position: relative; padding-top: .6rem; font-size: .7rem; text-align: center;
-                 color: var(--bs-secondary-color); border-top: 4px solid var(--bs-border-color); border-radius: 2px; }
-.kart-serit li.tamam { border-top-color: var(--bs-success); }
-.kart-serit li.simdi { border-top-color: var(--bs-primary); color: var(--bs-body-color); font-weight: 600; }
 
 /* Ana sayfa "Bir soru nasıl cevaplanır?": dört adım, geniş ekranda yan yana. */
 .akis-adimlar { list-style: none; padding: 0; margin: 0 0 .5rem; display: grid; gap: 1rem; grid-template-columns: 1fr; }

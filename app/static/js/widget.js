@@ -6,6 +6,7 @@
  * Sağ alta yüzen bir düğme ekler; düğmeye basınca işletmenin gömülebilir
  * sohbeti (/b/<slug>/embed) sayfanın içinde bir iframe'de açılır.
  * Kütüphane kullanılmaz; sayfaya HTML olarak metin yazılmaz (textContent).
+ * Düğme simgeleri satır içi SVG'dir (createElementNS); emoji kullanılmaz.
  */
 (function () {
   "use strict";
@@ -20,6 +21,12 @@
   var kok = new URL(betik.src, window.location.href).origin;
   var renk = betik.getAttribute("data-color") || "#0d6efd";
   var kimlik = "supportdesk-" + slug;
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  // 24x24 çizgi yolları: kapalıyken konuşma balonu, açıkken X.
+  var SIMGELER = {
+    ac: ["M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"],
+    kapat: ["M6 6l12 12", "M18 6L6 18"]
+  };
   if (document.getElementById(kimlik)) { return; }  // aynı işletme iki kez eklenmesin
 
   function stil(el, ozellikler) {
@@ -53,11 +60,31 @@
   dugme.setAttribute("aria-controls", kimlik + "-pencere");
   pencere.id = kimlik + "-pencere";
   stil(dugme, { width: "60px", height: "60px", borderRadius: "50%", border: "0", cursor: "pointer",
-                background: renk, color: "#fff", fontSize: "26px", lineHeight: "60px",
+                background: renk, color: "#fff", padding: "0", display: "inline-flex",
+                alignItems: "center", justifyContent: "center",
                 boxShadow: "0 6px 20px rgba(0,0,0,.25)" });
 
-  function dugmeMetni(acik) {
-    dugme.textContent = acik ? "×" : "💬";  // × ya da 💬
+  // Satır içi SVG simge; ekran okuyucudan gizli (adı düğmenin aria-label'ında).
+  function simge(yollar) {
+    var svg = document.createElementNS(SVG_NS, "svg");
+    var nitelikler = { viewBox: "0 0 24 24", width: "28", height: "28", fill: "none",
+                       stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round",
+                       "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false" };
+    for (var ad in nitelikler) {
+      if (Object.prototype.hasOwnProperty.call(nitelikler, ad)) { svg.setAttribute(ad, nitelikler[ad]); }
+    }
+    svg.style.display = "block";
+    for (var i = 0; i < yollar.length; i++) {
+      var yol = document.createElementNS(SVG_NS, "path");
+      yol.setAttribute("d", yollar[i]);
+      svg.appendChild(yol);
+    }
+    return svg;
+  }
+
+  function dugmeIcerigi(acik) {
+    while (dugme.firstChild) { dugme.removeChild(dugme.firstChild); }
+    dugme.appendChild(simge(acik ? SIMGELER.kapat : SIMGELER.ac));
     dugme.setAttribute("aria-label", acik ? "Sohbeti kapat" : "Sohbeti aç");
   }
 
@@ -81,7 +108,7 @@
     }
     pencere.hidden = !acik;
     dugme.setAttribute("aria-expanded", acik ? "true" : "false");
-    dugmeMetni(acik);
+    dugmeIcerigi(acik);
     yerlestir();
     if (mobilMi()) { dugme.style.position = acik ? "fixed" : ""; dugme.style.right = acik ? "16px" : "";
                      dugme.style.top = acik ? "16px" : ""; dugme.style.zIndex = "1"; }
@@ -93,7 +120,7 @@
   });
   window.addEventListener("resize", function () { if (!pencere.hidden) { yerlestir(); } });
 
-  dugmeMetni(false);
+  dugmeIcerigi(false);
   kapsayici.appendChild(pencere);
   kapsayici.appendChild(dugme);
 

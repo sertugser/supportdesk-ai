@@ -340,7 +340,8 @@ def test_adim_hatasi_cevabi_engellemez(kullanicilar, giris, sahte_llm, monkeypat
 
 
 def test_arayuz_kartlari_metin_olarak_cizer():
-    assert "self.kartlar(veri.data.cards)" in JS
+    # Kartlar yine veri.data.cards'tan, balonun ardındaki div.tur-kartlari[data-kartlar] içine çizilir.
+    assert "veri.data.cards" in JS and 'el("div", "tur-kartlari")' in JS and '"data-kartlar"' in JS
     for tur in ("price:", "order:", "ticket:", "knowledge:"):
         assert tur in JS
     assert "innerHTML" not in JS
