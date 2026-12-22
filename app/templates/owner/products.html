@@ -1,14 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Ürünler · SupportDesk AI{% endblock %}
 {% block content %}
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0">Ürünler ve hizmetler</h1>
+  <header class="sayfa-basligi">
+    <div class="sayfa-basligi-metin">
+      <h1>Ürünler ve hizmetler</h1>
+      <p>Sattığınız ürün ve hizmetler. Asistan fiyat sorularında buradaki birim fiyatları kullanır.</p>
+    </div>
     <a class="btn btn-primary" href="{{ url_for('owner_products.new') }}">Yeni ürün</a>
-  </div>
+  </header>
   {% if not products %}
-    <div class="alert alert-light border">Henüz ürün eklemediniz. Eklediğiniz ürünler, asistanın fiyat sorularında kullanılır.</div>
+    <div class="bos-durum">Henüz ürün eklemediniz. Eklediğiniz ürünler, asistanın fiyat sorularında kullanılır.</div>
   {% else %}
-    <div class="table-responsive bg-body rounded border">
+    <div class="tablo-kart"><div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr><th>Ad</th><th>Birim fiyat</th><th>Durum</th><th class="text-end">İşlemler</th></tr>
@@ -19,22 +22,24 @@
               <td>{{ urun.name }}</td>
               <td class="nowrap">{{ urun.unit_price_kurus | tl }} / {{ urun.unit_label }}</td>
               <td>
-                {% if urun.is_active %}<span class="badge text-bg-success">Aktif</span>
-                {% else %}<span class="badge text-bg-secondary">Pasif</span>{% endif %}
+                {% if urun.is_active %}<span class="durum-rozet rozet-yesil">Aktif</span>
+                {% else %}<span class="durum-rozet rozet-notr">Pasif</span>{% endif %}
               </td>
-              <td class="text-end nowrap">
-                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('owner_products.edit', product_id=urun.id) }}">Düzenle</a>
-                <form method="post" class="d-inline"
-                      action="{{ url_for('owner_products.set_active', product_id=urun.id) }}">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <input type="hidden" name="active" value="{{ '0' if urun.is_active else '1' }}">
-                  <button type="submit" class="btn btn-sm btn-outline-secondary">{{ "Pasife al" if urun.is_active else "Aktif et" }}</button>
-                </form>
+              <td class="text-end">
+                <div class="islem-dugmeleri">
+                  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('owner_products.edit', product_id=urun.id) }}">Düzenle</a>
+                  <form method="post" class="d-inline"
+                        action="{{ url_for('owner_products.set_active', product_id=urun.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="active" value="{{ '0' if urun.is_active else '1' }}">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">{{ "Pasife al" if urun.is_active else "Aktif et" }}</button>
+                  </form>
+                </div>
               </td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
-    </div>
+    </div></div>
   {% endif %}
 {% endblock %}

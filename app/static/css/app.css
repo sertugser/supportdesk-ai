@@ -92,6 +92,7 @@
   --sd-yuzey-2: #F6EDE0;
   --sd-metin: #2B2017;
   --sd-soluk: #7B6A5B;
+  --sd-soluk-koyu: #5C4C3F;   /* rozet metni: yuzey-2 zeminde 7.07:1 (soluk orada 4.47:1 kalıyordu) */
   --sd-cizgi: #EADCC8;
   --sd-ana: #C4532A;
   --sd-ana-koyu: #A74724;
@@ -546,3 +547,84 @@ body.panel .yan-menu { background-color: var(--sd-yuzey) !important; }
 .yan-kullanici .dropdown-menu { width: 100%; }
 .yan-kullanici .dropdown-item { display: flex; align-items: center; gap: .6rem; }
 .yan-kullanici .dropdown-item .ikon { flex: none; }
+
+/* ---------- Panel sayfaları: başlık, filtre çubuğu, tablo, boş durum ---------- */
+/* Sayfa başlığı: solda Fraunces başlık ve soluk açıklama (yüzeyde 5.1:1, kremde 4.78:1), sağda birincil düğme;
+   metin 22rem'in altına sığmayınca düğme alta iner. */
+.sayfa-basligi { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 2rem;
+                 margin-bottom: 1.5rem; }
+.sayfa-basligi-metin { flex: 1 1 22rem; min-width: 0; }
+.sayfa-basligi h1 { font-size: clamp(1.6rem, 1.35rem + .9vw, 2rem); line-height: 1.15; margin-bottom: .4rem; }
+.sayfa-basligi p { margin: 0; max-width: 48rem; color: var(--sd-soluk); }
+.sayfa-basligi > .btn { flex: none; margin-top: .25rem; }
+
+/* Filtre ve sekme çubukları: hap düğmeler, sığmayınca alt satıra kayar (yatay kaydırma yok, hiçbiri gizlenmez).
+   Pasif hap yüzeyde metin rengi (14:1), etkin hap ana renkte beyaz (4.55:1). */
+.filtre-cubugu { flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: 1.25rem; }
+.filtre-cubugu .nav-link { padding: .4rem .95rem; font-size: .9rem; font-weight: 500; white-space: nowrap; color: var(--sd-metin);
+                           background: var(--sd-yuzey); border: 1px solid var(--sd-cizgi); }
+.filtre-cubugu .nav-link:hover { color: var(--sd-metin); background: var(--sd-yuzey-2); }
+.filtre-cubugu .nav-link.active { color: #fff; background: var(--sd-ana); border-color: var(--sd-ana); }
+.filtre-cubugu .nav-link .badge { margin-left: .2rem; }
+
+/* Tablolar: yuvarlak köşeli kart; dar ekranda yalnızca içteki .table-responsive yatay kayar, köşe ve çerçeve yerinde kalır.
+   Başlık satırı kremde küçük büyük harf soluk (4.78:1); satır üzerine gelince krem zemin (soluk metin 4.78:1). */
+.tablo-kart { background: var(--sd-yuzey); border: 1px solid var(--sd-cizgi); border-radius: var(--sd-r); box-shadow: var(--sd-golge);
+              overflow: hidden; }
+.tablo-kart .table { --bs-table-color: var(--sd-metin); --bs-table-border-color: var(--sd-cizgi);
+                     --bs-table-hover-bg: var(--sd-bg); --bs-table-hover-color: var(--sd-metin); margin-bottom: 0; }
+.tablo-kart .table > :not(caption) > * > * { padding: .75rem 1rem; }
+.tablo-kart .table > thead th { --bs-table-bg: var(--sd-bg); padding-top: .6rem; padding-bottom: .6rem; font-size: .72rem;
+                                font-weight: 600; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap;
+                                color: var(--sd-soluk); }
+.tablo-kart .table > tbody > tr:last-child > * { border-bottom-width: 0; }
+/* Dar ekranda hücreler sıkılaşır, başlıklar alt satıra kayabilir: yatay kaydırma ancak gerçekten sığmayınca kalır. */
+@media (max-width: 575.98px) {
+  .tablo-kart .table > :not(caption) > * > * { padding: .6rem .65rem; }
+  .tablo-kart .table > thead th { white-space: normal; }
+}
+/* Kaydırma gölgesi: tablo kaba sığmayınca kaydırılabilen kenarda yumuşak gölge belirir (yalnızca CSS).
+   Örtü degradeleri içerikle kayar (local), gölgeler kabın kenarında durur (scroll); hücreler saydam olmalı. */
+.tablo-kart > .table-responsive, .kaydirma-golgesi {
+  background:
+    linear-gradient(to right, var(--sd-yuzey) 40%, rgba(255, 253, 249, 0)) left center / 2.5rem 100%,
+    linear-gradient(to left, var(--sd-yuzey) 40%, rgba(255, 253, 249, 0)) right center / 2.5rem 100%,
+    radial-gradient(farthest-side at 0 50%, rgba(43, 32, 23, .18), rgba(43, 32, 23, 0)) left center / .85rem 100%,
+    radial-gradient(farthest-side at 100% 50%, rgba(43, 32, 23, .18), rgba(43, 32, 23, 0)) right center / .85rem 100%;
+  background-repeat: no-repeat;
+  background-color: var(--sd-yuzey);
+  background-attachment: local, local, scroll, scroll;
+}
+.tablo-kart > .table-responsive > .table, .kaydirma-golgesi > .table { --bs-table-bg: transparent; }
+/* Satır işlem düğmeleri: geniş ekranda yan yana, sütun daralınca alt alta. */
+.islem-dugmeleri { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
+.islem-dugmeleri form { margin: 0; }
+
+/* Bilgi ve SSS listesi: tablo kartıyla aynı köşe ve gölge; metin esner, düğmeler sağda kalır. */
+.bilgi-listesi { --bs-list-group-bg: var(--sd-yuzey); --bs-list-group-border-radius: var(--sd-r); box-shadow: var(--sd-golge); }
+.bilgi-listesi .list-group-item { padding: .85rem 1rem; }
+.bilgi-metin { flex: 1 1 18rem; min-width: 0; }
+
+/* Boş durum: ortalanmış, kesik çizgili yumuşak kutu; soluk metin yüzeyde 5.1:1. */
+.bos-durum { padding: 2.25rem 1.5rem; text-align: center; color: var(--sd-soluk); background: var(--sd-yuzey);
+             border: 1px dashed var(--sd-cizgi); border-radius: var(--sd-r); }
+
+/* ---------- Durum rozetleri ---------- */
+/* Sipariş durumu (_durum.html), destek kaydı durum ve önceliği (owner/_kayit.html) ve panel listelerindeki küçük işaretler
+   tek ailede. Metin/zemin kontrastları: nötr 7.07, kiremit 4.71, yeşil 6.01, koyu yeşil 7.38, hata 5.05, uyarı 8.38,
+   düşük öncelik 5.10. Kuralı olmayan (bilinmeyen) kod temel nötr görünümde kalır (14.9:1). */
+.durum-rozet { display: inline-block; padding: .3em .75em; font-size: .75rem; font-weight: 600; line-height: 1.2;
+               white-space: nowrap; vertical-align: middle; border: 1px solid var(--sd-cizgi); border-radius: 50rem;
+               background: var(--sd-yuzey); color: var(--sd-metin); }
+.durum-preparing, .kayit-closed, .oncelik-normal, .rozet-notr { background: var(--sd-yuzey-2); color: var(--sd-soluk-koyu);
+                                                               border-color: var(--sd-cizgi); }
+.durum-printing, .kayit-in_progress { background: var(--sd-ana-yumusak); color: var(--sd-ana-koyu);
+                                      border-color: var(--bs-primary-border-subtle); }
+.durum-shipped, .rozet-yesil { background: var(--bs-success-bg-subtle); color: var(--sd-ikinci);
+                               border-color: var(--bs-success-border-subtle); }
+.durum-delivered { background: var(--sd-ikinci); color: var(--sd-yuzey); border-color: var(--sd-ikinci); }
+.durum-cancelled, .oncelik-high, .rozet-hata { background: var(--bs-danger-bg-subtle); color: var(--sd-hata);
+                                               border-color: var(--bs-danger-border-subtle); }
+.kayit-open, .rozet-uyari { background: var(--bs-warning-bg-subtle); color: var(--bs-warning-text-emphasis);
+                            border-color: var(--bs-warning-border-subtle); }
+.oncelik-low { background: var(--sd-yuzey); color: var(--sd-soluk); border-color: var(--sd-cizgi); }
