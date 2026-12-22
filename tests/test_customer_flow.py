@@ -214,6 +214,39 @@ def test_printlab_renk_ciftleri_okunur(app, veri):
     assert _kontrast("#FFFFFF", r["vurgu"]) >= 4.5  # sohbet düğmesinin beyaz simgesi
 
 
+def test_kagit_kosesi_kimligi_ve_icerigi(app, veri):
+    html = app.test_client().get("/demo/kagit-kosesi").get_data(as_text=True)
+    assert _govde_renkleri(html)["vurgu"] == "#1F3A68"  # lacivert
+    assert 'data-color="#1F3A68"' in html and "#198754" not in html
+    # Hero görseli: çizgili defter sayfası ve yapışkan not (CSS ile, görsel dosyası yok)
+    assert 'class="defter-sayfa"' in html and 'class="yapiskan-not"' in html
+    # Nasıl çalışıyoruz: dosyayı getir/gönder -> aynı gün baskı -> teslim al
+    adimlar = re.findall(r'<li class="adim">.*?<h3[^>]*>(.*?)</h3>', html, re.S)
+    assert len(adimlar) == 3
+    assert "Dosya" in adimlar[0] and "Aynı gün" in adimlar[1] and "Teslim" in adimlar[2]
+    assert html.count('<details class="sss-oge"') >= 3
+    # Mevcut içerik korunur; eklenenler demo verisinden (scripts/seed.py)
+    for metin in ("Kırtasiye", "Toplu baskı", "Kartvizit", "Spiral cilt", "Sayfa başı fiyatlandırılır",
+                  "14 gün", "Her gün", "08:30-20:00", "Örnek Cad. No: 12", "500 sayfaya kadar"):
+        assert metin in html, metin
+    # Uydurma fiyat yok: sayfadaki tutarlar yalnızca SSS kayıtlarındaki 35 TL (spiral cilt) ve 500 TL (kargo)
+    assert set(re.findall(r"\d+ TL", html)) <= {"35 TL", "500 TL"}
+
+
+def test_kagit_kosesi_renk_ciftleri_okunur(app, veri):
+    r = _govde_renkleri(app.test_client().get("/demo/kagit-kosesi").get_data(as_text=True))
+    ciftler = [("metin", "zemin"), ("metin", "yuzey"), ("soluk", "zemin"), ("soluk", "yuzey"),
+               ("vurgu", "zemin"), ("vurgu", "yuzey"), ("vurgu", "vurgu-yumusak"), ("metin", "vurgu-yumusak"),
+               ("koyu-metin", "vurgu-koyu"), ("koyu-soluk", "vurgu-koyu"), ("isaret", "vurgu-koyu"),
+               ("koyu-metin", "vurgu"),
+               ("metin", "isaret"), ("vurgu", "isaret")]  # sarı sekme etiketleri, fosforlu vurgu
+    for on, arka in ciftler:
+        assert _kontrast(r[on], r[arka]) >= 4.5, (on, arka)
+    assert _kontrast("#FFFFFF", r["vurgu"]) >= 4.5  # sohbet düğmesinin beyaz simgesi
+    # Sohbet düğmesinin halkası: lacivert bant/alt bilgide açık halka, açık kâğıt zeminde koyu kenar
+    assert _kontrast("#FFFDF9", r["vurgu-koyu"]) >= 3 and _kontrast("#2B2017", r["zemin"]) >= 3
+
+
 def test_widget_varsayilan_renk_kiremit_ve_dugme_halkali():
     from pathlib import Path
     kod = (Path(__file__).resolve().parents[1] / "app/static/js/widget.js").read_text(encoding="utf-8")

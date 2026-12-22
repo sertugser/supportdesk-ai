@@ -1,54 +1,116 @@
 {% extends "demo/_site.html" %}
-{# Kağıt Köşesi örnek sitesi. Yeni iskelet bloklarına taşındı; kendi kimliği (lacivert + kâğıt sarısı) ayrı işte. #}
+{#
+  Kağıt Köşesi örnek sitesi: kırtasiye hissi, lacivert + kâğıt sarısı, çizgili defter dokusu (app.css .site-kagit).
+  Fraunces başlıklar, sarı sekme etiketler. Metinler demo verisiyle (scripts/seed.py) uyumlu; tutar olarak yalnızca
+  SSS kayıtlarındaki 35 TL (spiral cilt) ve 500 TL (ücretsiz kargo) geçer, sayfa başı fiyat sohbete bırakılır.
+#}
 {% block title %}Kağıt Köşesi{% endblock %}
 {% block govde_sinifi %}site-kagit{% endblock %}
-{% block vurgu %}#198754{% endblock %}
-{% block marka_isaret %}<svg class="marka-isaret" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="6" fill="#198754"/><path d="M10 7h9l4 4v14H10z" fill="#FFFFFF"/><path d="M13 15h7M13 19h7" stroke="#198754" stroke-width="1.6"/></svg>{% endblock %}
+{# Kontrast: metin/zemin 14.8, soluk/zemin 6.8, beyaz/vurgu 11.3, koyu-metin/vurgu-koyu 13.6, isaret/vurgu-koyu 9.2, metin/isaret 10.0 #}
+{% block vurgu %}#1F3A68{% endblock %}
+{% block renkler %}--vurgu-koyu: #14284A; --vurgu-yumusak: #FBEFC6; --zemin: #FAF6EA; --yuzey: #FFFDF6; --metin: #18213A; --soluk: #4A5672; --cizgi: #DCD5C0; --isaret: #F4C842; --koyu-metin: #FAF6EA; --koyu-soluk: #B9C3D8;{% endblock %}
+{% block marka_isaret %}<svg class="marka-isaret" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="6" fill="#1F3A68"/><path d="M9 6h10l5 5v15H9z" fill="#FAF6EA"/><path d="M19 6v5h5z" fill="#F4C842"/><path d="M12 15.5h9M12 19h9M12 22.5h6" stroke="#1F3A68" stroke-width="1.5" stroke-linecap="round"/></svg>{% endblock %}
 {% block marka %}Kağıt Köşesi{% endblock %}
 
-{% block hero_etiket %}Kırtasiye ve baskı merkezi{% endblock %}
-{% block hero_baslik %}Kırtasiye ve baskı, tek adreste{% endblock %}
-{% block hero_metin %}Defter, kalem ve ofis malzemeleri; aynı gün fotokopi, renkli baskı ve spiral cilt.{% endblock %}
+{% block hero_etiket %}Kırtasiye ve baskı merkezi · Her gün 08:30-20:00{% endblock %}
+{% block hero_baslik %}Kırtasiye ve baskı, <em>tek adreste</em>{% endblock %}
+{% block hero_metin %}Defter, kalem ve ofis malzemeleri; fotokopi, siyah beyaz ve renkli baskı, spiral cilt ve kartvizit. 500 sayfaya kadar baskılar aynı gün hazırlanır.{% endblock %}
+{% block hero_gorsel %}
+  <figure class="defter-sayfa">
+    {# Örnek sipariş listesi: kalemler demo verisindeki ürünlerden ve siparişlerden. #}
+    <div class="defter-sayfa-ic">
+      <p class="defter-baslik">Bugünkü siparişler</p>
+      <ul class="defter-liste">
+        <li class="bitti"><span>Siyah beyaz baskı</span><small>500 sayfa</small></li>
+        <li class="bitti"><span>Renkli baskı</span><small>200 sayfa</small></li>
+        <li><span>Spiral cilt</span><small>şeffaf kapak</small></li>
+        <li><span>Kartvizit, çift yüz</span><small>100 adet</small></li>
+        <li><span>A4 defter, kareli</span><small>3 adet</small></li>
+      </ul>
+    </div>
+    <p class="yapiskan-not">500 sayfaya kadar baskılar <strong>aynı gün</strong> hazır.</p>
+    <figcaption class="visually-hidden">Örnek sipariş listesi: baskı, cilt, kartvizit ve defter</figcaption>
+  </figure>
+{% endblock %}
 
 {% block hizmetler_baslik %}Ürünler ve hizmetler{% endblock %}
+{% block hizmetler_giris %}Raftaki defter ve kalemden baskıya, cilde ve kartvizite kadar hepsi aynı tezgâhta. Fiyatı ve siparişinizin durumunu sohbetten sorabilirsiniz.{% endblock %}
 {% block hizmetler %}
   <article class="hizmet-karti">
+    <p class="hizmet-kod">Mağazada</p>
     <h3>Kırtasiye</h3>
     <p>Defter, kalem, fosforlu kalem setleri ve fotokopi kağıdı.</p>
+    <dl class="hizmet-ozellik">
+      <div><dt>Defter</dt><dd>A4, 80 yaprak, kareli</dd></div>
+      <div><dt>Fosforlu kalem</dt><dd>6 renk set</dd></div>
+      <div><dt>Kağıt</dt><dd>A4, 80 g, 500 yaprak</dd></div>
+    </dl>
   </article>
   <article class="hizmet-karti">
+    <p class="hizmet-kod">PDF yeterli</p>
     <h3>Toplu baskı</h3>
-    <p>Siyah beyaz ve renkli baskı; 500 sayfaya kadar aynı gün teslim.</p>
+    <p>Siyah beyaz ve renkli baskı; 500 sayfaya kadar aynı gün hazırlanır.</p>
+    <dl class="hizmet-ozellik">
+      <div><dt>500 sayfaya kadar</dt><dd>Aynı gün</dd></div>
+      <div><dt>Daha büyük işler</dt><dd>1-2 iş günü</dd></div>
+      <div><dt>Fiyat</dt><dd>Sayfa başı</dd></div>
+    </dl>
   </article>
   <article class="hizmet-karti">
-    <h3>Kartvizit ve cilt</h3>
-    <p>Çift yüz kartvizit ve spiral cilt.</p>
+    <p class="hizmet-kod">Çift yüz</p>
+    <h3>Kartvizit</h3>
+    <p>Çift yüz kartvizit, mat kuşe kağıda.</p>
+    <dl class="hizmet-ozellik">
+      <div><dt>Kağıt</dt><dd>350 g mat kuşe</dd></div>
+      <div><dt>Paket</dt><dd>100 adet</dd></div>
+    </dl>
+  </article>
+  <article class="hizmet-karti">
+    <p class="hizmet-kod">Şeffaf kapak</p>
+    <h3>Spiral cilt</h3>
+    <p>Baskı yaptırdığınız dosyalar için spiral cilt; şeffaf kapak dahildir.</p>
+    <dl class="hizmet-ozellik">
+      <div><dt>100 sayfaya kadar</dt><dd>35 TL</dd></div>
+    </dl>
   </article>
 {% endblock %}
 
+{% block adimlar_baslik %}Dosyadan teslime üç adım{% endblock %}
+{% block adimlar_giris %}Siparişinizin durumunu sohbetten sipariş kodunuzla sorabilirsiniz.{% endblock %}
 {% block adimlar %}
   <li class="adim">
-    <h3>Dosyanı getir ya da gönder</h3>
-    <p>Baskı dosyanı mağazaya getir ya da sohbetten sayfa sayısıyla fiyat sor.</p>
+    <h3>Dosyanızı getirin ya da gönderin</h3>
+    <p>Baskı dosyanızı mağazaya getirin ya da PDF olarak gönderin. Fiyatı sohbetten sayfa sayısıyla sorabilirsiniz.</p>
+    <p class="adim-meta">PDF yeterli</p>
   </li>
   <li class="adim">
     <h3>Aynı gün baskı</h3>
-    <p>500 sayfaya kadar toplu baskı aynı gün hazırlanır.</p>
+    <p>500 sayfaya kadar baskılar aynı gün, daha büyük işler 1-2 iş günü içinde hazırlanır. İsterseniz spiral cilt de yapılır.</p>
+    <p class="adim-meta">500 sayfaya kadar aynı gün</p>
   </li>
   <li class="adim">
-    <h3>Teslim al</h3>
-    <p>Siparişini mağazadan teslim al ya da kargo ile iste.</p>
+    <h3>Teslim alın</h3>
+    <p>Siparişinizi mağazadan teslim alın ya da kargo ile isteyin; siparişler 1-2 iş gününde kargoya verilir.</p>
+    <p class="adim-meta">500 TL üzeri kargo ücretsiz</p>
   </li>
 {% endblock %}
 
 {% block sss %}
   <details class="sss-oge" open>
     <summary>Baskı fiyatı ne kadar?</summary>
-    <p>Sayfa başı fiyatlandırılır; sohbetten sayfa sayısıyla sorabilirsiniz.</p>
+    <p>Sayfa başı fiyatlandırılır; siyah beyaz ve renkli baskının fiyatı ayrıdır. Sohbetten sayfa sayısıyla sorabilirsiniz.</p>
+  </details>
+  <details class="sss-oge">
+    <summary>Toplu baskı ne kadar sürede hazır olur?</summary>
+    <p>500 sayfaya kadar baskılar aynı gün, daha büyük işler 1-2 iş günü içinde hazırlanır. Dosyayı PDF olarak göndermeniz yeterlidir.</p>
+  </details>
+  <details class="sss-oge">
+    <summary>Spiral cilt yapıyor musunuz?</summary>
+    <p>Baskı yaptırdığınız dosyalar için evet. 100 sayfaya kadar spiral cilt 35 TL'dir, şeffaf kapak dahildir.</p>
   </details>
   <details class="sss-oge">
     <summary>İade yapıyor musunuz?</summary>
-    <p>Açılmamış ürünlerde 14 gün içinde.</p>
+    <p>Açılmamış ve kullanılmamış kırtasiye ürünleri 14 gün içinde fişle iade edilebilir. Kişiye özel baskı işleri iade edilmez; baskı hatası varsa yeniden basılır.</p>
   </details>
   <details class="sss-oge">
     <summary>Çalışma saatleri?</summary>
@@ -59,5 +121,5 @@
 {% block saatler %}
   <div><dt>Her gün</dt><dd>08:30-20:00</dd></div>
 {% endblock %}
-{% block adres %}Örnek Cad. No: 12{% endblock %}
-{% block alt_bilgi %}Kağıt Köşesi (örnek işletme) · Bu sitedeki sohbet SupportDesk AI ile çalışır.{% endblock %}
+{% block adres %}Örnek Cad. No: 12<br><span class="iletisim-not">Siparişlerinizi mağazadan teslim alabilir ya da kargo ile isteyebilirsiniz.</span>{% endblock %}
+{% block alt_bilgi %}Kağıt Köşesi (örnek işletme) · Kırtasiye, fotokopi, toplu baskı ve cilt. Bu sitedeki sohbet SupportDesk AI ile çalışır.{% endblock %}
