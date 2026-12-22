@@ -45,7 +45,7 @@ app/
 ├── blueprints/
 │   ├── auth.py          # kayıt, giriş, çıkış
 │   ├── main.py          # ana sayfa, /health, /me
-│   ├── customer.py      # /b/<slug>, /b/<slug>/embed, /me/orders, /me/chats, /demo/<slug>
+│   ├── customer.py      # /b/<slug>, /b/<slug>/embed, /me/orders, /me/chats, /me/tickets, /demo/<slug>
 │   ├── chat.py          # POST /api/b/<slug>/chat
 │   └── owner_*.py       # işletme paneli
 ├── services/            # veriye erişimin tek yolu; her fonksiyon kimlik parametresi ister
@@ -53,6 +53,7 @@ app/
 │   ├── llm.py           # sağlayıcıdan bağımsız istemci (anthropic, gemini, openai uyumlu)
 │   ├── prompt.py        # sabit çekirdek talimat + etiketli işletme veri bloğu, PROMPT_VERSION
 │   ├── loop.py          # run_agent(): araç döngüsü ve güvenlik sınırları
+│   ├── draft.py         # destek kaydına yanıt taslağı; araçsız, göndermez
 │   └── tools/           # registry + get_order_status, estimate_price, search_knowledge, create_ticket
 ├── roles.py, security.py, errors.py
 ├── templates/           # Jinja; base.html, customer/, owner/, demo/, errors/

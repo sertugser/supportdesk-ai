@@ -38,6 +38,7 @@ erDiagram
     conversations ||--o{ messages : ""
     conversations |o--o| tickets : ""
     users ||--o{ tickets : "müşteri"
+    tickets ||--o{ ticket_replies : ""
     messages ||--o| feedback : ""
 
     users {
@@ -162,6 +163,13 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
+    ticket_replies {
+        int id PK
+        int business_id FK
+        int ticket_id FK
+        text content
+        datetime created_at
+    }
     feedback {
         int id PK
         int business_id FK
@@ -243,6 +251,9 @@ SSS ve işletme bilgileri; `search_knowledge` aracı yalnızca ilgili işletmeni
 - Ajanın `create_ticket` aracıyla açılır (SD-06/B).
 - `conversation_id` **benzersiz**: aynı konuşmada ikinci kayıt açılmaz, mevcut kayıt güncellenir. (SQLite'ta birden fazla `NULL` serbesttir, konuşmasız kayıtlar etkilenmez.)
 - `reference_code` işletme başına benzersizdir (ör. `DK-0003`).
+
+### `ticket_replies`
+İşletme sahibinin kayda yazdığı, müşterinin `/me/tickets` sayfasında gördüğü yanıtlar. Yapay zekânın hazırladığı taslak bu tabloya yazılmaz; yalnızca sahibin gönderdiği metin yazılır. Eski bir veritabanında tablo `flask init-db` ile eklenir, var olan veriye dokunulmaz.
 
 ### `feedback`
 Her ajan cevabına olumlu (`1`) ya da olumsuz (`-1`) oy. `message_id` benzersiz: tekrar oy verilirse kayıt güncellenir (SD-11/C).

@@ -17,7 +17,7 @@ from flask import g
 from app.agent.tools import create_ticket
 from app.extensions import db
 from app.models import (Business, Conversation, KnowledgeEntry, Message, Order,
-                        OrderStatusHistory, PricingRule, Product, Ticket, User)
+                        OrderStatusHistory, PricingRule, Product, Ticket, TicketReply, User)
 from scripts.seed import seed
 
 DEMO_SIFRESI = "demo12345"  # docs/demo-accounts.md: yalnızca demo verisi için
@@ -47,6 +47,9 @@ ISTEKLER = [
     ("owner_tickets.detail", "GET", "/owner/tickets/{id}", Ticket, None),
     ("owner_tickets.update", "POST", "/owner/tickets/{id}", Ticket,
      {"status": "closed", "owner_note": "Ele geçirildi"}),
+    ("owner_tickets.reply", "POST", "/owner/tickets/{id}/reply", Ticket,
+     {"content": "Ele geçirildi"}),
+    ("owner_tickets.draft", "POST", "/owner/tickets/{id}/draft", Ticket, {"decision": ""}),
     ("owner_conversations.detail", "GET", "/owner/conversations/{id}", Conversation, None),
 ]
 YONLER = [("printlab", "kagitkosesi"), ("kagitkosesi", "printlab")]  # (saldıran, hedef)
@@ -93,7 +96,8 @@ def _isletme_verisi(isletme_id):
     db.session.expire_all()
     siparisler = [i for (i,) in db.session.query(Order.id).filter_by(business_id=isletme_id)]
     sorgular = [db.session.query(m).filter_by(business_id=isletme_id)
-                for m in (Product, PricingRule, KnowledgeEntry, Order, Ticket, Conversation)]
+                for m in (Product, PricingRule, KnowledgeEntry, Order, Ticket, TicketReply,
+                          Conversation, Message)]
     sorgular.append(db.session.query(OrderStatusHistory)
                     .filter(OrderStatusHistory.order_id.in_(siparisler)))
     return [[{s.name: getattr(k, s.name) for s in k.__table__.columns}

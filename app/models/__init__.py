@@ -9,6 +9,7 @@ from .chat import (
     Feedback,
     Message,
     Ticket,
+    TicketReply,
 )
 from .eval_run import EvalRun
 from .order import ORDER_STATUSES, Order, OrderItem, OrderStatusHistory
@@ -18,7 +19,7 @@ __all__ = [
     "ALL_TOOLS", "TONES", "Business",
     "RULE_TYPES", "KnowledgeEntry", "PricingRule", "Product",
     "MESSAGE_ROLES", "TICKET_PRIORITIES", "TICKET_STATUSES",
-    "Conversation", "Feedback", "Message", "Ticket",
+    "Conversation", "Feedback", "Message", "Ticket", "TicketReply",
     "EvalRun",
     "ORDER_STATUSES", "Order", "OrderItem", "OrderStatusHistory",
     "ROLE_CUSTOMER", "ROLE_OWNER", "ROLES", "User",
