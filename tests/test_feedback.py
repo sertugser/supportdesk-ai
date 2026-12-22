@@ -1,4 +1,4 @@
-"""Cevaplara 👍/👎 geri bildirim (SD-11/C)."""
+"""Cevaplara olumlu / olumsuz geri bildirim (SD-11/C)."""
 import re
 from pathlib import Path
 
@@ -13,6 +13,12 @@ from app.services.accounts import create_user
 from tests.sahte_llm import SahteModel
 
 SIFRE = "Parola123!"
+EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+
+
+def _metin(html):
+    """Etiketleri atılmış, boşlukları tek boşluğa indirilmiş sayfa metni (ekran okuyucu metni dahil)."""
+    return " ".join(re.sub(r"<[^>]+>", " ", html).split())
 
 
 def _cevap(text):
@@ -135,11 +141,30 @@ def test_panelde_olumsuz_cevaplar(app, veri):
     html = sahip.get("/owner/conversations/feedback").get_data(as_text=True)
     assert "Teslim ne kadar?" in html and "Teslim 3 iş günüdür." in html
     assert f'/owner/conversations/{satir["konusma_id"]}' in html
-    assert "👍 1 · 👎 1" in html
+    assert "Müşteri oyları: olumlu oy 1 · olumsuz oy 1" in _metin(html)
+    assert "<title>Beğenilmeyen cevaplar · SupportDesk AI</title>" in html
     detay = sahip.get(f'/owner/conversations/{satir["konusma_id"]}').get_data(as_text=True)
-    assert "👎 faydalı değil" in detay
+    assert "Müşteri oyu: faydalı değil" in _metin(detay)
     bos = _giris(app, "sahip_b").get("/owner/conversations/feedback").get_data(as_text=True)
-    assert "Henüz 👎 alan cevap yok." in bos and "Teslim ne kadar?" not in bos
+    assert "Henüz beğenilmeyen cevap yok." in bos and "Teslim ne kadar?" not in bos
+    assert "Müşteri oyları: olumlu oy 0 · olumsuz oy 0" in _metin(bos)
+
+
+def test_panelde_emoji_yok(app, veri):
+    ayse = _giris(app)
+    iyi, kotu = _sor(ayse), _sor(ayse)
+    _oyla(ayse, iyi["message_id"], 1)
+    _oyla(ayse, kotu["message_id"], -1)
+    sahip = _giris(app, "sahip_a")
+    iyi_yol, kotu_yol = (f"/owner/conversations/{v['conversation_id']}" for v in (iyi, kotu))
+    sayfalar = {yol: sahip.get(yol).get_data(as_text=True) for yol in (
+        "/owner/conversations", iyi_yol, kotu_yol, "/owner/conversations/feedback",
+        "/owner/conversations/unanswered")}
+    for yol, html in sayfalar.items():
+        assert not EMOJI.search(html), yol
+    assert "Beğenilmeyen cevaplar" in sayfalar["/owner/conversations"]
+    assert "Müşteri oyu: faydalı" in _metin(sayfalar[iyi_yol])
+    assert "Müşteri oyu: faydalı değil" in _metin(sayfalar[kotu_yol])
 
 
 def test_gecmisteki_cevaplar_kimlik_ve_oy_tasir(app, veri):

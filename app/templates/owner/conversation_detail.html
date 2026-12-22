@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ikonlar.html" import ikon %}
 {% macro sure(ms) %}{% if ms is none %}—{% elif ms < 1000 %}{{ ms }} ms{% else %}{{ "%.1f" | format(ms / 1000) | replace(".", ",") }} sn{% endif %}{% endmacro %}
 {% block title %}Konuşma · SupportDesk AI{% endblock %}
 {% block content %}
@@ -21,36 +22,43 @@
         <span class="fw-semibold">Tur {{ loop.index }}</span>
         <span class="text-body-secondary">{{ tur.giris_token }} giriş / {{ tur.cikis_token }} çıkış token · {{ sure(tur.sure_ms) }}</span>
       </div>
-      <div class="card-body">
+      {# Müşteri sohbetinin dili: müşteri balonu sağda, asistan solda; araç adımları aradaki
+         satırlarda (customer/_tur_ekleri.html ile aynı sınıflar, sahip için daha çok ayrıntı). #}
+      <div class="card-body konusma-turu">
         {% if tur.soru %}
-          <div class="mesaj mesaj-musteri mb-3">{{ tur.soru.content }}</div>
+          <div class="mesaj mesaj-musteri">{{ tur.soru.content }}</div>
         {% endif %}
         {% if tur.adimlar %}
-          <ol class="list-unstyled border-start ps-3 mb-3 small">
+          <ol class="arac-adimlari sahip-adimlari">
             {% for a in tur.adimlar %}
-              <li class="mb-2">
-                {% if a.tur == "arac" %}
-                  <span class="badge text-bg-primary">Araç çağrısı</span>
-                  <strong>{{ a.ad }}</strong> <code class="text-body-secondary">{{ a.kod }}</code>
-                  {% if a.arguman_metni %}<div class="font-monospace text-break mt-1">{{ a.arguman_metni }}</div>{% endif %}
-                {% elif a.tur == "sonuc" %}
-                  {% if a.basarili %}<span class="badge text-bg-success">Sonuç: başarılı</span>{% else %}<span class="badge text-bg-danger">Sonuç: hata</span>{% endif %}
-                  <span class="text-body-secondary">{{ sure(a.sure_ms) }}</span>
-                  <div class="mt-1">{{ a.ozet or "—" }}</div>
-                {% else %}
-                  <span class="badge text-bg-secondary">Düzeltilen cevap</span>
-                  <span class="text-body-secondary">müşteriye gönderilmedi</span>
-                  <div class="mt-1 text-decoration-line-through">{{ a.ozet }}</div>
-                {% endif %}
-              </li>
+              {% if a.tur == "arac" %}
+                <li class="arac-satiri">
+                  <span class="arac-etiket">Araç çağrısı</span>
+                  <span class="arac-baslik">{{ a.ad }}</span>
+                  <code class="arac-adi">{{ a.kod }}</code>
+                  {% if a.arguman_metni %}<span class="arac-arg">{{ a.arguman_metni }}</span>{% endif %}
+                </li>
+              {% elif a.tur == "sonuc" %}
+                <li class="arac-satiri{% if not a.basarili %} arac-hata{% endif %}">
+                  <span class="arac-etiket">{{ "Sonuç: başarılı" if a.basarili else "Sonuç: hata" }}</span>
+                  <span class="arac-sonuc">{{ a.ozet or "—" }}</span>
+                  <span class="arac-sure">{{ sure(a.sure_ms) }}</span>
+                </li>
+              {% else %}
+                <li class="arac-satiri arac-duzeltilen">
+                  <span class="arac-etiket">Düzeltilen cevap</span>
+                  <span class="arac-not">müşteriye gönderilmedi</span>
+                  <s class="arac-sonuc">{{ a.ozet }}</s>
+                </li>
+              {% endif %}
             {% endfor %}
           </ol>
         {% endif %}
         {% if tur.cevap %}
           <div class="mesaj mesaj-asistan">{{ tur.cevap.content }}</div>
           {% if tur.cevap.feedback %}
-            <div class="small mt-1">Müşteri oyu:
-              {% if tur.cevap.feedback.rating == 1 %}👍 faydalı{% else %}<span class="text-danger">👎 faydalı değil</span>{% endif %}</div>
+            <div class="musteri-oyu small">Müşteri oyu:
+              {% if tur.cevap.feedback.rating == 1 %}<span class="oy-isareti">{{ ikon('begeni', 16) }} faydalı</span>{% else %}<span class="oy-isareti text-danger">{{ ikon('begenmeme', 16) }} faydalı değil</span>{% endif %}</div>
           {% endif %}
         {% else %}
           <p class="text-body-secondary small mb-0">Bu tur için cevap kaydı yok.</p>

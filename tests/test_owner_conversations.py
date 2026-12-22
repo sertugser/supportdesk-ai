@@ -1,4 +1,6 @@
 """İşletme paneli: konuşma geçmişi ve ajan adımları (SD-11/B)."""
+import re
+
 import pytest
 from flask import g
 
@@ -91,6 +93,10 @@ def test_duzeltilen_cevap_ayri_gosterilir(app, veri):
     son = agent_log.conversation_turns(business_id=veri["a"], conversation_id=k.id)[-1]
     assert son.adimlar == [{"tur": "duzeltilen", "ozet": "Kaydınız açıldı."}]
     assert son.cevap.content == "İsterseniz destek kaydı açabilirim."
+    html = _giris(app).get(f"/owner/conversations/{k.id}").get_data(as_text=True)
+    assert re.search(r'class="arac-satiri arac-duzeltilen">\s*<span class="arac-etiket">'
+                     r'Düzeltilen cevap</span>\s*<span class="arac-not">müşteriye gönderilmedi</span>'
+                     r'\s*<s class="arac-sonuc">Kaydınız açıldı.</s>', html)
 
 
 def test_liste_ozeti(veri):
@@ -114,6 +120,20 @@ def test_panel_sayfalari(app, veri):
     for parca in ("Tur 1", "Tur 2", "Araç çağrısı", "get_order_status", "reference_code=PL-0007",
                   "Sonuç: başarılı", "Siparişiniz kargoda.", "270 giriş / 20 çıkış token"):
         assert parca in detay
+    # Müşteri sohbetindeki araç satırı dili: Bootstrap rozetleri yok; balonlar esnek sütunda.
+    assert "text-bg-primary" not in detay and "text-bg-success" not in detay
+    assert re.search(r'<li class="arac-satiri">\s*<span class="arac-etiket">Araç çağrısı</span>\s*'
+                     r'<span class="arac-baslik">Sipariş durumu</span>\s*'
+                     r'<code class="arac-adi">get_order_status</code>\s*'
+                     r'<span class="arac-arg">reference_code=PL-0007</span>', detay)
+    assert re.search(r'<li class="arac-satiri">\s*<span class="arac-etiket">Sonuç: başarılı</span>'
+                     r'\s*<span class="arac-sonuc">[^<]*PL-0007[^<]*</span>\s*'
+                     r'<span class="arac-sure">\d+ ms</span>', detay)
+    assert detay.count('class="card-body konusma-turu"') == 2
+    sira = [detay.index(parca) for parca in ('mesaj mesaj-musteri">PL-0007 nerede?',
+                                             'class="arac-adimlari',
+                                             'mesaj mesaj-asistan">Siparişiniz kargoda.')]
+    assert sira == sorted(sira)
     assert client.get(f"/owner/conversations/{veri['k_b']}").status_code == 404
     assert client.get("/owner/conversations/99999999999").status_code == 404
     assert 'href="/owner/conversations"' in liste
@@ -135,10 +155,15 @@ def test_ic_ice_arguman_okunur_yazilir(app, veri):
     k = db.session.get(Conversation, veri["k_a"])
     for alanlar in ({"role": "user", "content": "500 gram kaça?"},
                     {"role": "assistant", "tool_name": "estimate_price",
-                     "tool_args": {"rule": "PLA baskı", "values": {"gram": 500}}}):
+                     "tool_args": {"rule": "PLA baskı", "values": {"gram": 500}}},
+                    {"role": "tool", "tool_name": "estimate_price", "duration_ms": 1500,
+                     "tool_result": {"ok": False, "message": "Kural bulunamadı."}}):
         db.session.add(Message(business_id=k.business_id, conversation_id=k.id, **alanlar))
     db.session.commit()
     son = agent_log.conversation_turns(business_id=veri["a"], conversation_id=k.id)[-1]
     assert son.adimlar[0]["arguman_metni"] == 'rule=PLA baskı, values={"gram": 500}'
     html = _giris(app).get(f"/owner/conversations/{k.id}").get_data(as_text=True)
     assert "values={&#34;gram&#34;: 500}" in html and "Fiyat hesaplama" in html
+    assert re.search(r'<li class="arac-satiri arac-hata">\s*<span class="arac-etiket">Sonuç: hata</span>'
+                     r'\s*<span class="arac-sonuc">Kural bulunamadı.</span>\s*'
+                     r'<span class="arac-sure">1,5 sn</span>', html)

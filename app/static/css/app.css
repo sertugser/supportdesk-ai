@@ -362,6 +362,18 @@ footer { font-size: .875rem; }
 .arac-hata .arac-etiket { background: var(--sd-hata); }
 .arac-hata .arac-adi { color: var(--sd-hata); }
 
+/* Panel konuşma ayrıntısı: aynı balon ve araç satırı dili, sahip için daha çok ayrıntı.
+   Tur kartının gövdesi sohbet gibi esnek sütun; adımlar sıralı liste. Türkçe araç adı DM Sans
+   (yuzey-2 zeminde metin rengi 13:1); düzeltilen cevap soluk şeritli, etiketi soluk zeminde krem (5.0:1). */
+.konusma-turu { display: flex; flex-direction: column; gap: .625rem; }
+.sahip-adimlari { list-style: none; margin: 0; padding: 0; }
+.arac-baslik { font-family: var(--sd-font-metin); font-weight: 600; color: var(--sd-metin); }
+.arac-not { font-family: var(--sd-font-metin); }
+.arac-duzeltilen { border-left-color: var(--sd-soluk); }
+.arac-duzeltilen .arac-etiket { background: var(--sd-soluk); }
+.musteri-oyu { align-self: flex-start; margin-top: -.25rem; color: var(--bs-secondary-color); }
+.oy-isareti .ikon { margin-right: .2rem; vertical-align: -3px; }
+
 /* Cevap kartları: araçtan gelen gerçek veri (fiyat adımları, sipariş aşaması, kayıt), balonun altında tek kapta. */
 .tur-kartlari { align-self: flex-start; display: flex; flex-direction: column; gap: .5rem; width: min(85%, 22rem); }
 .kart { padding: .7rem .85rem; background: var(--sd-yuzey); border: 1px solid var(--sd-cizgi); border-radius: var(--sd-r-kucuk);

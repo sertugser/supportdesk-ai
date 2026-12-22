@@ -1,4 +1,4 @@
-"""Asistan cevaplarına müşteri geri bildirimi 👍/👎 (SD-11/C).
+"""Asistan cevaplarına müşteri geri bildirimi: faydalı / faydalı değil (SD-11/C).
 
 Bir cevaba müşteri başına tek oy vardır; tekrar oy verilirse güncellenir.
 Oy yalnızca müşterinin kendi konuşmasındaki, müşteriye gösterilmiş asistan
@@ -71,7 +71,7 @@ def latest_answer_id(*, business_id, customer_id, conversation_id):
 
 
 def list_negative(*, business_id, limit=LISTE_SINIRI):
-    """👎 alan cevaplar, yeniden eskiye: [{oy, cevap, soru, konusma}]."""
+    """Beğenilmeyen (faydalı değil) cevaplar, yeniden eskiye: [{oy, cevap, soru, konusma}]."""
     business_id = require_id(business_id, "business_id")
     oylar = (db.session.query(Feedback)
              .filter(Feedback.business_id == business_id, Feedback.rating == -1)
