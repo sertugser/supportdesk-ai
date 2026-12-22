@@ -41,7 +41,7 @@ app/
 ├── __init__.py          # create_app(): eklentiler, blueprint'ler, hata ve güvenlik başlıkları
 ├── config.py            # tüm ayarlar ortam değişkenlerinden (.env)
 ├── extensions.py        # db, login_manager, csrf, limiter; SQLite PRAGMA foreign_keys=ON
-├── models/              # 13 tablo, docs/db-schema.md
+├── models/              # 14 tablo, docs/db-schema.md
 ├── blueprints/
 │   ├── auth.py          # kayıt, giriş, çıkış
 │   ├── main.py          # ana sayfa, /health, /me
