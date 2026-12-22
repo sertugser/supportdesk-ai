@@ -1,10 +1,8 @@
-{# Destek kaydı durum ve öncelik rozetleri. #}
+{# Destek kaydı durum ve öncelik rozetleri: sipariş rozetleriyle aynı aile (app.css "Durum rozetleri"). #}
 {% macro kayit_durumu(kod, ad) -%}
-  {%- set renk = {"open": "text-bg-warning", "in_progress": "text-bg-info", "closed": "text-bg-secondary"}.get(kod, "text-bg-light") -%}
-  <span class="badge {{ renk }}">{{ ad }}</span>
+  <span class="durum-rozet kayit-{{ kod }}">{{ ad }}</span>
 {%- endmacro %}
 
 {% macro oncelik(kod, ad) -%}
-  {%- set renk = {"high": "text-bg-danger", "normal": "text-bg-light border", "low": "text-bg-light border text-body-secondary"}.get(kod, "text-bg-light") -%}
-  <span class="badge {{ renk }}">{{ ad }}</span>
+  <span class="durum-rozet oncelik-{{ kod }}">{{ ad }}</span>
 {%- endmacro %}

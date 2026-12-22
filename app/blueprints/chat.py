@@ -1,9 +1,10 @@
 """Sohbet API'si (SD-04/B): POST /api/b/<slug>/chat
 
 İstek:  {"message": "...", "conversation_id": 12?}  + X-CSRFToken başlığı
-Cevap:  {"ok": true, "data": {"conversation_id", "message_id", "answer", "tools_used", "cards"}}
-        message_id: cevabın kimliği; 👍/👎 için POST /api/b/<slug>/feedback (SD-11/C)
+Cevap:  {"ok": true, "data": {"conversation_id", "message_id", "answer", "tools_used", "cards", "steps"}}
+        message_id: cevabın kimliği; olumlu/olumsuz oy için POST /api/b/<slug>/feedback (SD-11/C)
         cards: bu turda araçtan gelen gerçek veri (services/chat_cards.py)
+        steps: bu turda çalışan araç adımları (araç, izinli argümanlar, özet, başarı, süre)
 Hata:   {"ok": false, "error": {"code", "message"}}
 
 Ajan sözleşmesi (SD-05/D):
@@ -114,7 +115,8 @@ def chat(slug):
                                          conversation_id=konusma.id)
     return jsonify(ok=True, data={
         "conversation_id": konusma.id, "message_id": cevap_id, "answer": cevap,
-        "tools_used": list(araclar), "cards": _kartlar(isletme, konusma)})
+        "tools_used": list(araclar), "cards": _kartlar(isletme, konusma),
+        "steps": _adimlar(isletme, konusma)})
 
 
 @bp.post("/api/b/<slug>/feedback")
@@ -149,4 +151,15 @@ def _kartlar(isletme, konusma):
     except Exception:  # noqa: BLE001 - cevap zaten kaydedildi, müşteri onu almalı
         db.session.rollback()
         current_app.logger.exception("Sohbet kartları oluşturulamadı (konuşma %s)", konusma.id)
+        return []
+
+
+def _adimlar(isletme, konusma):
+    """Araç adımları hata yutar: oluşturulamazsa cevap yine gider, hata log'a yazılır."""
+    try:
+        return chat_cards.latest_turn_steps(
+            business_id=isletme.id, customer_id=current_user.id, conversation_id=konusma.id)
+    except Exception:  # noqa: BLE001 - cevap zaten kaydedildi, müşteri onu almalı
+        db.session.rollback()
+        current_app.logger.exception("Sohbet araç adımları oluşturulamadı (konuşma %s)", konusma.id)
         return []

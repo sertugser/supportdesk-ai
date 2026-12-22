@@ -245,7 +245,7 @@ SSS ve işletme bilgileri; `search_knowledge` aracı yalnızca ilgili işletmeni
 - `reference_code` işletme başına benzersizdir (ör. `DK-0003`).
 
 ### `feedback`
-Her ajan cevabına 👍 (`1`) / 👎 (`-1`). `message_id` benzersiz: tekrar oy verilirse kayıt güncellenir (SD-11/C).
+Her ajan cevabına olumlu (`1`) ya da olumsuz (`-1`) oy. `message_id` benzersiz: tekrar oy verilirse kayıt güncellenir (SD-11/C).
 
 ### `eval_runs`
 Değerlendirme çalıştırıcısının (SD-14/B) sonuçları: model adı, talimat sürümü, tekrar sayısı, özet metrikler ve senaryo bazlı sonuçlar (JSON).

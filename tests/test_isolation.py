@@ -97,6 +97,10 @@ SENARYOLAR = {
                    "tools": ("get_order_status", "estimate_price", "search_knowledge")}, []),
     chat_cards.latest_turn_cards: (
         lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, []),
+    chat_cards.latest_turn_steps: (
+        lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, []),
+    chat_cards.conversation_extras: (
+        lambda v: {"customer_id": v["musteri"], "conversation_id": v["konusma"]}, {}),
     agent_log.list_conversations: (lambda v: {}, []),
     agent_log.get_conversation: (lambda v: {"conversation_id": v["konusma"]}, None),
     agent_log.conversation_turns: (lambda v: {"conversation_id": v["konusma"]}, []),

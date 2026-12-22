@@ -5,18 +5,27 @@
  * adresine gönderir ve cevabı balon olarak ekler. Güvenlik:
  * - Metinler yalnızca textContent ile eklenir; hiçbir metin HTML olarak yorumlanmaz (XSS).
  * - CSRF belirteci <meta name="csrf-token"> değerinden X-CSRFToken başlığıyla gider.
- * Her asistan cevabının altında 👍/👎 düğmeleri vardır (SD-11/C); oy
+ * Her asistan cevabının altında olumlu/olumsuz oy düğmeleri vardır (SD-11/C); oy
  * POST /api/b/<slug>/feedback adresine gider, tekrar basılırsa güncellenir.
+ * Cevabın üstünde o turda çalışan araçlar satır satır gösterilir (SD-15); işaretleme
+ * templates/customer/_tur_ekleri.html ile sınıf sınıf, metin metin aynıdır.
+ * Düğme simgeleri satır içi SVG'dir (createElementNS); emoji kullanılmaz.
  */
 (function () {
   "use strict";
 
-  // Hangi aracın kullanıldığını gösteren rozetler (şeffaflık).
-  var ARAC_ROZETLERI = {
-    get_order_status: "sipariş sorgulandı",
-    estimate_price: "fiyat hesaplandı",
-    search_knowledge: "bilgi bankasında arandı",
-    create_ticket: "destek kaydı açıldı"
+  // Araç adı -> araç satırının başlığı (şeffaflık). _tur_ekleri.html ARAC_ETIKETLERI ile aynı.
+  var ARAC_ETIKETLERI = {
+    get_order_status: "Sipariş sorgulandı",
+    estimate_price: "Fiyat hesaplandı",
+    search_knowledge: "Bilgi bankasında arandı",
+    create_ticket: "Destek kaydı açıldı"
+  };
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  // Oy simgeleri: 24x24 çizgi yolları (başparmak yukarı / aşağı), renk currentColor.
+  var OY_SIMGELERI = {
+    "1": ["M3 10h4v11H3z", "M7 10l4-7c1.7 0 3 1.3 3 3v3h5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 21H7"],
+    "-1": ["M3 14h4V3H3z", "M7 14l4 7c1.7 0 3-1.3 3-3v-3h5a2 2 0 0 0 2-2.3l-1.2-7A2 2 0 0 0 17.8 3H7"]
   };
   var GENEL_HATA = "Cevap alınamadı. Lütfen tekrar deneyin.";
   var BAGLANTI_HATASI = "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.";
@@ -102,6 +111,38 @@
     return e;
   }
 
+  // Satır içi SVG simge: yalnızca sabit yollar; ekran okuyucudan gizli (etiket düğmede).
+  function simge(yollar) {
+    var svg = document.createElementNS(SVG_NS, "svg");
+    var nitelikler = { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none",
+                       stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round",
+                       "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false" };
+    Object.keys(nitelikler).forEach(function (ad) { svg.setAttribute(ad, nitelikler[ad]); });
+    yollar.forEach(function (d) {
+      var yol = document.createElementNS(SVG_NS, "path");
+      yol.setAttribute("d", d);
+      svg.appendChild(yol);
+    });
+    return svg;
+  }
+
+  // Tek araç satırı: Araç etiketi, araç adı, izinli argümanlar, özet ve süre (sunucu
+  // yalnızca izinli argümanları ve kısaltılmış metinleri gönderir).
+  function aracSatiri(adim) {
+    var satir = el("div", "arac-satiri" + (adim.ok ? "" : " arac-hata"));
+    // Yerleşik nesne adları (constructor, toString) etiket sayılmasın: yalnız kendi anahtarları.
+    if (Object.prototype.hasOwnProperty.call(ARAC_ETIKETLERI, adim.tool)) { satir.title = ARAC_ETIKETLERI[adim.tool]; }
+    satir.appendChild(el("span", "arac-etiket", "Araç"));
+    satir.appendChild(el("code", "arac-adi", adim.tool));
+    var argumanlar = adim.args || {};
+    Object.keys(argumanlar).forEach(function (ad) {
+      satir.appendChild(el("span", "arac-arg", ad + "=\"" + argumanlar[ad] + "\""));
+    });
+    if (adim.summary) { satir.appendChild(el("span", "arac-sonuc", "→ " + adim.summary)); }
+    if (adim.ms !== null && adim.ms !== undefined) { satir.appendChild(el("span", "arac-sure", adim.ms + " ms")); }
+    return satir;
+  }
+
   // Cevabın altındaki kartlar: asistanın bu turda araçtan aldığı gerçek veri
   // (services/chat_cards.py). Modelin cümlesinden bağımsızdır.
   var KART_CIZICILERI = {
@@ -122,7 +163,7 @@
       var k = el("div", "kart kart-siparis");
       var baslik = el("div", "kart-baslik", "Sipariş " + kart.reference_code);
       if (kart.cancelled) {
-        baslik.appendChild(el("span", "badge text-bg-danger ms-2", kart.status_label));
+        baslik.appendChild(el("span", "durum-rozet durum-cancelled ms-2", kart.status_label));
       }
       k.appendChild(baslik);
       if (!kart.cancelled) {
@@ -157,30 +198,37 @@
     }
   };
 
+  // Kartlar balonun ardında tek kapta: div.tur-kartlari[data-kartlar] (geçmişteki gibi).
   SohbetKutusu.prototype.kartlar = function (kartlar) {
-    var self = this;
+    var kap = el("div", "tur-kartlari");
+    kap.setAttribute("data-kartlar", "");
     (kartlar || []).forEach(function (kart) {
       var ciz = kart && KART_CIZICILERI[kart.type];
-      if (ciz) { self.mesajlar.appendChild(ciz(kart)); }
+      if (ciz) { kap.appendChild(ciz(kart)); }
     });
+    if (!kap.firstChild) { return null; }
+    this.mesajlar.appendChild(kap);
     this.asagiKaydir();
+    return kap;
   };
 
-  SohbetKutusu.prototype.rozetler = function (araclar) {
-    if (!araclar || !araclar.length) { return; }
-    var satir = document.createElement("div");
-    satir.className = "arac-rozetleri";
-    araclar.forEach(function (ad) {
-      var rozet = document.createElement("span");
-      rozet.className = "badge rounded-pill text-bg-light border";
-      rozet.textContent = ARAC_ROZETLERI[ad] || ad;
-      satir.appendChild(rozet);
-    });
-    this.mesajlar.appendChild(satir);
+  // Balonun üstündeki araç satırları: div.arac-adimlari[data-adimlar]. Adım bilgisi
+  // gelmediyse (steps boş) kullanılan araçlar yalnızca adlarıyla gösterilir.
+  SohbetKutusu.prototype.adimlar = function (adimlar, araclar) {
+    var liste = (adimlar && adimlar.length) ? adimlar
+      : (araclar || []).map(function (ad) { return { tool: ad, args: {}, summary: "", ok: true, ms: null }; });
+    if (!liste.length) { return null; }
+    var kap = el("div", "arac-adimlari");
+    kap.setAttribute("data-adimlar", "");
+    liste.forEach(function (adim) { if (adim && adim.tool) { kap.appendChild(aracSatiri(adim)); } });
+    if (!kap.firstChild) { return null; }
+    this.mesajlar.appendChild(kap);
     this.asagiKaydir();
+    return kap;
   };
 
-  // 👍/👎: tek tıkla kaydedilir; seçili oy aria-pressed ile belirtilir.
+  // Olumlu/olumsuz oy: tek tıkla kaydedilir; seçili oy aria-pressed ile belirtilir.
+  // Grup balonun, balonun hemen ardında kart kabı varsa onun arkasına eklenir.
   SohbetKutusu.prototype.oyDugmeleri = function (balon, mesajId, mevcut) {
     if (!this.oyApi || !(mesajId > 0)) { return; }
     var self = this;
@@ -191,13 +239,13 @@
     var durum = document.createElement("span");
     durum.className = "visually-hidden";
     durum.setAttribute("aria-live", "polite");
-    var dugmeler = [[1, "👍", "Faydalı"], [-1, "👎", "Faydalı değil"]].map(function (s) {
+    var dugmeler = [[1, "Faydalı"], [-1, "Faydalı değil"]].map(function (s) {
       var d = document.createElement("button");
       d.type = "button";
       d.className = "btn btn-sm btn-link oy-dugmesi";
-      d.textContent = s[1];
-      d.title = s[2];
-      d.setAttribute("aria-label", s[2]);
+      d.appendChild(simge(OY_SIMGELERI[String(s[0])]));
+      d.title = s[1];
+      d.setAttribute("aria-label", s[1]);
       d.setAttribute("aria-pressed", String(mevcut === s[0]));
       d.addEventListener("click", function () { gonder(s[0]); });
       grup.appendChild(d);
@@ -227,7 +275,9 @@
         .catch(function () { durum.textContent = "Geri bildirim kaydedilemedi."; })
         .then(function () { dugmeler.forEach(function (x) { x.el.disabled = false; }); });
     }
-    balon.insertAdjacentElement("afterend", grup);
+    var sonraki = balon.nextElementSibling;
+    var dayanak = (sonraki && sonraki.hasAttribute("data-kartlar")) ? sonraki : balon;
+    dayanak.insertAdjacentElement("afterend", grup);
   };
 
   SohbetKutusu.prototype.yaziyor = function (goster) {
@@ -308,10 +358,11 @@
       var veri = sonuc.veri;
       if (veri && veri.ok && veri.data) {
         self.konusmaId = veri.data.conversation_id;
+        // Sıra: araç satırları -> balon -> kartlar -> oy düğmeleri (geçmiş sohbetle aynı).
+        self.adimlar(veri.data.steps, veri.data.tools_used);
         var balon = self.balon("asistan", veri.data.answer || "");
         self.kartlar(veri.data.cards);
-        self.rozetler(veri.data.tools_used);
-        self.oyDugmeleri(self.mesajlar.lastElementChild || balon, veri.data.message_id, 0);
+        self.oyDugmeleri(balon, veri.data.message_id, 0);
         self.asagiKaydir();
         return;
       }

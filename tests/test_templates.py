@@ -1,12 +1,11 @@
 """Arayüz temeli testleri (SD-03/B): yerel Bootstrap, menü, hata sayfaları."""
 import re
-from pathlib import Path
 
 import pytest
 from flask import g
 
 from app.extensions import db
-from app.models import Business
+from app.models import Business, Conversation, Message
 from app.services import orders
 from app.services.accounts import create_user
 
@@ -31,10 +30,14 @@ def veri(app):
     isletme = Business(owner=sahip, name="Örnek", slug="ornek")
     db.session.add(isletme)
     db.session.commit()
+    konusma = Conversation(business_id=isletme.id, customer_id=musteri.id, title="Örnek konuşma")
+    konusma.messages.append(Message(business_id=isletme.id, role="user", content="Merhaba"))
+    db.session.add(konusma)
+    db.session.commit()
     siparis = orders.create_order(business_id=isletme.id, customer_id=musteri.id,
                                   items=[{"description": "Kupa", "quantity": 1,
                                           "unit_price_kurus": 5000}])
-    return {"siparis": siparis.id}
+    return {"siparis": siparis.id, "konusma": konusma.id}
 
 
 def _giris(app, ad):
@@ -87,13 +90,68 @@ def test_sahip_sayfalarinda_yalnizca_yerel_bootstrap(app, veri):
         assert _harici_kaynaklar(html) == [], adres
 
 
-def test_sahip_menusunde_panel_baglantilari(app, veri):
+def _yan_menu(html):
+    """Sahip yan menüsünün (aside#yan-menu) içi."""
+    return html.split('id="yan-menu"', 1)[1].split("</aside>", 1)[0]
+
+
+def test_sahip_yan_menusunde_panel_baglantilari(app, veri):
     html = _giris(app, "sahip").get("/owner/orders").get_data(as_text=True)
-    for baglanti in ('href="/owner/products"', 'href="/owner/orders"', 'href="/owner/settings"'):
-        assert baglanti in html
-    # bulunulan sayfa menüde işaretli
-    assert re.search(r'nav-link active"\s+aria-current="page"\s+href="/owner/orders"', html)
-    assert "Çıkış" in html
+    yan = _yan_menu(html)
+    for yol in ("/owner/products", "/owner/orders", "/owner/pricing", "/owner/knowledge",
+                "/owner/conversations", "/owner/conversations/unanswered",
+                "/owner/conversations/feedback", "/owner/tickets", "/owner/agent", "/owner/eval",
+                "/owner/embed", "/owner/settings"):
+        assert f'href="{yol}"' in yan, yol
+    # bulunulan sayfa menüde işaretli, yalnızca bir öğe
+    assert re.search(r'active"\s+aria-current="page"\s+href="/owner/orders"', yan)
+    assert yan.count('aria-current="page"') == 1
+    assert 'aria-label="İşletme menüsü"' in html and "offcanvas-lg" in html
+    assert 'data-bs-toggle="offcanvas"' in html and 'data-bs-target="#yan-menu"' in html
+    assert "Çıkış" in yan and 'name="csrf_token"' in yan
+    assert '<body class="panel">' in html
+    # eski kalabalık üst menü yok
+    assert "navbar-expand-xl" not in html and 'id="ana-menu"' not in html
+
+
+def test_yan_menude_isletme_kutusu_ve_gruplar(app, veri):
+    yan = _yan_menu(_giris(app, "sahip").get("/owner/products").get_data(as_text=True))
+    assert 'class="logo-isaret" aria-hidden="true"' in yan
+    assert "Örnek" in yan and "sahip" in yan
+    assert "Mağaza" in yan and "Asistan" in yan
+    for metin in ("Ürünler", "Siparişler", "Fiyat kuralları", "Bilgi ve SSS", "Konuşmalar",
+                  "Cevaplanamayan sorular", "Beğenilmeyen cevaplar", "Destek kayıtları",
+                  "Asistan ayarları", "Değerlendirme", "Sitene ekle"):
+        assert metin in yan, metin
+    # her bağlantının ikonu var, ekran okuyucudan gizli
+    assert yan.count('<svg') >= 12 and 'aria-hidden="true" focusable="false"' in yan
+    assert "👎" not in yan and "👍" not in yan
+
+
+@pytest.mark.parametrize("yol, aktif", [
+    ("/owner/conversations", "/owner/conversations"),
+    ("/owner/conversations/{konusma}", "/owner/conversations"),
+    ("/owner/conversations/unanswered", "/owner/conversations/unanswered"),
+    ("/owner/conversations/feedback", "/owner/conversations/feedback"),
+    ("/owner/agent", "/owner/agent"),
+    ("/owner/eval", "/owner/eval"),
+    ("/owner/embed", "/owner/embed"),
+    ("/owner/tickets", "/owner/tickets"),
+])
+def test_yan_menude_yalnizca_bulunulan_oge_aktif(app, veri, yol, aktif):
+    yol = yol.format(konusma=veri["konusma"])
+    yan = _yan_menu(_giris(app, "sahip").get(yol).get_data(as_text=True))
+    assert yan.count('aria-current="page"') == 1, yol
+    assert re.search(rf'active"\s+aria-current="page"\s+href="{aktif}"', yan), yol
+
+
+@pytest.mark.parametrize("ad, harf", [("istanbul baskı", "İ"), ("ışık atölyesi", "I"), ("Örnek", "Ö")])
+def test_isletme_kutusu_harfi_turkce_buyuk_harf(app, ad, harf):
+    sahip = create_user("sahip2", SIFRE, "owner")
+    db.session.add(Business(owner=sahip, name=ad, slug="harf-denemesi"))
+    db.session.commit()
+    html = _giris(app, "sahip2").get("/owner/products").get_data(as_text=True)
+    assert f'<span class="isletme-harf" aria-hidden="true">{harf}</span>' in html
 
 
 def test_musteri_menusunde_panel_yok(app, veri):
@@ -182,17 +240,99 @@ def test_siparis_formu_satirlari_etiketli(app, veri):
     assert 'aria-label="1. kalem ürünü"' in html and 'aria-label="5. kalem birim fiyatı"' in html
 
 
-def test_isletme_menusu_kirilmaz_ve_ayarlar_kullanici_menusunde(app):
-    """Sahip menüsü 9 öğe: 1200 pikselin altında açılır menü; ayarlar kullanıcı menüsünde."""
+def test_isletme_ayarlari_ana_gezinmede_degil_kullanici_menusunde(app):
+    """Ayarlar yan menünün gezinme listesinde değil, alttaki kullanıcı menüsünde (yukarı açılır)."""
     sahip = create_user("menu_sahip", "Parola123!", "owner")
     db.session.add(Business(owner=sahip, name="Menü", slug="menu"))
     db.session.commit()
     istemci = app.test_client()
     istemci.post("/login", data={"username": "menu_sahip", "password": "Parola123!"})
-    html = istemci.get("/owner/products").get_data(as_text=True)
-    assert "navbar-expand-xl" in html
-    menu, kullanici = html.split('<ul class="dropdown-menu', 1)
-    assert 'href="/owner/settings"' not in menu.split('<ul class="navbar-nav me-auto">', 1)[1]
-    assert 'href="/owner/settings">İşletme ayarları' in kullanici
-    css = (Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "app.css").read_text(encoding="utf-8")
-    assert ".navbar-nav .nav-link { white-space: nowrap; }" in css
+    yan = _yan_menu(istemci.get("/owner/products").get_data(as_text=True))
+    gezinme = yan.split('<nav aria-label="İşletme menüsü"', 1)[1].split("</nav>", 1)[0]
+    assert 'href="/owner/settings"' not in gezinme
+    kullanici = yan.split("</nav>", 1)[1]
+    assert 'class="dropup' in kullanici and '<ul class="dropdown-menu' in kullanici
+    menu = kullanici.split('<ul class="dropdown-menu', 1)[1]
+    assert re.search(r'href="/owner/settings">[\s\S]{0,400}İşletme ayarları', menu)
+    assert 'href="/me"' in menu and "Çıkış" in menu
+    assert "menu_sahip" in kullanici and "İşletme" in kullanici
+
+
+def _olumsuz_rozet(html):
+    eslesme = re.search(r'title="Olumsuz oy">(\d+)<span class="visually-hidden"> olumsuz oy</span>', html)
+    return int(eslesme.group(1)) if eslesme else 0
+
+
+def test_begenilmeyen_cevap_sayisi_yalnizca_kendi_isletmesi(app, kullanicilar, giris):
+    from app.models import Conversation, Feedback, Message
+
+    b, ayse = kullanicilar["b"], kullanicilar["ayse"]
+    konusma = Conversation(business_id=b.id, customer_id=ayse.id)
+    db.session.add(konusma)
+    db.session.commit()
+    cevap = Message(business_id=b.id, conversation_id=konusma.id, role="assistant", content="Merhaba")
+    db.session.add(cevap)
+    db.session.commit()
+    db.session.add(Feedback(business_id=b.id, message_id=cevap.id, customer_id=ayse.id, rating=-1))
+    db.session.commit()
+
+    html_a = giris("sahip_a").get("/owner/products").get_data(as_text=True)
+    html_b = giris("sahip_b").get("/owner/products").get_data(as_text=True)
+    assert _olumsuz_rozet(_yan_menu(html_a)) == 0 and 'title="Olumsuz oy"' not in html_a
+    assert _olumsuz_rozet(_yan_menu(html_b)) == 1
+
+
+def test_olumsuz_oy_sayisi_hata_verirse_sifir_ve_log(app, kullanicilar, giris, monkeypatch, caplog):
+    from app.services import feedback
+
+    def patla(**_):
+        raise RuntimeError("sayim-hatasi")
+
+    monkeypatch.setattr(feedback, "counts", patla)
+    with caplog.at_level("ERROR"):
+        cevap = giris("sahip_a").get("/owner/products")
+    assert cevap.status_code == 200
+    assert 'title="Olumsuz oy"' not in cevap.get_data(as_text=True)
+    assert any("sayim-hatasi" in (k.exc_text or "") or "sayim-hatasi" in k.getMessage()
+               for k in caplog.records)
+
+
+def test_isletmesi_olmayan_sahipte_yan_menu_yok(app):
+    create_user("yeni_sahip", "Parola123!", "owner")
+    istemci = app.test_client()
+    istemci.post("/login", data={"username": "yeni_sahip", "password": "Parola123!"})
+    cevap = istemci.get("/owner/business/new")
+    html = cevap.get_data(as_text=True)
+    assert cevap.status_code == 200
+    assert 'id="yan-menu"' not in html and 'class="panel"' not in html
+    assert "navbar-expand-lg" in html and "Çıkış" in html
+
+
+def test_musteri_ve_ziyaretcide_ust_menu_aynen(app, veri):
+    for html in (_giris(app, "musteri").get("/me").get_data(as_text=True),
+                 app.test_client().get("/login").get_data(as_text=True)):
+        assert 'id="yan-menu"' not in html and "offcanvas" not in html
+        assert 'class="navbar ust-menu navbar-expand-lg border-bottom mb-4"' in html
+        assert 'id="ana-menu"' in html
+
+
+def test_sahip_girisliyken_hata_sayfalari(app, veri):
+    istemci = _giris(app, "sahip")
+    cevap = istemci.get("/owner/yok")
+    html = cevap.get_data(as_text=True)
+    assert cevap.status_code == 404
+    assert 'class="logo-isaret" aria-hidden="true"' in html and "/static/css/app.css" in html
+    # sonraki sayfa yine yan menüyle çizilir
+    assert 'id="yan-menu"' in istemci.get("/owner/products").get_data(as_text=True)
+
+
+def test_ikon_makrosu_satir_ici_svg(app):
+    ikon = app.jinja_env.get_template("_ikonlar.html").module.ikon
+    for ad in ("urun", "siparis", "fiyat", "bilgi", "konusma", "soru", "begenmeme", "kayit",
+               "asistan", "olcum", "ekle", "ayar", "cikis", "menu", "begeni"):
+        svg = str(ikon(ad))
+        assert svg.startswith("<svg") and svg.rstrip().endswith("</svg>"), ad
+        assert 'viewBox="0 0 24 24"' in svg and 'stroke="currentColor"' in svg, ad
+        assert 'fill="none"' in svg and 'aria-hidden="true" focusable="false"' in svg, ad
+        assert 'width="18" height="18"' in svg and ("<path" in svg or "<circle" in svg), ad
+    assert 'width="24" height="24"' in str(ikon("menu", 24))

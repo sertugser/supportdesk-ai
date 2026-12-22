@@ -7,10 +7,11 @@ import pytest
 
 from app.agent.tools import estimate_price, search_knowledge
 from app.extensions import db
-from app.models import Business, KnowledgeEntry, Order, PricingRule, Product, User
+from app.models import Business, EvalRun, KnowledgeEntry, Order, PricingRule, Product, User
 from app.services import orders
 from app.services.accounts import authenticate
-from scripts.seed import DEMO_SIFRE, ISLETMELER, MUSTERILER, SeedHatasi, seed
+from scripts import seed as seed_modulu
+from scripts.seed import DEMO_SIFRE, ISLETMELER, MUSTERILER, OLCUM_DOSYASI, SeedHatasi, seed
 
 KOK = Path(__file__).resolve().parents[1]
 BUGUN = date(2026, 12, 15)
@@ -143,3 +144,29 @@ def test_demo_hesaplari_dokumani_guncel():
         assert re.search(rf"`{ad}`", metin), ad
     for isletme in ISLETMELER:
         assert f"`/b/{isletme['slug']}`" in metin
+
+
+# --- ölçüm kaydı (README'nin kaynak gösterdiği değerlendirme) ---
+
+def test_seed_olcum_kaydini_readme_dosyasindan_yukler(kurulu):
+    import json
+    dosya = json.loads(OLCUM_DOSYASI.read_text(encoding="utf-8"))
+    kayit = db.session.query(EvalRun).one()
+    assert OLCUM_DOSYASI == KOK / "eval" / "results" / "20261216-141654.json"
+    assert kayit.summary == dosya["summary"] and kayit.results == dosya["results"]
+    assert (kayit.model_name, kayit.prompt_version) == (dosya["model_name"], dosya["prompt_version"])
+    assert (kayit.case_count, kayit.repeats) == (dosya["summary"]["cases"], dosya["summary"]["repeats"])
+    assert kayit.started_at == datetime(2026, 12, 16, 14, 16, 54)
+    assert kayit.finished_at == datetime(2026, 12, 16, 14, 34, 22)
+
+
+def test_seed_yeniden_kurulunca_tek_olcum_kaydi(kurulu):
+    seed(reset=True, bugun=BUGUN, simdi=SIMDI)
+    assert db.session.query(EvalRun).count() == 1
+
+
+def test_seed_olcum_dosyasi_yoksa_atlanir(app, monkeypatch, tmp_path):
+    monkeypatch.setattr(seed_modulu, "OLCUM_DOSYASI", tmp_path / "yok.json")
+    seed(reset=True, bugun=BUGUN, simdi=SIMDI)
+    assert db.session.query(EvalRun).count() == 0
+    assert db.session.query(Business).count() == 2

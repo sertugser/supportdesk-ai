@@ -77,7 +77,7 @@ def test_cevap_ve_araclar_doner_mesaj_kaydedilir(app, veri):
     konusma = db.session.query(Conversation).one()
     assert cevap.get_json() == {"ok": True, "data": {
         "conversation_id": konusma.id, "message_id": None, "answer": "Siparişiniz kargoda.",
-        "tools_used": ["get_order_status"], "cards": []}}  # sahte ajan cevabı kaydetmez
+        "tools_used": ["get_order_status"], "cards": [], "steps": []}}  # sahte ajan cevabı kaydetmez
     assert (konusma.business_id, konusma.customer_id) == (veri["a"], veri["m1"])
     assert konusma.title == "Siparişim nerede?"
     [mesaj] = _mesajlar()

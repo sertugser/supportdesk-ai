@@ -2,32 +2,30 @@
 {% from "_form_alani.html" import alan %}
 {% block title %}Kayıt · SupportDesk AI{% endblock %}
 {% block content %}
-  <div class="form-kart">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h1 class="h3 mb-4">Kayıt ol</h1>
-        <form method="post" novalidate>
-          {{ form.hidden_tag() }}
-          <fieldset class="mb-3">
-            <legend class="form-label fs-6">{{ form.role.label.text }}</legend>
-            <div class="btn-group w-100" role="group">
-              {% for secenek in form.role %}
-                {{ secenek(class="btn-check", autocomplete="off") }}
-                {{ secenek.label(class="btn btn-outline-primary") }}
-              {% endfor %}
-            </div>
-            {% for hata in form.role.errors %}<div class="text-danger small mt-1">{{ hata }}</div>{% endfor %}
-          </fieldset>
-          {{ alan(form.username, autocomplete="username", autocapitalize="none", spellcheck="false") }}
-          <p class="form-text mt-n2">3-40 karakter: harf, rakam, nokta, alt çizgi ya da tire.</p>
-          {{ alan(form.email, autocomplete="email", type="email") }}
-          {{ alan(form.password, autocomplete="new-password") }}
-          <p class="form-text mt-n2">En az 8 karakter.</p>
-          {{ alan(form.password_confirm, autocomplete="new-password") }}
-          {{ form.submit(class="btn btn-primary w-100") }}
-        </form>
-      </div>
-    </div>
-    <p class="text-center mt-3">Zaten hesabınız var mı? <a href="{{ url_for('auth.login') }}">Giriş yapın</a></p>
+  <div class="giris-kart">
+    <div class="giris-isaret"><span class="logo-isaret" aria-hidden="true"></span></div>
+    <h1 class="giris-baslik">Hesap oluşturun</h1>
+    <p class="giris-aciklama">Müşteri ya da işletme sahibi olarak kaydolun.</p>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6">{{ form.role.label.text }}</legend>
+        <div class="btn-group w-100" role="group">
+          {% for secenek in form.role %}
+            {{ secenek(class="btn-check", autocomplete="off") }}
+            {{ secenek.label(class="btn btn-outline-primary") }}
+          {% endfor %}
+        </div>
+        {% for hata in form.role.errors %}<div class="text-danger small mt-1">{{ hata }}</div>{% endfor %}
+      </fieldset>
+      {{ alan(form.username, autocomplete="username", autocapitalize="none", spellcheck="false") }}
+      <p class="form-text mt-n2">3-40 karakter: harf, rakam, nokta, alt çizgi ya da tire.</p>
+      {{ alan(form.email, autocomplete="email", type="email") }}
+      {{ alan(form.password, autocomplete="new-password") }}
+      <p class="form-text mt-n2">En az 8 karakter.</p>
+      {{ alan(form.password_confirm, autocomplete="new-password") }}
+      {{ form.submit(class="btn btn-primary w-100") }}
+    </form>
   </div>
+  <p class="giris-alt">Zaten hesabınız var mı? <a href="{{ url_for('auth.login') }}">Giriş yapın</a></p>
 {% endblock %}

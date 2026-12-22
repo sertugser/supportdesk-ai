@@ -1,10 +1,11 @@
 """Sohbet arayüzü (SD-08/A): sayfa ile API'nin bağlantısı ve istemci betiğinin güvenliği.
 
-Tarayıcıdaki davranış (balonlar, yazıyor durumu, rozetler, tekrar dene) Edge
+Tarayıcıdaki davranış (balonlar, yazıyor durumu, araç satırları, tekrar dene) Edge
 headless ile elle doğrulandı; burada sayfanın betiğe verdiği sözleşme ve
 betiğin güvenlik kuralları test edilir.
 """
 import re
+from pathlib import Path
 
 import pytest
 from flask import g
@@ -116,10 +117,49 @@ def test_betik_enter_ile_gonderir_shift_enter_yeni_satir(betik):
     assert 'olay.key === "Enter" && !olay.shiftKey' in betik
 
 
-def test_betik_tum_araclar_icin_rozet_metni_var(betik):
+def test_betik_tum_araclar_icin_etiket_var(betik):
     from app.models import ALL_TOOLS
     for arac in ALL_TOOLS:
         assert f"{arac}:" in betik, arac
+
+
+def test_betik_adimlari_metin_olarak_cizer(betik):
+    assert "veri.data.steps" in betik and "arac-satiri" in betik and "arac-adi" in betik
+    assert "outerHTML" not in betik
+
+
+def test_betik_arac_etiketleri_sunucu_basliklariyla_ayni(betik):
+    """Canlı satırın title metni geçmiş sohbetteki (_tur_ekleri.html) ile aynı."""
+    sablon = (Path(__file__).resolve().parents[1] / "app/templates/customer/_tur_ekleri.html").read_text(encoding="utf-8")
+    etiketler = re.findall(r'"(\w+)": "([^"]+)"', sablon)
+    assert len(etiketler) == 4  # boş eşleşmeyle sahte geçmeyi önler
+    for arac, etiket in etiketler:
+        assert f'{arac}: "{etiket}"' in betik, arac
+    assert "ARAC_ROZETLERI" not in betik and "arac-rozetleri" not in betik
+
+
+def test_betik_oy_grubunu_kartlarin_arkasina_ekler(betik):
+    assert "data-kartlar" in betik and "tur-kartlari" in betik and "data-adimlar" in betik
+
+
+def test_arayuz_betiklerinde_emoji_yok(client):
+    for ad in ("chat.js", "widget.js"):
+        cevap = client.get(f"/static/js/{ad}")
+        kod = cevap.get_data(as_text=True)
+        cevap.close()
+        assert not re.search("[\U0001F300-\U0001FAFF\u2600-\u27BF]", kod), ad
+        assert "createElementNS" in kod and "http://www.w3.org/2000/svg" in kod
+        assert "innerHTML" not in kod
+
+
+def test_sohbet_stilleri_yeni_gorunumde():
+    css = (Path(__file__).resolve().parents[1] / "app/static/css/app.css").read_text(encoding="utf-8")
+    assert ".arac-rozetleri" not in css
+    assert not re.search("[\u2713\u2714]", css)  # kaynak işareti metin karakteri değil, CSS noktası
+    assert re.search(r"\.mesaj-musteri\s*{[^}]*background:\s*var\(--sd-metin\)[^}]*color:\s*var\(--sd-yuzey\)", css)
+    assert re.search(r"\.arac-satiri\s*{[^}]*overflow-wrap:\s*anywhere", css)
+    assert re.search(r"\.arac-satiri\s*{[^}]*var\(--sd-ikinci\)", css)
+    assert re.search(r"\.arac-hata\s*{[^}]*var\(--sd-hata\)", css)
 
 
 def test_betik_hata_ve_tekrar_dene_iceriyor(betik):

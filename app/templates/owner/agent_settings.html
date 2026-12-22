@@ -2,8 +2,12 @@
 {% from "_form_alani.html" import alan %}
 {% block title %}Asistan ayarları · SupportDesk AI{% endblock %}
 {% block content %}
-  <h1 class="h3 mb-2">Asistan ayarları</h1>
-  <p class="text-body-secondary">Asistanın müşterilerinizle nasıl konuşacağını ve neler yapabileceğini belirleyin. Değişiklikler sonraki mesajdan itibaren geçerli olur.</p>
+  <header class="sayfa-basligi">
+    <div class="sayfa-basligi-metin">
+      <h1>Asistan ayarları</h1>
+      <p>Asistanın müşterilerinizle nasıl konuşacağını ve neler yapabileceğini belirleyin. Değişiklikler sonraki mesajdan itibaren geçerli olur.</p>
+    </div>
+  </header>
   <form method="post" novalidate style="max-width: 48rem">
     {{ form.hidden_tag() }}
     <div class="card card-body mb-3">

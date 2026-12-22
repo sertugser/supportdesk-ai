@@ -87,7 +87,7 @@ sequenceDiagram
     end
     L-->>A: cevap, kullanılan araçlar (her adım messages tablosunda)
     A-->>M: {"ok": true, "data": {"answer", "tools_used", "conversation_id"}}
-    M->>M: balon textContent ile eklenir, araç rozetleri gösterilir
+    M->>M: balon textContent ile eklenir, araç satırları ve kartlar gösterilir
 ```
 
 ## Ajan

@@ -3,6 +3,9 @@
   Mesaj gönderme ve listeleme static/js/chat.js ile yapılır (SD-08/A); betik
   yüklenene kadar form kapalıdır. Yalnızca müşteri hesapları sohbet edebilir.
 #}
+{% from "customer/_tur_ekleri.html" import arac_adimlari, tur_kartlari %}
+{# embed ve deneme sayfaları geçmiş çizmez; ekler verilmemişse boş say. #}
+{% set ekler = ekler or {} %}
 {% set musteri = current_user.is_authenticated and current_user.is_customer %}
 <section class="sohbet card shadow-sm" data-sohbet
          data-api="{{ url_for('chat.chat', slug=isletme.slug) }}"
@@ -22,8 +25,11 @@
       {% if mesaj.role == 'user' %}
         <div class="mesaj mesaj-musteri">{{ mesaj.content }}</div>
       {% else %}
+        {% set ek = ekler.get(mesaj.id) %}
+        {{ arac_adimlari(ek) }}
         <div class="mesaj mesaj-asistan" data-mesaj-id="{{ mesaj.id }}"
              {% if mesaj.feedback %}data-oy="{{ mesaj.feedback.rating }}"{% endif %}>{{ mesaj.content }}</div>
+        {{ tur_kartlari(ek) }}
       {% endif %}
     {% else %}
       <div class="mesaj mesaj-asistan">Merhaba! Sipariş durumu, fiyat ve {{ isletme.name }} hakkındaki sorularınızı yazabilirsiniz.</div>

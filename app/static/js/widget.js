@@ -6,6 +6,11 @@
  * Sağ alta yüzen bir düğme ekler; düğmeye basınca işletmenin gömülebilir
  * sohbeti (/b/<slug>/embed) sayfanın içinde bir iframe'de açılır.
  * Kütüphane kullanılmaz; sayfaya HTML olarak metin yazılmaz (textContent).
+ * Düğme simgeleri satır içi SVG'dir (createElementNS); emoji kullanılmaz.
+ *
+ * Sitedeki herhangi bir öğe data-sohbet-ac niteliğiyle sohbeti açabilir (ör. "Sohbetten sorun"
+ * bağlantısı); değer verilirse yalnızca o işletmenin sohbeti açılır. JS yoksa bağlantı kendi
+ * href'ine gider.
  */
 (function () {
   "use strict";
@@ -18,8 +23,18 @@
     return;
   }
   var kok = new URL(betik.src, window.location.href).origin;
-  var renk = betik.getAttribute("data-color") || "#0d6efd";
+  // data-color yoksa SupportDesk kiremidi.
+  var renk = betik.getAttribute("data-color") || "#C4532A";
   var kimlik = "supportdesk-" + slug;
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var GOLGE = "0 0 0 3px #FFFDF9, 0 0 0 4.5px #2B2017, 0 6px 20px rgba(0,0,0,.25)";
+  // Klavye odağında halka büyür: dışta bir açık bir koyu bant daha; açık ve koyu zeminde seçilir.
+  var ODAK_GOLGE = "0 0 0 3px #FFFDF9, 0 0 0 4.5px #2B2017, 0 0 0 7px #FFFDF9, 0 0 0 9.5px #2B2017, 0 6px 20px rgba(0,0,0,.25)";
+  // 24x24 çizgi yolları: kapalıyken konuşma balonu, açıkken X.
+  var SIMGELER = {
+    ac: ["M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"],
+    kapat: ["M6 6l12 12", "M18 6L6 18"]
+  };
   if (document.getElementById(kimlik)) { return; }  // aynı işletme iki kez eklenmesin
 
   function stil(el, ozellikler) {
@@ -53,11 +68,35 @@
   dugme.setAttribute("aria-controls", kimlik + "-pencere");
   pencere.id = kimlik + "-pencere";
   stil(dugme, { width: "60px", height: "60px", borderRadius: "50%", border: "0", cursor: "pointer",
-                background: renk, color: "#fff", fontSize: "26px", lineHeight: "60px",
-                boxShadow: "0 6px 20px rgba(0,0,0,.25)" });
+                background: renk, color: "#fff", padding: "0", display: "inline-flex",
+                alignItems: "center", justifyContent: "center",
+                // Her sitede seçilsin: koyu zeminde açık halka (#FFFDF9, #12301F üzerinde 14:1),
+                // açık zeminde ince koyu dış kenar (#2B2017, krem üzerinde 14:1), altında gölge.
+                boxShadow: "0 0 0 3px #FFFDF9, 0 0 0 4.5px #2B2017, 0 6px 20px rgba(0,0,0,.25)",
+                // Sayfanın odak çizgisi halkanın üstüne binmesin; saydam çizgi yüksek karşıtlık kipinde görünür.
+                outline: "2px solid transparent", outlineOffset: "8px" });
 
-  function dugmeMetni(acik) {
-    dugme.textContent = acik ? "×" : "💬";  // × ya da 💬
+  // Satır içi SVG simge; ekran okuyucudan gizli (adı düğmenin aria-label'ında).
+  function simge(yollar) {
+    var svg = document.createElementNS(SVG_NS, "svg");
+    var nitelikler = { viewBox: "0 0 24 24", width: "28", height: "28", fill: "none",
+                       stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round",
+                       "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false" };
+    for (var ad in nitelikler) {
+      if (Object.prototype.hasOwnProperty.call(nitelikler, ad)) { svg.setAttribute(ad, nitelikler[ad]); }
+    }
+    svg.style.display = "block";
+    for (var i = 0; i < yollar.length; i++) {
+      var yol = document.createElementNS(SVG_NS, "path");
+      yol.setAttribute("d", yollar[i]);
+      svg.appendChild(yol);
+    }
+    return svg;
+  }
+
+  function dugmeIcerigi(acik) {
+    while (dugme.firstChild) { dugme.removeChild(dugme.firstChild); }
+    dugme.appendChild(simge(acik ? SIMGELER.kapat : SIMGELER.ac));
     dugme.setAttribute("aria-label", acik ? "Sohbeti kapat" : "Sohbeti aç");
   }
 
@@ -81,19 +120,44 @@
     }
     pencere.hidden = !acik;
     dugme.setAttribute("aria-expanded", acik ? "true" : "false");
-    dugmeMetni(acik);
+    dugmeIcerigi(acik);
     yerlestir();
     if (mobilMi()) { dugme.style.position = acik ? "fixed" : ""; dugme.style.right = acik ? "16px" : "";
                      dugme.style.top = acik ? "16px" : ""; dugme.style.zIndex = "1"; }
   }
 
   dugme.addEventListener("click", function () { ac(pencere.hidden); });
+  dugme.addEventListener("focus", function () {
+    var klavye = true;
+    try { klavye = dugme.matches(":focus-visible"); } catch (e) { klavye = true; }
+    if (klavye) { dugme.style.boxShadow = ODAK_GOLGE; }
+  });
+  dugme.addEventListener("blur", function () { dugme.style.boxShadow = GOLGE; });
+  // Sitedeki [data-sohbet-ac] öğeleri: tek, devredilmiş dinleyici; paneli açar, odağı sohbete taşır.
+  document.addEventListener("click", function (olay) {
+    var hedef = olay.target && olay.target.closest ? olay.target.closest("[data-sohbet-ac]") : null;
+    if (!hedef) { return; }
+    var istenen = hedef.getAttribute("data-sohbet-ac");
+    if (istenen && istenen !== slug) { return; }
+    olay.preventDefault();
+    ac(true);
+    cerceve.focus();
+  });
   document.addEventListener("keydown", function (olay) {
     if (olay.key === "Escape" && !pencere.hidden) { ac(false); dugme.focus(); }
   });
+  // Odak sohbetin içindeyken Escape iframe'e gider; gomulu.js oradan "kapat" mesajı yollar.
+  // Yalnızca kendi iframe'imizden ve SupportDesk kökeninden gelen mesaj kabul edilir.
+  window.addEventListener("message", function (olay) {
+    if (olay.source !== cerceve.contentWindow || olay.origin !== kok) { return; }
+    var veri = olay.data;
+    if (!veri || veri.supportdesk !== "kapat" || pencere.hidden) { return; }
+    ac(false);
+    dugme.focus();
+  });
   window.addEventListener("resize", function () { if (!pencere.hidden) { yerlestir(); } });
 
-  dugmeMetni(false);
+  dugmeIcerigi(false);
   kapsayici.appendChild(pencere);
   kapsayici.appendChild(dugme);
 
