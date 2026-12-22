@@ -2,9 +2,13 @@
 {% from "owner/_kayit.html" import kayit_durumu, oncelik %}
 {% block title %}Destek kayıtları · SupportDesk AI{% endblock %}
 {% block content %}
-  <h1 class="h3 mb-2">Destek kayıtları</h1>
-  <p class="text-body-secondary">Asistanın çözemediği ya da müşterinin bir yetkiliyle görüşmek istediği konular. Asistan aynı konuşmada ikinci kez kayıt açmaz, mevcut kaydı günceller.</p>
-  <ul class="nav nav-pills flex-nowrap overflow-auto mb-3" aria-label="Duruma göre filtre">
+  <header class="sayfa-basligi">
+    <div class="sayfa-basligi-metin">
+      <h1>Destek kayıtları</h1>
+      <p>Asistanın çözemediği ya da müşterinin bir yetkiliyle görüşmek istediği konular. Asistan aynı konuşmada ikinci kez kayıt açmaz, mevcut kaydı günceller.</p>
+    </div>
+  </header>
+  <ul class="nav nav-pills filtre-cubugu" aria-label="Duruma göre filtre">
     <li class="nav-item"><a class="nav-link{% if not secili %} active{% endif %}" href="{{ url_for('owner_tickets.index') }}">Tümü</a></li>
     {% for kod, ad in statuses.items() %}
       <li class="nav-item">
@@ -14,9 +18,9 @@
     {% endfor %}
   </ul>
   {% if not tickets %}
-    <div class="alert alert-light border">Gösterilecek kayıt yok.</div>
+    <div class="bos-durum">Gösterilecek kayıt yok.</div>
   {% else %}
-    <div class="table-responsive bg-body rounded border">
+    <div class="tablo-kart"><div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead><tr><th>Kod</th><th>Konu</th><th>Müşteri</th><th>Öncelik</th><th>Durum</th><th>Açılış (UTC)</th></tr></thead>
         <tbody>
@@ -32,6 +36,6 @@
           {% endfor %}
         </tbody>
       </table>
-    </div>
+    </div></div>
   {% endif %}
 {% endblock %}

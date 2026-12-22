@@ -1,0 +1,26 @@
+{#
+  Satır içi SVG ikonlar: 24 birimlik çizim alanı, çizgi rengi metinden (currentColor), dolgu yok.
+  Kullanım: {% from "_ikonlar.html" import ikon %} ... {{ ikon("urun") }} ya da {{ ikon("menu", 24) }}
+  İkonlar süs: ekran okuyucudan gizli; anlamı yanındaki metin taşır. Bilinmeyen ad boş çizim verir.
+#}
+{% set _yollar = {
+  "urun": ['<path d="M3.5 7.5 12 3.5l8.5 4-8.5 4z"/>', '<path d="M3.5 7.5v9l8.5 4 8.5-4v-9"/>', '<path d="M12 11.5v9"/>'],
+  "siparis": ['<path d="M6 3.5h12a1 1 0 0 1 1 1v16l-2.5-1.5-2.25 1.5L12 19l-2.25 1.5L7.5 19 5 20.5v-16a1 1 0 0 1 1-1z"/>', '<path d="M9 8.5h6M9 12h6M9 15.5h3.5"/>'],
+  "fiyat": ['<path d="M3.5 12.2V5a1.5 1.5 0 0 1 1.5-1.5h7.2a1.5 1.5 0 0 1 1.06.44l7.3 7.3a1.5 1.5 0 0 1 0 2.12l-7.2 7.2a1.5 1.5 0 0 1-2.12 0l-7.3-7.3a1.5 1.5 0 0 1-.44-1.06z"/>', '<circle cx="8.5" cy="8.5" r="1.5"/>'],
+  "bilgi": ['<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 1 4 17z"/>', '<path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 0 20 17z"/>'],
+  "konusma": ['<path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H9.5L5 20v-3.5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z"/>', '<path d="M8 9h8M8 12.5h5"/>'],
+  "soru": ['<circle cx="12" cy="12" r="8.5"/>', '<path d="M9.6 9.4a2.5 2.5 0 0 1 4.85.85c0 1.7-2.45 2.1-2.45 3.6"/>', '<path d="M12 16.75h.01"/>'],
+  "begenmeme": ['<path d="M3 14h4V3H3z"/>', '<path d="M7 14l4 7c1.7 0 3-1.3 3-3v-3h5a2 2 0 0 0 2-2.3l-1.2-7A2 2 0 0 0 17.8 3H7"/>'],
+  "begeni": ['<path d="M3 10h4v11H3z"/>', '<path d="M7 10l4-7c1.7 0 3 1.3 3 3v3h5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 21H7"/>'],
+  "kayit": ['<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h14A1.5 1.5 0 0 1 20.5 7v2.5a2.5 2.5 0 0 0 0 5V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17v-2.5a2.5 2.5 0 0 0 0-5z"/>', '<path d="M14.5 5.5v2M14.5 11v2M14.5 16.5v2"/>'],
+  "asistan": ['<path d="M11 3.5c.5 3.9 2.1 5.5 6 6-3.9.5-5.5 2.1-6 6-.5-3.9-2.1-5.5-6-6 3.9-.5 5.5-2.1 6-6z"/>', '<path d="M18 15v5M15.5 17.5h5"/>'],
+  "olcum": ['<path d="M3.5 20.5h17"/>', '<path d="M6.5 20.5v-6M10.5 20.5V9M14.5 20.5v-8.5M18.5 20.5V4.5"/>'],
+  "ekle": ['<path d="M8.5 8 4.5 12l4 4M15.5 8l4 4-4 4"/>', '<path d="M13.25 5.5 10.75 18.5"/>'],
+  "ayar": ['<circle cx="12" cy="12" r="3"/>', '<path d="M12 3.5v2.25M12 18.25v2.25M3.5 12h2.25M18.25 12h2.25M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/>'],
+  "cikis": ['<path d="M10 20H6a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 6 4h4"/>', '<path d="M15.5 16.5 20 12l-4.5-4.5M20 12H9.5"/>'],
+  "kisi": ['<circle cx="12" cy="8.5" r="3.75"/>', '<path d="M4.5 20c.9-3.6 3.9-5.75 7.5-5.75s6.6 2.15 7.5 5.75"/>'],
+  "menu": ['<path d="M4 7h16M4 12h16M4 17h16"/>'],
+} %}
+{% macro ikon(ad, boyut=18) -%}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ boyut }}" height="{{ boyut }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="ikon" aria-hidden="true" focusable="false">{% for yol in _yollar.get(ad, []) %}{{ yol | safe }}{% endfor %}</svg>
+{%- endmacro %}

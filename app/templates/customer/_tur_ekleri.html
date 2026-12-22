@@ -1,0 +1,84 @@
+{#
+  Bir turun araç satırları ve kartları (SD-15). Geçmiş sohbet sayfaları bunu
+  sunucuda çizer; canlı sohbette static/js/chat.js aynı işaretlemeyi üretir
+  (KART_CIZICILERI ve ARAC_ETIKETLERI ile sınıf sınıf, metin metin aynı kalmalı).
+  Model ve araç kaynaklı her metin Jinja otomatik kaçışından geçer; |safe yok.
+  Sıra: arac_adimlari(ek) -> asistan balonu -> tur_kartlari(ek).
+#}
+{# Araç adı -> satırın başlığı (chat.js ARAC_ETIKETLERI ile aynı metinler). #}
+{% set ARAC_ETIKETLERI = {
+  "get_order_status": "Sipariş sorgulandı",
+  "estimate_price": "Fiyat hesaplandı",
+  "search_knowledge": "Bilgi bankasında arandı",
+  "create_ticket": "Destek kaydı açıldı",
+} %}
+
+{% macro arac_adimlari(ek) -%}
+  {%- if ek and ek.steps -%}
+  <div class="arac-adimlari" data-adimlar>
+    {%- for adim in ek.steps %}
+    <div class="arac-satiri{% if not adim.ok %} arac-hata{% endif %}"
+         {%- if ARAC_ETIKETLERI.get(adim.tool) %} title="{{ ARAC_ETIKETLERI[adim.tool] }}"{% endif %}>
+      {#- -#}<span class="arac-etiket">Araç</span>
+      {#- -#}<code class="arac-adi">{{ adim.tool }}</code>
+      {%- for anahtar, deger in adim.args.items() -%}
+        <span class="arac-arg">{{ anahtar }}="{{ deger }}"</span>
+      {%- endfor -%}
+      {%- if adim.summary -%}<span class="arac-sonuc">→ {{ adim.summary }}</span>{%- endif -%}
+      {%- if adim.ms is not none -%}<span class="arac-sure">{{ adim.ms }} ms</span>{%- endif -%}
+    </div>
+    {%- endfor %}
+  </div>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro tur_kartlari(ek) -%}
+  {%- if ek and ek.cards -%}
+  <div class="tur-kartlari" data-kartlar>
+    {%- for kart in ek.cards %}
+      {%- if kart.type == "price" %}
+    <div class="kart kart-fiyat">
+      <div class="kart-baslik">Fiyat hesabı · {{ kart.rule }}</div>
+      <ul class="kart-adimlar">
+        {%- for adim in kart.steps %}<li>{{ adim }}</li>{% endfor -%}
+      </ul>
+      <div class="kart-toplam"><span>Tahmini toplam</span><strong>{{ kart.total }}</strong></div>
+      <div class="kart-kaynak">İşletmenin fiyat kuralıyla hesaplandı</div>
+    </div>
+      {%- elif kart.type == "order" %}
+    {#- Şerit sırası: durumun aşama listesindeki yeri; bulunamazsa -1 (hiçbiri "şimdi" olmaz). -#}
+    {%- set sira = namespace(deger=-1) %}
+    {%- for asama in kart.stages %}{% if asama.key == kart.status %}{% set sira.deger = loop.index0 %}{% endif %}{% endfor %}
+    <div class="kart kart-siparis">
+      <div class="kart-baslik">Sipariş {{ kart.reference_code }}
+        {%- if kart.cancelled %}<span class="durum-rozet durum-cancelled ms-2">{{ kart.status_label }}</span>{% endif -%}
+      </div>
+      {%- if not kart.cancelled %}
+      <ol class="kart-serit">
+        {%- for asama in kart.stages -%}
+          {%- if loop.index0 < sira.deger -%}<li class="tamam">{{ asama.label }}</li>
+          {%- elif loop.index0 == sira.deger -%}<li class="simdi" aria-current="step">{{ asama.label }}</li>
+          {%- else -%}<li>{{ asama.label }}</li>{%- endif -%}
+        {%- endfor %}
+      </ol>
+      {%- endif %}
+      <div class="kart-satirlar">
+        {%- if kart.estimated_delivery %}<div>Tahmini teslim: {{ kart.estimated_delivery }}</div>{% endif -%}
+        {%- if kart.total %}<div>Tutar: {{ kart.total }}</div>{% endif -%}
+      </div>
+      <div class="kart-kaynak">Sipariş kaydından okundu</div>
+    </div>
+      {%- elif kart.type == "ticket" %}
+    <div class="kart kart-kayit">
+      <div class="kart-baslik">Destek kaydı {{ kart.reference_code }}{{ " açıldı" if kart.created else " güncellendi" }}</div>
+      <div class="kart-satirlar">İşletme size en kısa sürede dönüş yapacak.</div>
+    </div>
+      {%- elif kart.type == "knowledge" %}
+    <div class="kart kart-bilgi">
+      <div class="kart-kaynak">Kaynak: işletmenin bilgi kaydı “{{ kart.title }}”</div>
+    </div>
+      {%- endif %}
+    {%- endfor %}
+  </div>
+  {%- endif -%}
+{%- endmacro %}

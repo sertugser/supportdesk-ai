@@ -1,13 +1,35 @@
-"""İşletme paneli: konuşma geçmişi, asistanın adımları (SD-11/B), 👎 alan cevaplar
+"""İşletme paneli: konuşma geçmişi, asistanın adımları (SD-11/B), beğenilmeyen cevaplar
 (SD-11/C) ve cevaplanamayan sorular raporu (SD-11/D)."""
-from flask import Blueprint, abort, render_template
+from flask import Blueprint, abort, current_app, render_template
 from flask_login import current_user
 
+from ..extensions import db
 from ..services import agent_log, feedback, reports
 from ._owner import KIMLIK, yalnizca_isletme_sahibi
 
 bp = Blueprint("owner_conversations", __name__, url_prefix="/owner/conversations")
 bp.before_request(yalnizca_isletme_sahibi)
+
+
+@bp.app_context_processor
+def olumsuz_oy_sayisi():
+    """Yan menü rozeti: beğenilmeyen cevap sayısı, yalnızca işletmesi olan sahip için.
+
+    Sayım hata verirse menü yine çizilir: rozet gizlenir (0), hata günlüğe yazılır ve yarım
+    kalan işlem geri alınır (sayfanın geri kalanı veritabanını okuyabilsin).
+    """
+    def sayi():
+        if not (current_user.is_authenticated and current_user.is_owner
+                and current_user.business is not None):
+            return 0
+        try:
+            return feedback.counts(business_id=current_user.business.id)["olumsuz"]
+        except Exception:
+            current_app.logger.exception("Beğenilmeyen cevap sayısı alınamadı")
+            db.session.rollback()
+            return 0
+
+    return {"olumsuz_oy_sayisi": sayi}
 
 
 @bp.get("")

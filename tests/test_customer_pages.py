@@ -30,7 +30,8 @@ def veri(app):
     def konusma(isletme, musteri, *satirlar):
         k = Conversation(business_id=isletme.id, customer_id=musteri.id, title=satirlar[0][1])
         for rol, metin, *arac in satirlar:
-            k.messages.append(Message(role=rol, content=metin, tool_name=arac[0] if arac else None))
+            k.messages.append(Message(role=rol, content=metin, tool_name=arac[0] if arac else None,
+                                      **(arac[1] if len(arac) > 1 else {})))
         db.session.add(k)
         db.session.commit()
         return k.id
@@ -42,7 +43,13 @@ def veri(app):
         "s_mehmet_a": siparis(a, mehmet, "Mehmet drone"),
         "k_ayse_a": konusma(a, ayse, ("user", "PL-0001 nerede?"),
                             ("assistant", "", "get_order_status"),
-                            ("tool", "Sipariş basılıyor", "get_order_status"),
+                            ("tool", "Sipariş basılıyor", "get_order_status", {
+                                "tool_args": {"reference_code": "<img src=x onerror=alert(1)>"},
+                                "tool_result": {"ok": True, "message": "", "data": {
+                                    "reference_code": "PL-0001", "status": "printing",
+                                    "status_label": "Basılıyor", "total": "10,00 TL",
+                                    "estimated_delivery": "2026-12-18"}},
+                                "duration_ms": 5}),
                             ("assistant", "Siparişiniz basılıyor.")),
         "k_ayse_b": konusma(b, ayse, ("user", "Defter fiyatı?"), ("assistant", "45 TL.")),
         "k_mehmet_a": konusma(a, mehmet, ("user", "Mehmet'in gizli sorusu"),
@@ -96,11 +103,10 @@ def test_sohbetlerim_yalnizca_kendi_konusmalari(app, veri):
     assert "Mehmet" not in html
 
 
-def test_sohbet_detayi_arac_adimlarini_gostermez(app, veri):
+def test_sohbet_detayi_ham_arac_sonucunu_gostermez(app, veri):
     html = _giris(app).get(f"/me/chats/{veri['k_ayse_a']}").get_data(as_text=True)
     assert "PL-0001 nerede?" in html and "Siparişiniz basılıyor." in html
-    assert "Sipariş basılıyor" not in html.replace("Siparişiniz basılıyor", "")  # araç sonucu
-    assert "get_order_status" not in html
+    assert "Sipariş basılıyor" not in html.replace("Siparişiniz basılıyor", "")  # ham araç sonucu
     assert f'href="/b/printlab-3d?c={veri["k_ayse_a"]}"' in html
 
 
@@ -157,3 +163,86 @@ def test_betik_onceki_konusma_kimligini_okur(client):
     kod = cevap.get_data(as_text=True)
     cevap.close()
     assert 'getAttribute("data-konusma")' in kod
+
+
+def test_sohbet_detayinda_arac_satiri_ve_kart(app, veri):
+    html = _giris(app).get(f"/me/chats/{veri['k_ayse_a']}").get_data(as_text=True)
+    assert 'class="arac-satiri"' in html and "get_order_status" in html and "5 ms" in html
+    assert 'title="Sipariş sorgulandı"' in html
+    assert 'class="kart kart-siparis"' in html
+    assert "<img src=x" not in html and "&lt;img src=x" in html
+    assert html.index("arac-satiri") < html.index("mesaj-asistan") < html.index("kart-siparis")
+
+
+def test_sohbet_detayinda_siparis_seridi_chat_js_ile_ayni(app, veri):
+    html = _giris(app).get(f"/me/chats/{veri['k_ayse_a']}").get_data(as_text=True)
+    assert '<li class="tamam">Hazırlanıyor</li>' in html
+    assert '<li class="simdi" aria-current="step">Basılıyor</li>' in html
+    assert "Tahmini teslim: 18.12.2026" in html and "Tutar: 10,00 TL" in html
+    assert "Sipariş kaydından okundu" in html
+
+
+def test_devam_eden_sohbette_arac_satiri(app, veri):
+    html = _giris(app).get(f"/b/printlab-3d?c={veri['k_ayse_a']}").get_data(as_text=True)
+    assert 'class="arac-satiri"' in html and 'data-kartlar' in html and 'data-adimlar' in html
+    assert html.index("arac-satiri") < html.index("mesaj-asistan") < html.index("kart-siparis")
+
+
+def test_yeni_sohbette_ve_turu_olmayan_konusmada_arac_alani_yok(app, veri):
+    istemci = _giris(app)
+    for adres in ("/b/printlab-3d", f"/me/chats/{veri['k_ayse_b']}", "/b/kagit-kosesi/embed"):
+        html = istemci.get(adres).get_data(as_text=True)
+        assert "data-adimlar" not in html and "data-kartlar" not in html, adres
+
+
+def test_baska_musterinin_sohbet_adimlari_gorunmez(app, veri):
+    mehmet = _giris(app, "mehmet")
+    assert mehmet.get(f"/me/chats/{veri['k_ayse_a']}").status_code == 404
+    html = mehmet.get(f"/me/chats/{veri['k_mehmet_a']}").get_data(as_text=True)
+    assert "Mehmet&#39;e özel cevap" in html or "Mehmet'e özel cevap" in html
+    assert "get_order_status" not in html and "onerror" not in html and "PL-0001" not in html
+
+
+def test_ekler_hatasi_sayfayi_dusurmez(app, veri, monkeypatch):
+    from app.services import chat_cards
+
+    def bozuk(**_):
+        raise RuntimeError("bozuk")
+
+    monkeypatch.setattr(chat_cards, "conversation_extras", bozuk)
+    istemci = _giris(app)
+    for adres in (f"/me/chats/{veri['k_ayse_a']}", f"/b/printlab-3d?c={veri['k_ayse_a']}"):
+        cevap = istemci.get(adres)
+        assert cevap.status_code == 200, adres
+        html = cevap.get_data(as_text=True)
+        assert "Siparişiniz basılıyor." in html and "data-adimlar" not in html
+
+
+def _makro(app, ek):
+    from flask import render_template_string
+    with app.test_request_context():
+        return render_template_string(
+            '{% from "customer/_tur_ekleri.html" import arac_adimlari, tur_kartlari %}'
+            "{{ arac_adimlari(ek) }}|{{ tur_kartlari(ek) }}", ek=ek)
+
+
+def test_tur_ekleri_hata_satiri_ve_diger_kartlar(app):
+    html = _makro(app, {"steps": [
+        {"tool": "get_order_status", "args": {}, "summary": "", "ok": False, "ms": None},
+        {"tool": "bilinmeyen", "args": {}, "summary": "x", "ok": True, "ms": 12}],
+        "cards": [
+            {"type": "price", "rule": "PLA", "total": "425,00 TL", "steps": ["Temel: 50,00 TL"]},
+            {"type": "ticket", "reference_code": "T-1", "created": False},
+            {"type": "knowledge", "title": "İade <b>"},
+            {"type": "order", "reference_code": "PL-9", "status": "cancelled",
+             "status_label": "İptal", "estimated_delivery": None, "total": "", "stages": [],
+             "cancelled": True}]})
+    assert 'class="arac-satiri arac-hata"' in html and "arac-sure" in html.split("|")[0]
+    assert 'class="arac-satiri"><span class="arac-etiket">' in html  # bilinmeyen araç: başlık yok
+    assert html.count("arac-sonuc") == 1 and html.count("arac-sure") == 1  # boş özet/ms yok
+    assert '<div class="kart-toplam"><span>Tahmini toplam</span><strong>425,00 TL</strong></div>' in html
+    assert "Destek kaydı T-1 güncellendi" in html
+    assert "Kaynak: işletmenin bilgi kaydı “İade &lt;b&gt;”" in html
+    assert '<span class="durum-rozet durum-cancelled ms-2">İptal</span>' in html and "kart-serit" not in html
+    assert "text-bg-danger" not in html
+    assert _makro(app, {}) == "|" and _makro(app, None) == "|"

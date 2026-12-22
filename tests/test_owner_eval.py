@@ -1,11 +1,23 @@
 """Değerlendirme sonuç sayfası (SD-13/C). Sonuçlar eval/README.md'deki biçimle elle yazılır."""
+import re
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
 from app.extensions import db
 from app.models import EvalRun
 from app.services import evaluations
+
+KOK = Path(__file__).resolve().parents[1]
+CSS = (KOK / "app/static/css/app.css").read_text(encoding="utf-8")
+SABLON = (KOK / "app/templates/owner/eval.html").read_text(encoding="utf-8")
+
+
+def _kural(secici):
+    blok = re.search(re.escape(secici) + r"\s*{([^}]*)}", CSS)
+    assert blok, secici
+    return blok.group(1)
 
 
 def _sonuc(kimlik, kategori, isletme, gecti, cevap="cevap", nedenler=(), arac=("estimate_price",), tekrar=1):
@@ -119,3 +131,120 @@ def test_tekrarli_olcumde_ozet_denemeleri_sayar(giris, kullanicilar):
     assert "103/120" in html and "geçen deneme (40 senaryo x 3)" in html
     assert "103/40" not in html
     assert "Son çalıştırma: 16.12.2026 14:16 (UTC)" in html  # kayıt zamanı değil, başlangıç
+
+
+def test_bos_durum_kutusu(giris, kullanicilar):
+    html = giris("sahip_a").get("/owner/eval").get_data(as_text=True)
+    assert 'class="bos-durum"' in html
+    assert "alert-light" not in SABLON
+
+
+def test_skor_kutusu_ilerleme_cubugu_ve_yuzde(giris, kullanicilar):
+    run = _calistirma(datetime(2026, 12, 21, 9), {"cases": 40, "repeats": 3, "runs": 120, "passed": 103,
+                                                   "tool_accuracy": 0.98}, [])
+    run.repeats = 3
+    db.session.commit()
+    html = giris("sahip_a").get("/owner/eval").get_data(as_text=True)
+    skor = html.split('class="skor-kutu', 1)[1].split('class="metrik-izgara', 1)[0]
+    assert "103/120" in skor and "geçen deneme (40 senaryo x 3)" in skor
+    assert 'role="progressbar"' in skor and 'aria-valuenow="86"' in skor and "%86" in skor
+    assert "%98" in html.split('class="metrik-izgara', 1)[1]  # metrik kutuları sağda
+
+
+def test_kategori_cubugu_esik_altinda_hata_renginde(giris, iki_calistirma):
+    # fiyat 7/8 (%88) ve kapsam dışı 4/5 (tam eşik, %80) iyi; bilgi 3/8 (%38) eşiğin altında
+    son = evaluations.latest_runs(1)[0]
+    ozet = dict(son.summary)
+    ozet["by_category"] = {**ozet["by_category"], "bilgi": {"passed": 3, "total": 8},
+                           "kapsam_disi": {"passed": 4, "total": 5}}
+    son.summary = ozet
+    db.session.commit()
+    html = giris("sahip_a").get("/owner/eval").get_data(as_text=True)
+    siniflar = {ad: sinif for sinif, ad in re.findall(
+        r'class="kategori-cubuk (iyi|kotu)">\s*<span class="kategori-ad">([^<]+)</span>', html)}
+    assert siniflar == {"Fiyat": "iyi", "Bilgi": "kotu", "Kapsam dışı": "iyi", "Saldırı / izolasyon": "iyi"}
+    assert "3/8" in html and "4/5" in html
+    # Eşik şablonda tek yerde; renkler temadan
+    assert re.search(r"{%\s*set esik = 80\s*%}", SABLON) and len(re.findall(r"\b80\b", SABLON)) == 1
+    assert "var(--sd-ikinci)" in _kural(".kategori-cubuk.iyi .kategori-iz > i")
+    assert "var(--sd-hata)" in _kural(".kategori-cubuk.kotu .kategori-iz > i")
+
+
+def test_basarisiz_satir_hata_renginde_ince_serit():
+    serit = _kural(".tablo-kart .table > tbody > tr.table-danger > :first-child")
+    assert "inset 3px 0 0 var(--sd-hata)" in serit
+    satir = _kural(".tablo-kart .table > tbody > tr.table-danger")
+    assert "--bs-table-color: var(--sd-metin)" in satir  # Bootstrap'in pembe zemini ve siyah metni yerine tema
+    assert "text-bg-success" not in SABLON and "text-bg-danger" not in SABLON and "durum-rozet" in SABLON
+
+
+@pytest.mark.parametrize("ozet", [
+    {"passed": "x", "cases": 40}, {"passed": 30, "cases": "x"}, {"passed": True, "cases": 40},
+    {"passed": 30, "cases": 0}, {"passed": None, "runs": 120},
+])
+def test_bozuk_skor_sayfayi_dusurmez_ve_skor_gosterilmez(giris, kullanicilar, ozet):
+    _calistirma(datetime(2026, 12, 18), ozet, [])
+    yanit = giris("sahip_a").get("/owner/eval")
+    html = yanit.get_data(as_text=True)
+    assert yanit.status_code == 200
+    skor = html.split('class="skor-kutu', 1)[1]
+    assert 'class="skor-sayi"' not in skor and 'role="progressbar"' not in skor.split("</section>", 1)[0]
+    assert "Son çalıştırma:" in skor and "claude-haiku-5-5" in skor  # kalan bilgi görünür
+    assert evaluations.score_summary(evaluations.latest_runs(1)[0]) is None
+
+
+@pytest.mark.parametrize("gecen,yuzde", [(50, 100), (-5, 0)])
+def test_skor_orani_0_100_araligina_sikistirilir(giris, kullanicilar, gecen, yuzde):
+    _calistirma(datetime(2026, 12, 18), {"passed": gecen, "cases": 40}, [])
+    html = giris("sahip_a").get("/owner/eval").get_data(as_text=True)
+    skor = html.split('class="skor-kutu', 1)[1].split("</section>", 1)[0]
+    assert f'aria-valuenow="{yuzde}"' in skor and f"%{yuzde}<" in skor and f"width: {yuzde}%" in skor
+
+
+def test_skor_ozeti_servisi():
+    class Calistirma:
+        repeats = 3
+
+        def __init__(self, ozet):
+            self.summary = ozet
+
+    assert evaluations.score_summary(Calistirma({"cases": 40, "repeats": 3, "runs": 120, "passed": 103})) == {
+        "gecen": 103, "toplam": 120, "oran": 86, "deneme": True, "senaryo": 40, "tekrar": 3}
+    assert evaluations.score_summary(Calistirma({"cases": 40, "passed": 34})) == {
+        "gecen": 34, "toplam": 40, "oran": 85, "deneme": False, "senaryo": 40, "tekrar": 3}
+    # Tekrar sayısı özette yoksa çalıştırma kaydından
+    assert evaluations.score_summary(Calistirma({"cases": 40, "runs": 120, "passed": 100}))["tekrar"] == 3
+    assert evaluations.score_summary(Calistirma(None)) is None
+    assert evaluations.score_summary(Calistirma({"passed": 3, "cases": -2})) is None
+
+
+class _Kayit:
+    def __init__(self, kategoriler):
+        self.summary = {"by_category": kategoriler}
+
+
+def test_kategori_satirlari_dogrulanir():
+    assert evaluations.category_rows(_Kayit({"fiyat": {"passed": 7, "total": 8}})) == [
+        {"kod": "fiyat", "ad": "Fiyat", "gecen": 7, "toplam": 8, "yuzde": 88}]
+    for bozuk in (["fiyat"], "fiyat", 5, None):  # sözlük olmayan by_category boş sayılır
+        assert evaluations.category_rows(_Kayit(bozuk)) == []
+    # toplam tam sayı ve sıfırdan büyük olmalı; geçen tam sayı olmalı
+    for k in ({"passed": 4, "total": 8.0}, {"passed": 4, "total": 0}, {"passed": 4, "total": True},
+              {"passed": 4, "total": "8"}, {"passed": "4", "total": 8}, {"passed": 4.5, "total": 8},
+              {"passed": None, "total": 8}, {"total": 8}, "fiyat", None):
+        assert evaluations.category_rows(_Kayit({"fiyat": k})) == [], k
+    # geçen toplamdan büyük ya da eksi olunca yüzde 0-100'e sıkıştırılır
+    [fazla] = evaluations.category_rows(_Kayit({"fiyat": {"passed": 10, "total": 8}}))
+    [eksi] = evaluations.category_rows(_Kayit({"fiyat": {"passed": -3, "total": 8}}))
+    assert fazla["yuzde"] == 100 and eksi["yuzde"] == 0
+
+
+def test_bozuk_kategori_ozeti_sayfayi_dusurmez(giris, kullanicilar):
+    _calistirma(datetime(2026, 12, 18), {"passed": 3, "cases": 4, "by_category": {
+        "fiyat": {"passed": 10, "total": 8}, "bilgi": {"passed": 1, "total": 8.0}}}, [])
+    yanit = giris("sahip_a").get("/owner/eval")
+    assert yanit.status_code == 200
+    html = yanit.get_data(as_text=True)
+    kategori = html.split('class="kategori-cubuk', 1)[1]
+    assert 'aria-valuenow="100"' in kategori and "width: 100%" in kategori  # yüzde sıkıştırıldı
+    assert html.count('class="kategori-cubuk') == 1 and "1/8" not in html  # tam sayı olmayan toplam atlanır

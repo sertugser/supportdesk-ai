@@ -22,17 +22,21 @@ SupportDesk AI, işletmenin kendi sitesine tek satırla eklediği bir destek soh
 
 ## Ekranda SupportDesk AI
 
-[![PrintLab 3D örnek sitesinde açık sohbet penceresi: müşteri sorusu, asistanın cevabı, sipariş aşama kartı](docs/images/musteri-widget.png)](docs/images/musteri-widget.png)
+[![PrintLab 3D örnek sitesinde açık sohbet penceresi: asistanın çağırdığı iki araç, cevabı ve sipariş aşama kartı](docs/images/musteri-widget.png)](docs/images/musteri-widget.png)
 
-Örnek işletme sitesinde sağ alttaki sohbet düğmesi. Cevabın altındaki kartlar asistanın bu turda araçtan aldığı gerçek veridir: sipariş aşaması sipariş kaydından okunur, onun altında fiyat hesabının adımları işletmenin fiyat kuralından gelir. Model bu sayıları kendisi yazmaz.
+Örnek işletme sitesinde sağ alttaki sohbet düğmesi. Cevabın üstündeki araç satırları asistanın bu turda neye baktığını gösterir: hangi aracı hangi argümanla çağırdı, ne döndü, ne kadar sürdü. Altındaki kartlar araçtan gelen gerçek veridir: sipariş aşaması sipariş kaydından okunur, fiyat hesabının adımları işletmenin fiyat kuralından gelir. Model bu sayıları kendisi yazmaz.
 
-| Müşteri · yeni sohbette öneri soruları | Ana sayfa · bir soru nasıl cevaplanır? |
+| Ana sayfa | Ana sayfa · bir soru nasıl cevaplanır? |
 | :---: | :---: |
-| [![Müşterinin kendi siparişi ve işletmenin verisinden kurulan dört öneri sorusu](docs/images/oneri-dugmeleri.png)](docs/images/oneri-dugmeleri.png) | [![Dört adımlı akış: müşteri sorar, model aracı seçer, sunucu veriyi getirir, asistan cevaplar](docs/images/ana-sayfa-akis.png)](docs/images/ana-sayfa-akis.png) |
+| [![Ana sayfa: başlık, son ölçüm sonucu ve araç satırlı örnek sohbet](docs/images/ana-sayfa.png)](docs/images/ana-sayfa.png) | [![Dört adımlı akış: müşteri sorar, model aracı seçer, sunucu veriyi getirir, asistan cevaplar](docs/images/ana-sayfa-akis.png)](docs/images/ana-sayfa-akis.png) |
+| **Müşteri · yeni sohbette öneri soruları** | **Örnek işletme sitesi · Kağıt Köşesi** |
+| [![Müşterinin kendi siparişi ve işletmenin verisinden kurulan dört öneri sorusu](docs/images/oneri-dugmeleri.png)](docs/images/oneri-dugmeleri.png) | [![Kağıt Köşesi örnek sitesi: kırtasiye ve baskı merkezi](docs/images/ornek-kagit.png)](docs/images/ornek-kagit.png) |
 | **İşletme paneli · konuşmanın araç adımları** | **İşletme paneli · kaydetmeden fiyat hesabı** |
 | [![Bir konuşmada asistanın çağırdığı araçlar, argümanları ve sonuçları](docs/images/panel-konusma.png)](docs/images/panel-konusma.png) | [![PLA baskı kuralında 200 gram ve 3 saat için 425 TL canlı hesap](docs/images/panel-fiyat.png)](docs/images/panel-fiyat.png) |
-| **İşletme paneli · değerlendirme sonuçları** | **İşletme paneli · destek kayıtları** |
-| [![40 senaryo x 3 tekrar ölçümün metrikleri ve kategori çubukları](docs/images/panel-degerlendirme.png)](docs/images/panel-degerlendirme.png) | [![Asistanın açtığı yüksek öncelikli destek kaydı](docs/images/panel-kayitlar.png)](docs/images/panel-kayitlar.png) |
+| **İşletme paneli · değerlendirme sonuçları** | **İşletme paneli · siparişler** |
+| [![40 senaryo x 3 tekrar ölçümün skoru, metrikleri ve kategori çubukları](docs/images/panel-degerlendirme.png)](docs/images/panel-degerlendirme.png) | [![Sipariş listesi: durum süzgeci ve durum rozetleri](docs/images/panel-siparisler.png)](docs/images/panel-siparisler.png) |
+| **İşletme paneli · destek kayıtları** | |
+| [![Asistanın açtığı yüksek öncelikli destek kaydı](docs/images/panel-kayitlar.png)](docs/images/panel-kayitlar.png) | |
 
 Ekran görüntüleri demo verisiyle alındı (`python scripts/seed.py --reset`). Değerlendirme sayfasındaki sayılar Gemini ile yapılan gerçek ölçümdür ([aşağıda](#ölçüm-sonuçları)). Kişisel veri yoktur.
 
@@ -67,7 +71,7 @@ sequenceDiagram
     J->>L: araç sonucu (veri)
     L-->>J: "Siparişiniz kargoya verildi..."
     J-->>A: cevap + bu turun kartları
-    A-->>M: cevap, kartlar, araç rozetleri
+    A-->>M: cevap, kartlar, araç adımları
 ```
 
 Temel kural: **modele veri erişimi verilmez, araç verilir.** Araçlar işletme ve müşteri kimliğini oturumdan alır; model argümana `business_id` koysa bile şema doğrulamasında atılır.
@@ -76,19 +80,20 @@ Temel kural: **modele veri erişimi verilmez, araç verilir.** Araçlar işletme
 
 **Müşteri için**
 - İşletmenin sitesine tek satırla eklenen sohbet düğmesi (`widget.js`) ve işletmeye özel sohbet sayfası `/b/<slug>`.
+- Her araç çağrısı cevabın üstünde bir araç satırı olarak görünür: araç, argüman, kısa sonuç ve süre (eski sohbetlerde de).
 - Cevabın altında araçtan gelen kartlar: sipariş aşama şeridi, fiyat hesabının adımları, açılan destek kaydı, bilginin kaynağı.
-- Yeni sohbette müşterinin kendi verisinden öneri soruları; cevaplara 👍/👎.
+- Yeni sohbette müşterinin kendi verisinden öneri soruları; cevaplara olumlu ya da olumsuz oy.
 - Siparişlerim, Sohbetlerim ve eski bir sohbete kaldığı yerden devam.
 
 **İşletme için**
 - Ürünler, siparişler ve sipariş durumu; bilgi ve SSS (asistanın göreceği sonuçların önizlemesiyle).
 - Fiyat kuralları ve kaydetmeden canlı hesap; hesap asistanın kullandığı motorla yapılır.
-- Destek kayıtları, menüde açık kayıt sayısı.
+- Yan menü; destek kayıtları ve açık kayıt sayısı.
 - Konuşma geçmişi: her turda asistanın çağırdığı araçlar, argümanlar, sonuçlar, süre ve token.
-- Cevaplanamayan sorular raporu ve 👎 alan cevaplar.
+- Cevaplanamayan sorular raporu ve beğenilmeyen cevaplar.
 - Asistan ayarları: ton, çalışma saatleri, "asla yapma" kuralları, araçları aç/kapat.
 - "Sitene ekle": kopyalanabilir kod ve canlı önizleme.
-- Değerlendirme sonuçları: metrikler, kategori çubukları, önceki ölçümle karşılaştırma.
+- Değerlendirme sonuçları: skor, metrikler, kategori çubukları, önceki ölçümle karşılaştırma.
 
 **Asistan**
 - Araç kullanan ajan: en fazla 5 tur, süre bütçesi, aynı araç tekrarında durur, her adım veritabanına yazılır.
