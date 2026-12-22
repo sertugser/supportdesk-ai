@@ -4,9 +4,9 @@
 {% block content %}
   <h1 class="h3 mb-3">Siparişlerim</h1>
   {% if not orders %}
-    <div class="alert alert-light border">Henüz siparişiniz yok. Bir işletmeden sipariş verdiğinizde burada görünür.</div>
+    <div class="bos-durum">Henüz siparişiniz yok. Bir işletmeden sipariş verdiğinizde burada görünür.</div>
   {% else %}
-    <div class="table-responsive bg-body rounded border">
+    <div class="tablo-kart"><div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr><th>Kod</th><th>İşletme</th><th>Durum</th><th>Tahmini teslim</th><th class="text-end">Toplam</th></tr>
@@ -23,6 +23,6 @@
           {% endfor %}
         </tbody>
       </table>
-    </div>
+    </div></div>
   {% endif %}
 {% endblock %}

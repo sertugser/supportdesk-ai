@@ -51,7 +51,7 @@
     {%- for asama in kart.stages %}{% if asama.key == kart.status %}{% set sira.deger = loop.index0 %}{% endif %}{% endfor %}
     <div class="kart kart-siparis">
       <div class="kart-baslik">Sipariş {{ kart.reference_code }}
-        {%- if kart.cancelled %}<span class="badge text-bg-danger ms-2">{{ kart.status_label }}</span>{% endif -%}
+        {%- if kart.cancelled %}<span class="durum-rozet durum-cancelled ms-2">{{ kart.status_label }}</span>{% endif -%}
       </div>
       {%- if not kart.cancelled %}
       <ol class="kart-serit">

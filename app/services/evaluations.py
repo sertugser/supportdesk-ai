@@ -42,6 +42,42 @@ def _tam_sayi(deger):
     return int(deger) if deger is not None else None
 
 
+def _gecen_toplam(ozet):
+    """Özetten (geçen, toplam) tam sayıları; kullanılamazsa None.
+
+    toplam: deneme sayısı (runs), yoksa senaryo sayısı (cases); sıfırdan büyük olmalı.
+    Metin, bool ve eksik değer reddedilir.
+    """
+    gecen = _tam_sayi(ozet.get("passed"))
+    toplam = _tam_sayi(ozet.get("runs"))
+    if toplam is None:
+        toplam = _tam_sayi(ozet.get("cases"))
+    if gecen is None or toplam is None or toplam <= 0:
+        return None
+    return gecen, toplam
+
+
+def score_summary(son):
+    """Değerlendirme sayfasının skor kutusu için doğrulanmış değerler; kullanılamazsa None.
+
+    {"gecen", "toplam", "oran", "deneme", "senaryo", "tekrar"}. oran: yüzde, tam sayı, 0-100'e
+    sıkıştırılır (bozuk kayıtta geçen toplamdan büyük ya da eksi olabilir). deneme: toplam
+    senaryo sayısından farklıysa (tekrarlı ölçüm) True. senaryo: cases; tekrar: özetteki
+    repeats, yoksa çalıştırma kaydındaki; ikisi de geçersizse None.
+    """
+    ozet = (son.summary if son else None) or {}
+    if not isinstance(ozet, dict):
+        return None
+    sayilar = _gecen_toplam(ozet)
+    if sayilar is None:
+        return None
+    gecen, toplam = sayilar
+    senaryo = _tam_sayi(ozet.get("cases"))
+    tekrar = _tam_sayi(ozet.get("repeats")) or _tam_sayi(son.repeats)
+    return {"gecen": gecen, "toplam": toplam, "oran": min(100, max(0, round(100 * gecen / toplam))),
+            "deneme": toplam != senaryo, "senaryo": senaryo, "tekrar": tekrar}
+
+
 def home_summary():
     """Ana sayfadaki ölçüm satırı için en son çalıştırmanın özeti; yoksa None.
 
@@ -54,12 +90,10 @@ def home_summary():
     if not son:
         return None
     ozet = son[0].summary or {}
-    gecen = _tam_sayi(ozet.get("passed"))
-    toplam = _tam_sayi(ozet.get("runs"))
-    if toplam is None:
-        toplam = _tam_sayi(ozet.get("cases"))
-    if gecen is None or not toplam:
+    sayilar = _gecen_toplam(ozet)
+    if sayilar is None:
         return None
+    gecen, toplam = sayilar
     zaman = son[0].finished_at or son[0].created_at
     return {"passed": gecen, "total": toplam,
             "date": zaman.strftime("%d.%m.%Y") if zaman else None,
@@ -85,14 +119,21 @@ def metric_rows(son, onceki=None):
 
 def category_rows(son):
     """Kategori başına geçen/toplam (çubuklar için)."""
-    kategoriler = (son.summary or {}).get("by_category") or {}
+    ozet = (son.summary if son else None) or {}
+    kategoriler = ozet.get("by_category") if isinstance(ozet, dict) else None
+    if not isinstance(kategoriler, dict):
+        return []
     satirlar = []
     for kod, ad in KATEGORILER.items():
-        k = kategoriler.get(kod) or {}
-        toplam, gecen = _sayi(k.get("total")), _sayi(k.get("passed"))
-        if toplam:
-            satirlar.append({"kod": kod, "ad": ad, "gecen": gecen or 0, "toplam": toplam,
-                             "yuzde": round(100 * (gecen or 0) / toplam)})
+        k = kategoriler.get(kod)
+        if not isinstance(k, dict):
+            continue
+        # Skordaki gibi: toplam ve geçen gerçek tam sayı olmalı (8.0, metin, bool olmaz), toplam > 0.
+        toplam, gecen = k.get("total"), k.get("passed")
+        if not all(isinstance(d, int) and not isinstance(d, bool) for d in (toplam, gecen)) or toplam <= 0:
+            continue
+        satirlar.append({"kod": kod, "ad": ad, "gecen": gecen, "toplam": toplam,
+                         "yuzde": min(100, max(0, round(100 * gecen / toplam)))})
     return satirlar
 
 

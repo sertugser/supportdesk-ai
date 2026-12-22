@@ -7,6 +7,10 @@
  * sohbeti (/b/<slug>/embed) sayfanın içinde bir iframe'de açılır.
  * Kütüphane kullanılmaz; sayfaya HTML olarak metin yazılmaz (textContent).
  * Düğme simgeleri satır içi SVG'dir (createElementNS); emoji kullanılmaz.
+ *
+ * Sitedeki herhangi bir öğe data-sohbet-ac niteliğiyle sohbeti açabilir (ör. "Sohbetten sorun"
+ * bağlantısı); değer verilirse yalnızca o işletmenin sohbeti açılır. JS yoksa bağlantı kendi
+ * href'ine gider.
  */
 (function () {
   "use strict";
@@ -19,9 +23,13 @@
     return;
   }
   var kok = new URL(betik.src, window.location.href).origin;
-  var renk = betik.getAttribute("data-color") || "#0d6efd";
+  // data-color yoksa SupportDesk kiremidi.
+  var renk = betik.getAttribute("data-color") || "#C4532A";
   var kimlik = "supportdesk-" + slug;
   var SVG_NS = "http://www.w3.org/2000/svg";
+  var GOLGE = "0 0 0 3px #FFFDF9, 0 0 0 4.5px #2B2017, 0 6px 20px rgba(0,0,0,.25)";
+  // Klavye odağında halka büyür: dışta bir açık bir koyu bant daha; açık ve koyu zeminde seçilir.
+  var ODAK_GOLGE = "0 0 0 3px #FFFDF9, 0 0 0 4.5px #2B2017, 0 0 0 7px #FFFDF9, 0 0 0 9.5px #2B2017, 0 6px 20px rgba(0,0,0,.25)";
   // 24x24 çizgi yolları: kapalıyken konuşma balonu, açıkken X.
   var SIMGELER = {
     ac: ["M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"],
@@ -62,7 +70,11 @@
   stil(dugme, { width: "60px", height: "60px", borderRadius: "50%", border: "0", cursor: "pointer",
                 background: renk, color: "#fff", padding: "0", display: "inline-flex",
                 alignItems: "center", justifyContent: "center",
-                boxShadow: "0 6px 20px rgba(0,0,0,.25)" });
+                // Her sitede seçilsin: koyu zeminde açık halka (#FFFDF9, #12301F üzerinde 14:1),
+                // açık zeminde ince koyu dış kenar (#2B2017, krem üzerinde 14:1), altında gölge.
+                boxShadow: "0 0 0 3px #FFFDF9, 0 0 0 4.5px #2B2017, 0 6px 20px rgba(0,0,0,.25)",
+                // Sayfanın odak çizgisi halkanın üstüne binmesin; saydam çizgi yüksek karşıtlık kipinde görünür.
+                outline: "2px solid transparent", outlineOffset: "8px" });
 
   // Satır içi SVG simge; ekran okuyucudan gizli (adı düğmenin aria-label'ında).
   function simge(yollar) {
@@ -115,8 +127,33 @@
   }
 
   dugme.addEventListener("click", function () { ac(pencere.hidden); });
+  dugme.addEventListener("focus", function () {
+    var klavye = true;
+    try { klavye = dugme.matches(":focus-visible"); } catch (e) { klavye = true; }
+    if (klavye) { dugme.style.boxShadow = ODAK_GOLGE; }
+  });
+  dugme.addEventListener("blur", function () { dugme.style.boxShadow = GOLGE; });
+  // Sitedeki [data-sohbet-ac] öğeleri: tek, devredilmiş dinleyici; paneli açar, odağı sohbete taşır.
+  document.addEventListener("click", function (olay) {
+    var hedef = olay.target && olay.target.closest ? olay.target.closest("[data-sohbet-ac]") : null;
+    if (!hedef) { return; }
+    var istenen = hedef.getAttribute("data-sohbet-ac");
+    if (istenen && istenen !== slug) { return; }
+    olay.preventDefault();
+    ac(true);
+    cerceve.focus();
+  });
   document.addEventListener("keydown", function (olay) {
     if (olay.key === "Escape" && !pencere.hidden) { ac(false); dugme.focus(); }
+  });
+  // Odak sohbetin içindeyken Escape iframe'e gider; gomulu.js oradan "kapat" mesajı yollar.
+  // Yalnızca kendi iframe'imizden ve SupportDesk kökeninden gelen mesaj kabul edilir.
+  window.addEventListener("message", function (olay) {
+    if (olay.source !== cerceve.contentWindow || olay.origin !== kok) { return; }
+    var veri = olay.data;
+    if (!veri || veri.supportdesk !== "kapat" || pencere.hidden) { return; }
+    ac(false);
+    dugme.focus();
   });
   window.addEventListener("resize", function () { if (!pencere.hidden) { yerlestir(); } });
 

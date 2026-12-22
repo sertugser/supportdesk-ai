@@ -163,7 +163,7 @@
       var k = el("div", "kart kart-siparis");
       var baslik = el("div", "kart-baslik", "Sipariş " + kart.reference_code);
       if (kart.cancelled) {
-        baslik.appendChild(el("span", "badge text-bg-danger ms-2", kart.status_label));
+        baslik.appendChild(el("span", "durum-rozet durum-cancelled ms-2", kart.status_label));
       }
       k.appendChild(baslik);
       if (!kart.cancelled) {
