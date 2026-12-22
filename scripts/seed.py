@@ -3,6 +3,8 @@
 İki örnek işletme (PrintLab 3D, Kağıt Köşesi), sahipleri, üç müşteri, ürünler,
 fiyat kuralları, SSS kayıtları ve farklı durumlarda siparişler kurar. Her şey
 uydurmadır; gerçek kişi verisi yoktur. Hesaplar: docs/demo-accounts.md
+README'nin kaynak gösterdiği değerlendirme sonucu (OLCUM_DOSYASI) da eval_runs'a
+eklenir; ana sayfadaki ölçüm satırı ve /owner/eval bunu gösterir.
 
 --reset tüm tabloları silip baştan kurar; böylece her prova ve değerlendirme
 aynı noktadan başlar. --reset olmadan, veritabanında kullanıcı varsa hiçbir
@@ -12,20 +14,24 @@ Veri, uygulamanın kendi servisleriyle yazılır (kullanıcı, işletme, ürün,
 sipariş); böylece panelden girilen veriyle aynı kurallardan geçer.
 """
 import argparse
+import json
 import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+KOK = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(KOK))
 
 from app import create_app  # noqa: E402
 from app.extensions import db  # noqa: E402
-from app.models import KnowledgeEntry, PricingRule, User  # noqa: E402
+from app.models import EvalRun, KnowledgeEntry, PricingRule, User  # noqa: E402
 from app.services import orders, products, tenants  # noqa: E402
 from app.services.accounts import create_user  # noqa: E402
 
 DEMO_SIFRE = "demo12345"
 MUSTERILER = ("ayse", "mehmet", "zeynep")
+# README'nin kaynak gösterdiği değerlendirme; dosya yoksa ölçüm kaydı atlanır.
+OLCUM_DOSYASI = KOK / "eval/results/20261216-141654.json"
 
 # Sipariş durumları sırayla ilerler; geçmiş tablosu da bu sırayla dolar.
 _AKIS = ("preparing", "printing", "shipped", "delivered")
@@ -178,6 +184,24 @@ def _siparisler(isletme_id, veri, kullanicilar, urunler, bugun, simdi):
                                        status=durum)
 
 
+def _zaman(deger):
+    """Sonuç dosyasındaki "2026-12-16T14:16:54Z" -> saat dilimsiz UTC (eval/run.py save() gibi)."""
+    return datetime.fromisoformat(deger.removesuffix("Z")) if deger else None
+
+
+def _olcum_kaydi():
+    """Ölçüm dosyası varsa eval_runs'a eval/run.py save() ile aynı alanlarla ekler."""
+    if not OLCUM_DOSYASI.exists():
+        return
+    veri = json.loads(OLCUM_DOSYASI.read_text(encoding="utf-8"))
+    ozet = veri["summary"]
+    db.session.add(EvalRun(model_name=veri["model_name"], prompt_version=veri["prompt_version"],
+                           case_count=ozet["cases"], repeats=ozet["repeats"], summary=ozet,
+                           results=veri["results"], started_at=_zaman(veri.get("started_at")),
+                           finished_at=_zaman(veri.get("finished_at"))))
+    db.session.commit()
+
+
 def seed(reset=False, bugun=None, simdi=None):
     """Demo verisini kurar; kurulan kayıtların özetini döndürür.
 
@@ -210,6 +234,7 @@ def seed(reset=False, bugun=None, simdi=None):
         _siparisler(isletme.id, veri, kullanicilar, urunler, bugun, simdi)
         ozet["businesses"].append({"slug": isletme.slug, "owner": veri["owner"],
                                    "orders": len(veri["orders"])})
+    _olcum_kaydi()
     return ozet
 
 

@@ -410,6 +410,26 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 .ornek-site-seridi { background: var(--sd-metin); color: var(--sd-bg); font-size: .875rem; }
 .ornek-site .hero { padding: 4rem 0; color: #fff; }
 
+/* Ana sayfa hero: üst etiket, Fraunces başlık (vurgu koyu kiremit italik), son ölçüm satırı; sağda örnek sohbet. */
+.hero-etiket { display: inline-flex; align-items: center; gap: .5rem; margin-bottom: 1.1rem; padding: .3rem .8rem;
+               font-size: .8rem; font-weight: 600; color: var(--sd-ikinci); background: var(--sd-yuzey);
+               border: 1px solid var(--sd-cizgi); border-radius: 50rem; }
+.hero-etiket::before { content: ""; width: .4rem; height: .4rem; border-radius: 50%; background: var(--sd-ana); }
+.hero-baslik { font-size: clamp(2.1rem, 1.3rem + 3vw, 3.4rem); line-height: 1.08; letter-spacing: -.02em; margin-bottom: 1.1rem;
+               text-wrap: balance; }
+.hero-baslik em { font-style: italic; color: var(--sd-ana-koyu); }
+.olcum-satiri { margin: 1.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--sd-cizgi); font-size: .9rem; }
+.olcum-etiket { font-weight: 600; }
+.olcum-model { display: block; margin-top: .15rem; font-family: var(--sd-font-kod); font-size: .75rem; color: var(--sd-soluk); }
+/* Örnek sohbet: sohbet kutusuyla aynı balon, araç satırı ve kart sınıfları; yüksekliği içeriğe göre. */
+.ornek-sohbet { box-shadow: var(--sd-golge-buyuk); overflow: hidden; }
+.ornek-sohbet-bas { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem;
+                    padding: .8rem 1.1rem; border-bottom: 1px solid var(--sd-cizgi); }
+.ornek-sohbet-govde { display: flex; flex-direction: column; gap: .625rem; padding: 1.1rem; background: var(--sd-bg); }
+/* Örnek siteler: bağlantının tamamı kart; üzerine gelince çerçeve kiremit. */
+.ornek-site-karti { color: var(--sd-metin); text-decoration: none; transition: border-color .15s ease; }
+.ornek-site-karti:hover, .ornek-site-karti:focus-visible { border-color: var(--sd-ana); color: var(--sd-metin); }
+
 /* Ana sayfa "Bir soru nasıl cevaplanır?": dört adım, geniş ekranda yan yana. */
 .akis-adimlar { list-style: none; padding: 0; margin: 0 0 .5rem; display: grid; gap: 1rem; grid-template-columns: 1fr; }
 @media (min-width: 992px) { .akis-adimlar { grid-template-columns: repeat(4, 1fr); } }

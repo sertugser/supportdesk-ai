@@ -1,10 +1,13 @@
 {% extends "base.html" %}
+{# Örnek sohbet canlı değildir: araç satırı ve kart gerçek sohbetle aynı makrolardan çizilir (main._ornek_tur). #}
+{% from "customer/_tur_ekleri.html" import arac_adimlari, tur_kartlari %}
 {% block title %}SupportDesk AI · işletmeler için yapay zekâ destek asistanı{% endblock %}
 {% block content %}
-  <section class="py-4 py-md-5">
-    <div class="row align-items-center g-4">
-      <div class="col-lg-7">
-        <h1 class="display-6 fw-bold">Müşteri sorularını işletmenizin verisiyle cevaplayan asistan</h1>
+  <section class="hero py-4 py-md-5">
+    <div class="row align-items-center g-4 g-lg-5">
+      <div class="col-lg-6">
+        <div class="hero-etiket">İşletmeler için yapay zekâ destek asistanı</div>
+        <h1 class="hero-baslik">Müşteriniz sorar. Asistan <em>veriye bakar</em>, sonra cevaplar.</h1>
         <p class="lead text-body-secondary">
           SupportDesk AI, her işletmenin kendi sitesine tek satırla eklediği bir destek sohbetidir.
           Sipariş durumunu veritabanından okur, fiyatı işletmenin kuralıyla hesaplar, SSS'den
@@ -18,22 +21,46 @@
             <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Giriş yap</a>
           {% endif %}
         </div>
+        {% if olcum %}
+          {#- Eksik parça atlanır: doğru araç oranı ya da izolasyon ihlali yoksa yazılmaz. -#}
+          {% set parcalar = [olcum.passed ~ "/" ~ olcum.total ~ " geçti"] %}
+          {% if olcum.tool_accuracy is not none %}{% set _ = parcalar.append("doğru araç %" ~ (olcum.tool_accuracy * 100)|round|int) %}{% endif %}
+          {% if olcum.isolation_violations is not none %}{% set _ = parcalar.append("izolasyon ihlali " ~ olcum.isolation_violations) %}{% endif %}
+          <p class="olcum-satiri" data-olcum>
+            <span class="olcum-etiket">Son ölçüm:</span> {{ parcalar|join(" · ") }}
+            <span class="olcum-model">{{ olcum.model_name }}</span>
+          </p>
+        {% endif %}
       </div>
-      <div class="col-lg-5">
-        <div class="card shadow-sm">
-          <div class="card-body">
-            <h2 class="h5">Örnek işletme siteleri</h2>
-            <p class="small text-body-secondary">Sağ alttaki düğmeyle sohbeti açın, demo müşteri hesabıyla giriş yapın.</p>
-            <div class="list-group">
-              <a class="list-group-item list-group-item-action" href="{{ url_for('customer.demo_site', slug='printlab-3d') }}">
-                <strong>PrintLab 3D</strong><br><span class="small text-body-secondary">3D baskı atölyesi</span>
-              </a>
-              <a class="list-group-item list-group-item-action" href="{{ url_for('customer.demo_site', slug='kagit-kosesi') }}">
-                <strong>Kağıt Köşesi</strong><br><span class="small text-body-secondary">Kırtasiye ve baskı merkezi</span>
-              </a>
-            </div>
+      <div class="col-lg-6">
+        <div class="ornek-sohbet card">
+          <div class="ornek-sohbet-bas">
+            <h2 class="h6 mb-0">Örnek sohbet</h2>
+            <span class="small text-body-secondary">PrintLab 3D · demo verisi</span>
+          </div>
+          <div class="ornek-sohbet-govde">
+            <div class="mesaj mesaj-musteri">PL-2612-0002 siparişim nerede?</div>
+            {{ arac_adimlari(ornek) }}
+            <div class="mesaj mesaj-asistan">Siparişiniz kargoya verildi, 1-3 iş günü içinde elinizde olur.</div>
+            {{ tur_kartlari(ornek) }}
           </div>
         </div>
+      </div>
+    </div>
+  </section>
+  <section class="ornek-siteler pb-2" aria-labelledby="ornek-siteler-baslik">
+    <h2 class="h5 mb-1" id="ornek-siteler-baslik">Örnek işletme siteleri</h2>
+    <p class="small text-body-secondary">Sağ alttaki düğmeyle sohbeti açın, demo müşteri hesabıyla giriş yapın.</p>
+    <div class="row g-3">
+      <div class="col-sm-6">
+        <a class="card ornek-site-karti h-100" href="{{ url_for('customer.demo_site', slug='printlab-3d') }}">
+          <span class="card-body"><strong>PrintLab 3D</strong><br><span class="small text-body-secondary">3D baskı atölyesi</span></span>
+        </a>
+      </div>
+      <div class="col-sm-6">
+        <a class="card ornek-site-karti h-100" href="{{ url_for('customer.demo_site', slug='kagit-kosesi') }}">
+          <span class="card-body"><strong>Kağıt Köşesi</strong><br><span class="small text-body-secondary">Kırtasiye ve baskı merkezi</span></span>
+        </a>
       </div>
     </div>
   </section>

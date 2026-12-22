@@ -168,3 +168,63 @@ def test_ana_sayfa_ornek_siteleri_gosterir_isletme_listesi_yok(app, veri):
 def test_ana_sayfa_sahibi_panele_yonlendirir(app, veri):
     html = _giris(app, "sahip_pl").get("/").get_data(as_text=True)
     assert "İşletme panelime git" in html
+
+
+def _olcum_ekle(**summary):
+    from app.models import EvalRun
+    ozet = {"cases": 40, "repeats": 3, "runs": 120, "passed": 103,
+            "tool_accuracy": 0.983, "isolation_violations": 0}
+    ozet.update(summary)
+    db.session.add(EvalRun(model_name="ornek-model", prompt_version="v4", case_count=40,
+                           repeats=3, summary=ozet, results=[]))
+    db.session.commit()
+
+
+def test_ana_sayfa_olcum_satiri_son_kayittan(app, veri):
+    _olcum_ekle(passed=90, tool_accuracy=0.5)  # eski kayıt
+    _olcum_ekle()
+    html = app.test_client().get("/").get_data(as_text=True)
+    assert "data-olcum" in html
+    assert "103/120 geçti" in html and "doğru araç %98" in html and "izolasyon ihlali 0" in html
+    assert "ornek-model" in html
+    assert "90/120" not in html
+
+
+def test_ana_sayfa_olcum_eksik_parcalar_atlanir(app, veri):
+    _olcum_ekle(runs=None, tool_accuracy=None, isolation_violations=None)
+    html = app.test_client().get("/").get_data(as_text=True)
+    assert "103/40 geçti" in html  # runs yoksa toplam senaryo sayısı
+    assert "doğru araç" not in html and "izolasyon ihlali" not in html
+
+
+def test_ana_sayfa_olcum_yoksa_satir_yok(app, veri):
+    assert "data-olcum" not in app.test_client().get("/").get_data(as_text=True)
+
+
+def test_ana_sayfa_gecen_sayisi_yoksa_satir_yok(app, veri):
+    _olcum_ekle(passed=None)
+    assert "data-olcum" not in app.test_client().get("/").get_data(as_text=True)
+
+
+def test_ana_sayfa_hero_ve_ornek_sohbet(app, veri):
+    html = app.test_client().get("/").get_data(as_text=True)
+    assert "İşletmeler için yapay zekâ destek asistanı" in html
+    assert "Müşteriniz sorar. Asistan <em>veriye bakar</em>, sonra cevaplar." in html
+    assert "Örnek sohbet" in html
+    ornek = html[html.index("ornek-sohbet"):html.index("nasil-calisir-baslik")]
+    assert "PL-2612-0002 siparişim nerede?" in ornek
+    assert 'class="arac-satiri"' in ornek and "get_order_status" in ornek
+    assert 'reference_code="PL-2612-0002"' in ornek
+    assert "→ Kargoda · 450,00 TL" in ornek and "3 ms" in ornek
+    assert "Siparişiniz kargoya verildi, 1-3 iş günü içinde elinizde olur." in ornek
+    assert 'class="kart kart-siparis"' in ornek
+    assert '<li class="simdi" aria-current="step">Kargoda</li>' in ornek
+    assert ornek.count('class="tamam"') == 2
+    assert 'aria-hidden' not in ornek
+
+
+def test_ana_sayfa_bolum_sirasi(app, veri):
+    html = app.test_client().get("/").get_data(as_text=True)
+    sira = [html.index(s) for s in ("hero-baslik", 'href="/demo/printlab-3d"',
+                                     "nasil-calisir-baslik", "Uydurmaz, araç kullanır")]
+    assert sira == sorted(sira)

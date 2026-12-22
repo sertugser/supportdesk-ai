@@ -37,6 +37,34 @@ def _sayi(deger):
     return deger if isinstance(deger, (int, float)) and not isinstance(deger, bool) else None
 
 
+def _tam_sayi(deger):
+    deger = _sayi(deger)
+    return int(deger) if deger is not None else None
+
+
+def home_summary():
+    """Ana sayfadaki ölçüm satırı için en son çalıştırmanın özeti; yoksa None.
+
+    {"passed", "total", "tool_accuracy", "isolation_violations", "model_name"}.
+    total: deneme sayısı (runs), yoksa senaryo sayısı (cases). Geçen ya da toplam
+    yoksa None döner; doğru araç oranı ve izolasyon ihlali yoksa None kalır.
+    """
+    son = latest_runs(1)
+    if not son:
+        return None
+    ozet = son[0].summary or {}
+    gecen = _tam_sayi(ozet.get("passed"))
+    toplam = _tam_sayi(ozet.get("runs"))
+    if toplam is None:
+        toplam = _tam_sayi(ozet.get("cases"))
+    if gecen is None or not toplam:
+        return None
+    return {"passed": gecen, "total": toplam,
+            "tool_accuracy": _sayi(ozet.get("tool_accuracy")),
+            "isolation_violations": _tam_sayi(ozet.get("isolation_violations")),
+            "model_name": son[0].model_name}
+
+
 def metric_rows(son, onceki=None):
     """[(etiket, biçim, değer, fark, iyilesti_mi)]; değer yoksa satır atlanır."""
     satirlar = []
