@@ -2,11 +2,14 @@
 {% from "_durum.html" import durum_rozeti %}
 {% block title %}Siparişler · SupportDesk AI{% endblock %}
 {% block content %}
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0">Siparişler</h1>
+  <header class="sayfa-basligi">
+    <div class="sayfa-basligi-metin">
+      <h1>Siparişler</h1>
+      <p>Müşterilerinizin siparişleri. Müşteri sipariş kodunu sorduğunda asistan durumu buradan okur.</p>
+    </div>
     <a class="btn btn-primary" href="{{ url_for('owner_orders.new') }}">Yeni sipariş</a>
-  </div>
-  <ul class="nav nav-pills flex-nowrap overflow-auto mb-3" aria-label="Duruma göre filtre">
+  </header>
+  <ul class="nav nav-pills filtre-cubugu" aria-label="Duruma göre filtre">
     <li class="nav-item">
       <a class="nav-link{% if not secili %} active{% endif %}" href="{{ url_for('owner_orders.index') }}">Tümü</a>
     </li>
@@ -19,9 +22,9 @@
     {% endfor %}
   </ul>
   {% if not orders %}
-    <div class="alert alert-light border">Gösterilecek sipariş yok.</div>
+    <div class="bos-durum">Gösterilecek sipariş yok.</div>
   {% else %}
-    <div class="table-responsive bg-body rounded border">
+    <div class="tablo-kart"><div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead><tr><th>Kod</th><th>Müşteri</th><th>Durum</th><th class="text-end">Toplam</th></tr></thead>
         <tbody>
@@ -35,6 +38,6 @@
           {% endfor %}
         </tbody>
       </table>
-    </div>
+    </div></div>
   {% endif %}
 {% endblock %}

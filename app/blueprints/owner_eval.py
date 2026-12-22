@@ -25,6 +25,7 @@ def index():
     return render_template(
         "owner/eval.html", son=son, onceki=onceki, kategori=kategori,
         yalnizca_hatali=yalnizca_hatali, kategoriler=evaluations.KATEGORILER,
+        skor=evaluations.score_summary(son) if son else None,
         metrikler=evaluations.metric_rows(son, onceki) if son else [],
         kategori_satirlari=evaluations.category_rows(son) if son else [],
         senaryolar=evaluations.scenario_rows(

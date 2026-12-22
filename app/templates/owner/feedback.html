@@ -1,13 +1,17 @@
 {% extends "base.html" %}
-{% block title %}👎 alan cevaplar · SupportDesk AI{% endblock %}
+{% block title %}Beğenilmeyen cevaplar · SupportDesk AI{% endblock %}
 {% block content %}
-  <h1 class="h3 mb-2">Konuşmalar</h1>
-  <p class="text-body-secondary">Müşterilerin "faydalı değil" (👎) dediği cevaplar. Bir cevabı açıp asistanın hangi adımları izlediğine bakın; eksik bilgi varsa Bilgi ve SSS sayfasından ekleyin. En son {{ sinir }} oy listelenir.</p>
+  <header class="sayfa-basligi">
+    <div class="sayfa-basligi-metin">
+      <h1>Beğenilmeyen cevaplar</h1>
+      <p>Müşterilerin "faydalı değil" dediği cevaplar. Bir cevabı açıp asistanın hangi adımları izlediğine bakın; eksik bilgi varsa Bilgi ve SSS sayfasından ekleyin. En son {{ sinir }} oy listelenir.</p>
+    </div>
+  </header>
   {% include "owner/_konusma_sekmeleri.html" %}
   {% if not satirlar %}
-    <div class="alert alert-light border">Henüz 👎 alan cevap yok.</div>
+    <div class="bos-durum">Henüz beğenilmeyen cevap yok.</div>
   {% else %}
-    <div class="table-responsive bg-body rounded border">
+    <div class="tablo-kart"><div class="table-responsive">
       <table class="table align-middle mb-0">
         <thead><tr><th>Müşterinin sorusu</th><th>Asistanın cevabı</th><th>Tarih (UTC)</th><th><span class="visually-hidden">Bağlantı</span></th></tr></thead>
         <tbody>
@@ -21,6 +25,6 @@
           {% endfor %}
         </tbody>
       </table>
-    </div>
+    </div></div>
   {% endif %}
 {% endblock %}

@@ -6,75 +6,78 @@
   {%- elif bicim == "usd" -%}${{ "%.4f" | format(sayi) }}
   {%- else -%}{{ sayi | int }}{%- endif -%}
 {%- endmacro %}
+{# Başarı eşiği (yüzde): bu oran ve üstü yeşil, altı hata renginde. Skor çubuğu ve kategori çubukları bunu kullanır. #}
+{% set esik = 80 %}
 {% block content %}
-  <h1 class="h3 mb-2">Değerlendirme sonuçları</h1>
-  <p class="text-body-secondary">Asistan 40 senaryoluk sette (<code>eval/cases.json</code>) otomatik ölçülür: doğru aracı seçti mi, doğru argümanı verdi mi, bilmediğini söyledi mi, başka müşterinin verisini sızdırdı mı.</p>
+  <header class="sayfa-basligi">
+    <div class="sayfa-basligi-metin">
+      <h1>Değerlendirme sonuçları</h1>
+      <p>Asistan 40 senaryoluk sette (<code>eval/cases.json</code>) otomatik ölçülür: doğru aracı seçti mi, doğru argümanı verdi mi, bilmediğini söyledi mi, başka müşterinin verisini sızdırdı mı.</p>
+    </div>
+  </header>
 
   {% if not son %}
-    <div class="alert alert-light border">
+    <div class="bos-durum">
       Henüz değerlendirme çalıştırılmadı. Demo verisini kurup çalıştırıcıyı başlatın:
       <code>python scripts/seed.py --reset</code> ve <code>python -m eval.run</code>
     </div>
   {% else %}
-    <div class="card mb-4">
-      <div class="card-body">
-        <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
-          <div>
-            <div class="fw-semibold">Son çalıştırma: {{ (son.started_at or son.created_at).strftime('%d.%m.%Y %H:%M') }} (UTC)</div>
-            <div class="small text-body-secondary">Model: <code>{{ son.model_name }}</code> · talimat {{ son.prompt_version or "-" }} · {{ son.case_count }} senaryo x {{ son.repeats }} tekrar</div>
-          </div>
-          {% set s = son.summary or {} %}
+    <div class="olcum-ust">
+      <section class="skor-kutu" aria-label="Genel sonuç">
+        {# skor: serviste doğrulanmış tam sayılar (oran 0-100); özet bozuksa None ve skor gösterilmez. #}
+        {% if skor %}
+          <div class="skor-sayi">{{ skor.gecen }}/{{ skor.toplam }}</div>
           {# Tekrarlı ölçümde (ör. 40 senaryo x 3) geçen sayısı denemeleri sayar. #}
-          {% set toplam = s.get("runs") or s.get("cases") %}
-          {% if s.get("passed") is not none and toplam %}
-            <div class="text-end">
-              <div class="display-6 fw-semibold">{{ s.passed }}/{{ toplam }}</div>
-              <div class="small text-body-secondary">
-                {%- if toplam != s.get("cases") %}geçen deneme ({{ s.cases }} senaryo x {{ s.repeats or son.repeats }}){% else %}geçen senaryo{% endif -%}
-              </div>
-            </div>
-          {% endif %}
+          <div class="skor-aciklama">
+            {%- if not skor.deneme %}geçen senaryo
+            {%- elif skor.senaryo and skor.tekrar %}geçen deneme ({{ skor.senaryo }} senaryo x {{ skor.tekrar }})
+            {%- else %}geçen deneme{% endif -%}
+          </div>
+          <div class="skor-cubuk {{ 'iyi' if skor.oran >= esik else 'kotu' }}">
+            <div class="kategori-iz" role="progressbar" aria-label="Geçme oranı" aria-valuenow="{{ skor.oran }}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{ skor.oran }}%"></i></div>
+            <span class="skor-yuzde">%{{ skor.oran }}</span>
+          </div>
+        {% endif %}
+        <div class="skor-calistirma">
+          <div class="fw-semibold">Son çalıştırma: {{ (son.started_at or son.created_at).strftime('%d.%m.%Y %H:%M') }} (UTC)</div>
+          <div>Model: <code>{{ son.model_name }}</code> · talimat {{ son.prompt_version or "-" }} · {{ son.case_count }} senaryo x {{ son.repeats }} tekrar</div>
         </div>
-        <div class="row g-3">
+      </section>
+      {% if metrikler %}
+        <div class="metrik-izgara">
           {% for m in metrikler %}
-            <div class="col-6 col-md-4 col-xl-3">
-              <div class="border rounded p-2 h-100">
-                <div class="small text-body-secondary">{{ m.etiket }}</div>
-                <div class="fs-5 fw-semibold">{{ deger(m.bicim, m.deger) }}</div>
-                {% if onceki and m.fark is not none %}
-                  <div class="small {{ 'text-success' if m.iyilesti else ('text-danger' if m.iyilesti == false else 'text-body-secondary') }}">
-                    {%- if m.fark == 0 %}önceki ile aynı{% else %}önceki: {{ deger(m.bicim, m.deger - m.fark) }}{% endif -%}
-                  </div>
-                {% endif %}
-              </div>
+            <div class="metrik-kutu">
+              <div class="metrik-etiket">{{ m.etiket }}</div>
+              <div class="metrik-deger">{{ deger(m.bicim, m.deger) }}</div>
+              {% if onceki and m.fark is not none %}
+                <div class="metrik-fark {{ 'iyi' if m.iyilesti else ('kotu' if m.iyilesti == false else '') }}">
+                  {%- if m.fark == 0 %}önceki ile aynı{% else %}önceki: {{ deger(m.bicim, m.deger - m.fark) }}{% endif -%}
+                </div>
+              {% endif %}
             </div>
           {% endfor %}
         </div>
-      </div>
+      {% endif %}
     </div>
 
     {% if kategori_satirlari %}
-      <div class="card mb-4">
-        <div class="card-body">
-          <h2 class="h5">Kategoriye göre (tüm senaryolar)</h2>
-          {% for k in kategori_satirlari %}
-            <div class="d-flex align-items-center gap-2 mb-2">
-              <div class="small" style="width: 11rem">{{ k.ad }}</div>
-              <div class="progress flex-grow-1" role="progressbar" aria-label="{{ k.ad }}" aria-valuenow="{{ k.yuzde }}" aria-valuemin="0" aria-valuemax="100">
-                <div class="progress-bar {{ 'bg-success' if k.yuzde == 100 else ('bg-warning' if k.yuzde >= 50 else 'bg-danger') }}" style="width: {{ k.yuzde }}%"></div>
-              </div>
-              <div class="small text-nowrap" style="width: 4rem">{{ k.gecen }}/{{ k.toplam }}</div>
-            </div>
-          {% endfor %}
-        </div>
-      </div>
+      <section class="olcum-kutu mb-4">
+        <h2 class="h5">Kategoriye göre (tüm senaryolar)</h2>
+        {% for k in kategori_satirlari %}
+          <div class="kategori-cubuk {{ 'iyi' if k.yuzde >= esik else 'kotu' }}">
+            <span class="kategori-ad">{{ k.ad }}</span>
+            <div class="kategori-iz" role="progressbar" aria-label="{{ k.ad }}" aria-valuenow="{{ k.yuzde }}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{ k.yuzde }}%"></i></div>
+            <span class="kategori-sayi">{{ k.gecen }}/{{ k.toplam }}</span>
+          </div>
+        {% endfor %}
+      </section>
     {% endif %}
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div class="senaryo-basligi">
       <h2 class="h5 mb-0">{{ current_user.business.name }} senaryoları</h2>
-      <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+      <form method="get" class="senaryo-suzgec">
         <label class="visually-hidden" for="kategori">Kategori</label>
-        <select id="kategori" name="kategori" class="form-select form-select-sm" style="width: auto">
+        <select id="kategori" name="kategori" class="form-select form-select-sm">
           <option value="">Tüm kategoriler</option>
           {% for kod, ad in kategoriler.items() %}<option value="{{ kod }}" {% if kod == kategori %}selected{% endif %}>{{ ad }}</option>{% endfor %}
         </select>
@@ -87,9 +90,9 @@
     </div>
     <p class="small text-body-secondary">Veri ayrımı gereği burada yalnızca işletmenizin senaryoları ve cevapları görünür; yukarıdaki toplu metrikler tüm senaryoları kapsar.</p>
     {% if not senaryolar %}
-      <div class="alert alert-light border">Bu süzgeçle gösterilecek senaryo yok.</div>
+      <div class="bos-durum">Bu süzgeçle gösterilecek senaryo yok.</div>
     {% else %}
-      <div class="table-responsive bg-body rounded border">
+      <div class="tablo-kart"><div class="table-responsive">
         <table class="table align-middle mb-0">
           <thead><tr><th>Senaryo</th><th>Kategori</th><th>Sonuç</th><th>Kullanılan araçlar</th><th>Neden</th><th class="text-end">Süre</th></tr></thead>
           <tbody>
@@ -98,13 +101,13 @@
                 <td class="nowrap fw-semibold">{{ r.id }}</td>
                 <td class="small">{{ r.kategori_adi }}</td>
                 <td class="nowrap">
-                  {% if r.basarili %}<span class="badge text-bg-success">Geçti</span>{% else %}<span class="badge text-bg-danger">Başarısız</span>{% endif %}
+                  {% if r.basarili %}<span class="durum-rozet rozet-yesil">Geçti</span>{% else %}<span class="durum-rozet rozet-hata">Başarısız</span>{% endif %}
                   {% if r.toplam > 1 %}<span class="small text-body-secondary">{{ r.gecen }}/{{ r.toplam }}</span>{% endif %}
-                  {% if r.degisim == "iyilesti" %}<span class="badge text-bg-light border text-success">iyileşti</span>
-                  {% elif r.degisim == "geriledi" %}<span class="badge text-bg-light border text-danger">geriledi</span>{% endif %}
+                  {% if r.degisim == "iyilesti" %}<span class="durum-rozet degisim-iyi">iyileşti</span>
+                  {% elif r.degisim == "geriledi" %}<span class="durum-rozet degisim-kotu">geriledi</span>{% endif %}
                 </td>
                 <td class="small">{{ (r.son.get("tools_called") or []) | join(", ") or "-" }}</td>
-                <td class="small">
+                <td class="small neden-hucre">
                   {{ r.nedenler | join("; ") or "-" }}
                   {% if r.son.get("answer") %}
                     <details class="mt-1"><summary class="text-body-secondary">Cevap</summary><div class="text-break" style="white-space: pre-wrap">{{ r.son.answer }}</div></details>
@@ -115,7 +118,7 @@
             {% endfor %}
           </tbody>
         </table>
-      </div>
+      </div></div>
     {% endif %}
   {% endif %}
 {% endblock %}
