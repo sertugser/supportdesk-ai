@@ -1,8 +1,12 @@
 # Değişiklik listesi
 
-Projedeki önemli değişiklikler. Her maddenin yanındaki numara ilgili PR'dır.
+Projedeki önemli değişiklikler. Sürüm numaraları [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar; her maddenin yanındaki numara ilgili PR'dır.
 
-## Eklenenler
+## [1.0.0]
+
+Çok işletmeli, araç kullanan yapay zekâ müşteri destek asistanı.
+
+### Eklenenler
 
 **Altyapı**
 - Flask uygulama fabrikası, blueprint'ler, ayar sınıfları ve `.env.example` (#19).
@@ -58,16 +62,18 @@ Projedeki önemli değişiklikler. Her maddenin yanındaki numara ilgili PR'dır
 - Demo senaryosu, soru-cevap, yedek plan ve demo öncesi kontrol betiği `scripts/demo_kontrol.py` (#64).
 - README, mimari dokümanı ve karar kaydı şablonu (#55).
 
-## Düzeltmeler
+### Düzeltmeler
 - Fiyat kuralı adı başka bir ürüne yanlışlıkla eşleşmiyor (#47).
 - Paketli üründe "2 paket" sorusuna 1 paketin fiyatı verilmiyor (#52).
 - Paket notunda Türkçe ses uyumu: "500 yapraklık 2 paket" (#52).
 - Tiresiz yazılan sipariş kodu da bulunuyor (#74).
 - Değerlendirme sayfasında tekrarlı ölçümün deneme sayısı; işletme menüsünün tek satıra sığması (#76).
 
-## Bilinen sınırlar
+### Bilinen sınırlar
 - Sipariş kodları her işletmede `PL-` önekiyle üretiliyor.
 - Hız sınırı sayaçları bellekte tutulur; sunucu yeniden başlayınca sıfırlanır ve tek süreçte çalışır.
 - Sohbet düğmesi aynı sunucudaki sayfalarda çalışır. Farklı bir alan adındaki siteye gömmek HTTPS ve `SameSite=None` çerez gerektirir; kapsam dışı.
 - Bir işletme sahibinin tek işletmesi olur.
 - Model cevapları rastgelelik içerir: fiyat ve sipariş bilgisi araçtan geldiği için doğrudur, ama üslup ve araç seçimi değişebilir.
+
+[1.0.0]: https://github.com/sertugser/supportdesk-ai/releases/tag/v1.0.0

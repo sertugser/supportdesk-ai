@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/sertugser/supportdesk-ai/actions/workflows/tests.yml"><img src="https://github.com/sertugser/supportdesk-ai/actions/workflows/tests.yml/badge.svg?branch=main" alt="Testler"></a>
+  <a href="https://github.com/sertugser/supportdesk-ai/releases/latest"><img src="https://img.shields.io/github/v/release/sertugser/supportdesk-ai?label=s%C3%BCr%C3%BCm" alt="Son sürüm"></a>
   <img src="https://img.shields.io/badge/python-3.12-3776AB" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Flask-3-000000" alt="Flask 3">
   <img src="https://img.shields.io/badge/Bootstrap-5.3-7952B3" alt="Bootstrap 5.3">
@@ -15,7 +16,8 @@
   <a href="docs/architecture.md">Mimari</a> ·
   <a href="docs/security.md">Güvenlik</a> ·
   <a href="docs/demo-script.md">Demo senaryosu</a> ·
-  <a href="CHANGELOG.md">Değişiklikler</a>
+  <a href="CHANGELOG.md">Değişiklikler</a> ·
+  <a href="https://github.com/sertugser/supportdesk-ai/releases/latest">Son sürüm (v1.0.0)</a>
 </p>
 
 SupportDesk AI, işletmenin kendi sitesine tek satırla eklediği bir destek sohbetidir. Sipariş durumunu veritabanından okur, fiyatı işletmenin kuralıyla kodla hesaplar, cevabı işletmenin SSS kayıtlarında bulur ve çözemediği işi işletme sahibine destek kaydı olarak bırakır.
@@ -228,7 +230,7 @@ Ayrıntı: [docs/architecture.md](docs/architecture.md) · Veri modeli: [docs/db
 | Giriş, roller, veritabanı | Flask-Login, `owner` / `customer` rolleri, SQLAlchemy + SQLite |
 | Her hesap kendi verisini görür | Servis katmanında zorunlu `business_id` / `customer_id` filtresi, servis ve sayfa izolasyon testleri |
 | Yapay zekâ | Yerel araç çağırma ile ajan; Anthropic Claude ya da Google Gemini; 40 senaryoluk ölçüm |
-| Git en iyi uygulamaları | Korumalı `main`, issue → dal → PR, CODEOWNERS, PR şablonu, her PR'da GitHub Actions ve [değişiklik listesi](CHANGELOG.md) |
+| Git en iyi uygulamaları | Korumalı `main`, issue → dal → PR, CODEOWNERS, PR şablonu, her PR'da GitHub Actions, anlamsal sürüm etiketi (`v1.0.0`), GitHub Release ve [CHANGELOG](CHANGELOG.md) |
 
 ## Teknolojiler
 
