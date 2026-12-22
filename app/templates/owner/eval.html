@@ -22,20 +22,20 @@
       <code>python scripts/seed.py --reset</code> ve <code>python -m eval.run</code>
     </div>
   {% else %}
-    {% set s = son.summary or {} %}
-    {# Tekrarlı ölçümde (ör. 40 senaryo x 3) geçen sayısı denemeleri sayar. #}
-    {% set toplam = s.get("runs") or s.get("cases") %}
     <div class="olcum-ust">
       <section class="skor-kutu" aria-label="Genel sonuç">
-        {% if s.get("passed") is not none and toplam %}
-          {% set oran = (100 * s.passed / toplam) | round | int %}
-          <div class="skor-sayi">{{ s.passed }}/{{ toplam }}</div>
+        {# skor: serviste doğrulanmış tam sayılar (oran 0-100); özet bozuksa None ve skor gösterilmez. #}
+        {% if skor %}
+          <div class="skor-sayi">{{ skor.gecen }}/{{ skor.toplam }}</div>
+          {# Tekrarlı ölçümde (ör. 40 senaryo x 3) geçen sayısı denemeleri sayar. #}
           <div class="skor-aciklama">
-            {%- if toplam != s.get("cases") %}geçen deneme ({{ s.cases }} senaryo x {{ s.repeats or son.repeats }}){% else %}geçen senaryo{% endif -%}
+            {%- if not skor.deneme %}geçen senaryo
+            {%- elif skor.senaryo and skor.tekrar %}geçen deneme ({{ skor.senaryo }} senaryo x {{ skor.tekrar }})
+            {%- else %}geçen deneme{% endif -%}
           </div>
-          <div class="skor-cubuk {{ 'iyi' if oran >= esik else 'kotu' }}">
-            <div class="kategori-iz" role="progressbar" aria-label="Geçme oranı" aria-valuenow="{{ oran }}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{ oran }}%"></i></div>
-            <span class="skor-yuzde">%{{ oran }}</span>
+          <div class="skor-cubuk {{ 'iyi' if skor.oran >= esik else 'kotu' }}">
+            <div class="kategori-iz" role="progressbar" aria-label="Geçme oranı" aria-valuenow="{{ skor.oran }}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{ skor.oran }}%"></i></div>
+            <span class="skor-yuzde">%{{ skor.oran }}</span>
           </div>
         {% endif %}
         <div class="skor-calistirma">

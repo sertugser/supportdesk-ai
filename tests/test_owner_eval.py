@@ -176,3 +176,43 @@ def test_basarisiz_satir_hata_renginde_ince_serit():
     satir = _kural(".tablo-kart .table > tbody > tr.table-danger")
     assert "--bs-table-color: var(--sd-metin)" in satir  # Bootstrap'in pembe zemini ve siyah metni yerine tema
     assert "text-bg-success" not in SABLON and "text-bg-danger" not in SABLON and "durum-rozet" in SABLON
+
+
+@pytest.mark.parametrize("ozet", [
+    {"passed": "x", "cases": 40}, {"passed": 30, "cases": "x"}, {"passed": True, "cases": 40},
+    {"passed": 30, "cases": 0}, {"passed": None, "runs": 120},
+])
+def test_bozuk_skor_sayfayi_dusurmez_ve_skor_gosterilmez(giris, kullanicilar, ozet):
+    _calistirma(datetime(2026, 12, 18), ozet, [])
+    yanit = giris("sahip_a").get("/owner/eval")
+    html = yanit.get_data(as_text=True)
+    assert yanit.status_code == 200
+    skor = html.split('class="skor-kutu', 1)[1]
+    assert 'class="skor-sayi"' not in skor and 'role="progressbar"' not in skor.split("</section>", 1)[0]
+    assert "Son çalıştırma:" in skor and "claude-haiku-5-5" in skor  # kalan bilgi görünür
+    assert evaluations.score_summary(evaluations.latest_runs(1)[0]) is None
+
+
+@pytest.mark.parametrize("gecen,yuzde", [(50, 100), (-5, 0)])
+def test_skor_orani_0_100_araligina_sikistirilir(giris, kullanicilar, gecen, yuzde):
+    _calistirma(datetime(2026, 12, 18), {"passed": gecen, "cases": 40}, [])
+    html = giris("sahip_a").get("/owner/eval").get_data(as_text=True)
+    skor = html.split('class="skor-kutu', 1)[1].split("</section>", 1)[0]
+    assert f'aria-valuenow="{yuzde}"' in skor and f"%{yuzde}<" in skor and f"width: {yuzde}%" in skor
+
+
+def test_skor_ozeti_servisi():
+    class Calistirma:
+        repeats = 3
+
+        def __init__(self, ozet):
+            self.summary = ozet
+
+    assert evaluations.score_summary(Calistirma({"cases": 40, "repeats": 3, "runs": 120, "passed": 103})) == {
+        "gecen": 103, "toplam": 120, "oran": 86, "deneme": True, "senaryo": 40, "tekrar": 3}
+    assert evaluations.score_summary(Calistirma({"cases": 40, "passed": 34})) == {
+        "gecen": 34, "toplam": 40, "oran": 85, "deneme": False, "senaryo": 40, "tekrar": 3}
+    # Tekrar sayısı özette yoksa çalıştırma kaydından
+    assert evaluations.score_summary(Calistirma({"cases": 40, "runs": 120, "passed": 100}))["tekrar"] == 3
+    assert evaluations.score_summary(Calistirma(None)) is None
+    assert evaluations.score_summary(Calistirma({"passed": 3, "cases": -2})) is None

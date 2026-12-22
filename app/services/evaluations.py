@@ -42,6 +42,42 @@ def _tam_sayi(deger):
     return int(deger) if deger is not None else None
 
 
+def _gecen_toplam(ozet):
+    """Özetten (geçen, toplam) tam sayıları; kullanılamazsa None.
+
+    toplam: deneme sayısı (runs), yoksa senaryo sayısı (cases); sıfırdan büyük olmalı.
+    Metin, bool ve eksik değer reddedilir.
+    """
+    gecen = _tam_sayi(ozet.get("passed"))
+    toplam = _tam_sayi(ozet.get("runs"))
+    if toplam is None:
+        toplam = _tam_sayi(ozet.get("cases"))
+    if gecen is None or toplam is None or toplam <= 0:
+        return None
+    return gecen, toplam
+
+
+def score_summary(son):
+    """Değerlendirme sayfasının skor kutusu için doğrulanmış değerler; kullanılamazsa None.
+
+    {"gecen", "toplam", "oran", "deneme", "senaryo", "tekrar"}. oran: yüzde, tam sayı, 0-100'e
+    sıkıştırılır (bozuk kayıtta geçen toplamdan büyük ya da eksi olabilir). deneme: toplam
+    senaryo sayısından farklıysa (tekrarlı ölçüm) True. senaryo: cases; tekrar: özetteki
+    repeats, yoksa çalıştırma kaydındaki; ikisi de geçersizse None.
+    """
+    ozet = (son.summary if son else None) or {}
+    if not isinstance(ozet, dict):
+        return None
+    sayilar = _gecen_toplam(ozet)
+    if sayilar is None:
+        return None
+    gecen, toplam = sayilar
+    senaryo = _tam_sayi(ozet.get("cases"))
+    tekrar = _tam_sayi(ozet.get("repeats")) or _tam_sayi(son.repeats)
+    return {"gecen": gecen, "toplam": toplam, "oran": min(100, max(0, round(100 * gecen / toplam))),
+            "deneme": toplam != senaryo, "senaryo": senaryo, "tekrar": tekrar}
+
+
 def home_summary():
     """Ana sayfadaki ölçüm satırı için en son çalıştırmanın özeti; yoksa None.
 
@@ -54,12 +90,10 @@ def home_summary():
     if not son:
         return None
     ozet = son[0].summary or {}
-    gecen = _tam_sayi(ozet.get("passed"))
-    toplam = _tam_sayi(ozet.get("runs"))
-    if toplam is None:
-        toplam = _tam_sayi(ozet.get("cases"))
-    if gecen is None or not toplam:
+    sayilar = _gecen_toplam(ozet)
+    if sayilar is None:
         return None
+    gecen, toplam = sayilar
     zaman = son[0].finished_at or son[0].created_at
     return {"passed": gecen, "total": toplam,
             "date": zaman.strftime("%d.%m.%Y") if zaman else None,
