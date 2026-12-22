@@ -1,4 +1,5 @@
 """Sohbet cevap kartları: araçtan gelen gerçek veri cevabın altında gösterilir."""
+import json
 from pathlib import Path
 
 import pytest
@@ -296,6 +297,46 @@ def test_kart_hatasi_cevabi_engellemez(kullanicilar, giris, sahte_llm, monkeypat
     assert yanit.status_code == 200
     assert yanit.get_json()["data"]["answer"] == "Merhaba!"
     assert yanit.get_json()["data"]["cards"] == []
+
+
+def test_api_cevabinda_adimlar(kullanicilar, giris, sahte_llm):
+    """Gerçek API, ajan, araç ve servis; yalnızca model sahte."""
+    a, ayse = kullanicilar["a"], kullanicilar["ayse"]
+    siparis = orders.create_order(business_id=a.id, customer_id=ayse.id,
+                                  items=[{"description": "Kupa", "quantity": 2, "unit_price_kurus": 5000}])
+    products.create_product(business_id=a.id, name="Kupa", description="",
+                            unit_price_kurus=5000, unit_label="adet")
+    sahte_llm(
+        cevap(calls=[("get_order_status", {"reference_code": siparis.reference_code}),
+                     ("estimate_price", {"rule": "Kupa", "values": {"adet": 3}})]),
+        cevap("Siparişiniz hazırlanıyor; 3 kupa 150 TL."),
+    )
+    istemci = giris("ayse")
+    veri = istemci.post("/api/b/isletme-a/chat", json={"message": "Siparişim ve 3 kupa?"}).get_json()["data"]
+    assert [s["tool"] for s in veri["steps"]] == ["get_order_status", "estimate_price"]
+    assert veri["steps"][0]["args"] == {"reference_code": siparis.reference_code}
+    assert all(set(s) == {"tool", "args", "summary", "ok", "ms"} for s in veri["steps"])
+    assert isinstance(veri["steps"][0]["ms"], int)
+    # Kimlik alanları adım içinde yer almaz (conversation_id yanıtın başka yerinde var).
+    assert not any(k in json.dumps(veri["steps"]) for k in ("business_id", "customer_id"))
+
+    sahte_llm(cevap("Rica ederim."))
+    ikinci = istemci.post("/api/b/isletme-a/chat", json={
+        "message": "Teşekkürler", "conversation_id": veri["conversation_id"]}).get_json()["data"]
+    assert ikinci["steps"] == []
+
+
+def test_adim_hatasi_cevabi_engellemez(kullanicilar, giris, sahte_llm, monkeypatch):
+    def bozuk(**_):
+        raise RuntimeError("adım hatası")
+    monkeypatch.setattr(chat_cards, "latest_turn_steps", bozuk)
+    sahte_llm(cevap("Merhaba!"))
+    yanit = giris("ayse").post("/api/b/isletme-a/chat", json={"message": "Selam"})
+    assert yanit.status_code == 200
+    veri = yanit.get_json()["data"]
+    assert veri["answer"] == "Merhaba!"
+    assert veri["steps"] == []
+    assert veri["cards"] == []
 
 
 def test_arayuz_kartlari_metin_olarak_cizer():
