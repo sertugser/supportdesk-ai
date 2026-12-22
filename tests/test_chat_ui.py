@@ -124,12 +124,15 @@ def test_betik_tum_araclar_icin_etiket_var(betik):
 
 
 def test_betik_adimlari_metin_olarak_cizer(betik):
-    assert "veri.data.steps" in betik and "arac-satiri" in betik and "arac-adi" in betik
+    assert "veri.data.steps" in betik and "arac-satiri" in betik and "arac-baslik" in betik
+    # Müşteri kod adını, argümanı ve süreyi görmez (panelde görünür)
+    for sinif in ("arac-adi\"", "arac-arg", "arac-sure"):
+        assert sinif not in betik, sinif
     assert "outerHTML" not in betik
 
 
 def test_betik_arac_etiketleri_sunucu_basliklariyla_ayni(betik):
-    """Canlı satırın title metni geçmiş sohbetteki (_tur_ekleri.html) ile aynı."""
+    """Canlı satırın başlığı geçmiş sohbetteki (_tur_ekleri.html) ile aynı."""
     sablon = (Path(__file__).resolve().parents[1] / "app/templates/customer/_tur_ekleri.html").read_text(encoding="utf-8")
     etiketler = re.findall(r'"(\w+)": "([^"]+)"', sablon)
     assert len(etiketler) == 4  # boş eşleşmeyle sahte geçmeyi önler

@@ -26,7 +26,7 @@ SupportDesk AI, işletmenin kendi sitesine tek satırla eklediği bir destek soh
 
 [![PrintLab 3D örnek sitesinde açık sohbet penceresi: asistanın çağırdığı iki araç, cevabı ve sipariş aşama kartı](docs/images/musteri-widget.png)](docs/images/musteri-widget.png)
 
-Örnek işletme sitesinde sağ alttaki sohbet düğmesi. Cevabın üstündeki araç satırları asistanın bu turda neye baktığını gösterir: hangi aracı hangi argümanla çağırdı, ne döndü, ne kadar sürdü. Altındaki kartlar araçtan gelen gerçek veridir: sipariş aşaması sipariş kaydından okunur, fiyat hesabının adımları işletmenin fiyat kuralından gelir. Model bu sayıları kendisi yazmaz.
+Örnek işletme sitesinde sağ alttaki sohbet düğmesi. Cevabın üstündeki araç satırları asistanın bu turda neye baktığını sade dille gösterir (ör. "Sipariş sorgulandı"). Çağrılan aracın adı, argümanları ve süresi işletme panelindeki konuşma ayrıntısındadır. Altındaki kartlar araçtan gelen gerçek veridir: sipariş aşaması sipariş kaydından okunur, fiyat hesabının adımları işletmenin fiyat kuralından gelir. Model bu sayıları kendisi yazmaz.
 
 | Ana sayfa | Ana sayfa · bir soru nasıl cevaplanır? |
 | :---: | :---: |
@@ -82,7 +82,7 @@ Temel kural: **modele veri erişimi verilmez, araç verilir.** Araçlar işletme
 
 **Müşteri için**
 - İşletmenin sitesine tek satırla eklenen sohbet düğmesi (`widget.js`) ve işletmeye özel sohbet sayfası `/b/<slug>`.
-- Her araç çağrısı cevabın üstünde bir araç satırı olarak görünür: araç, argüman, kısa sonuç ve süre (eski sohbetlerde de).
+- Her araç çağrısı cevabın üstünde bir satır olarak görünür: ne yapıldığı ve kısa sonuç (eski sohbetlerde de). Araç adı, argüman ve süre işletme panelindedir.
 - Cevabın altında araçtan gelen kartlar: sipariş aşama şeridi, fiyat hesabının adımları, açılan destek kaydı, bilginin kaynağı.
 - Yeni sohbette müşterinin kendi verisinden öneri soruları; cevaplara olumlu ya da olumsuz oy.
 - Siparişlerim, Sohbetlerim ve eski bir sohbete kaldığı yerden devam.
