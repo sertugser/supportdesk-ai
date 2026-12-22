@@ -56,8 +56,8 @@
         <h1 class="site-hero-baslik">{% block hero_baslik %}{% endblock %}</h1>
         <p class="site-hero-aciklama">{% block hero_metin %}{% endblock %}</p>
         <div class="site-hero-dugmeler">
-          {# Sohbeti açan, sağ alttaki düğmedir (widget); bu bağlantı yalnızca onu anlatan notu gösterir. JS yok. #}
-          <a class="site-dugme site-dugme-ana" href="#sohbet-notu" aria-describedby="sohbet-notu">Sohbetten sorun</a>
+          {# data-sohbet-ac: widget.js tıklamayı yakalayıp sohbeti açar; betik yoksa bağlantı sağ alttaki düğmeyi anlatan nota gider. #}
+          <a class="site-dugme site-dugme-ana" href="#sohbet-notu" aria-describedby="sohbet-notu" data-sohbet-ac>Sohbetten sorun</a>
           <a class="site-dugme site-dugme-cizgi" href="#hizmetler">Hizmetler</a>
         </div>
         <p class="sohbet-notu" id="sohbet-notu">

@@ -275,6 +275,58 @@ def test_widget_varsayilan_renk_kiremit_ve_dugme_halkali():
     assert _kontrast("#FFFDF9", "#12301F") >= 3 and _kontrast("#2B2017", "#F2EFE4") >= 3
 
 
+def _dosya(yol):
+    from pathlib import Path
+    return (Path(__file__).resolve().parents[1] / yol).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("slug", ["printlab-3d", "kagit-kosesi"])
+def test_hero_dugmesi_sohbeti_acar_js_yoksa_nota_gider(app, veri, slug):
+    html = app.test_client().get(f"/demo/{slug}").get_data(as_text=True)
+    dugme = re.search(r'<a [^>]*>Sohbetten sorun</a>', html).group(0)
+    assert "data-sohbet-ac" in dugme and 'href="#sohbet-notu"' in dugme
+    # Gömme satırı değişmez: tek betik, aynı biçim
+    assert re.search(r'<script src="/static/js/widget.js" data-business="[a-z0-9-]+" data-color="#[0-9A-F]{6}"></script>', html)
+
+
+def test_widget_data_sohbet_ac_tiklamasini_yakalar_ve_odak_halkasi_var():
+    kod = _dosya("app/static/js/widget.js")
+    # Belgeye tek, devredilmiş tıklama dinleyicisi: [data-sohbet-ac] -> paneli aç
+    assert 'closest("[data-sohbet-ac]")' in kod
+    assert "preventDefault()" in kod and "ac(true)" in kod
+    assert "innerHTML" not in kod
+    # Klavye odağı düğmenin kendi halkasında: açık + koyu çift halka büyür, dış çizgi stil sayfasından gelmez
+    assert re.search(r'ODAK_GOLGE = "0 0 0 3px #FFFDF9, 0 0 0 4\.5px #2B2017, 0 0 0 7px #FFFDF9, 0 0 0 9\.5px #2B2017', kod)
+    assert 'outline: "2px solid transparent"' in kod
+    assert ':focus-visible' in kod
+
+
+def test_ornek_site_css_duzeltmeleri():
+    css = _dosya("app/static/css/app.css")
+    ornek = css[css.index("/* Örnek işletme siteleri"):css.index("/* Ana sayfa hero")]
+    # Not sabit menünün altında kalmasın; gövde bir ekran boyuna kilitlenmesin (yapışık menü sayfa boyunca)
+    assert re.search(r"scroll-margin-top: 5rem", ornek) and "#sohbet-notu" in ornek
+    assert "body.ornek-site { height: auto; min-height: 100%; }" in ornek
+    # Dar ekranda hero sütunu içerikten geniş olmasın
+    assert "grid-template-columns: minmax(0, 1fr)" in ornek
+    # Odak halkası yalnızca sitenin kendi alanlarında (sohbet düğmesi kendi halkasını çizer)
+    assert ".ornek-site :focus-visible" not in ornek
+    # Süs işaretleri ekran okuyucuda okunmaz
+    assert 'content: "+" / "";' in ornek and r'content: "\2212" / "";' in ornek
+    assert 'content: counter(bolum, decimal-leading-zero) " / " / "";' in ornek
+    # İskelet sınıfları sitenin kapsamında
+    for secici in (".adimlar {", ".adim {", ".saatler {", ".sss-oge {", ".bolum-baslik {", ".site-alt {"):
+        assert f"\n.ornek-site {secici}" in ornek, secici
+        assert f"\n{secici}" not in ornek, secici
+    # Önek özgüllüğü artırır: genel paragraf kuralları sınıflı paragrafları (.hizmet-kod, .adim-meta) ezmesin
+    assert ".ornek-site .hizmet-karti :where(p) {" in ornek and ".ornek-site .adim :where(p) {" in ornek
+
+
+def test_printlab_pazar_satiri_yok(app, veri):
+    html = app.test_client().get("/demo/printlab-3d").get_data(as_text=True)
+    assert "Pazar" not in html  # demo verisindeki çalışma saatlerinde pazar yok
+
+
 def test_widget_betigi_sunuluyor_ve_innerhtml_yok(client):
     cevap = client.get("/static/js/widget.js")
     kod = cevap.get_data(as_text=True)
