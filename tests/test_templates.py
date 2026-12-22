@@ -5,7 +5,7 @@ import pytest
 from flask import g
 
 from app.extensions import db
-from app.models import Business
+from app.models import Business, Conversation, Message
 from app.services import orders
 from app.services.accounts import create_user
 
@@ -30,10 +30,14 @@ def veri(app):
     isletme = Business(owner=sahip, name="Örnek", slug="ornek")
     db.session.add(isletme)
     db.session.commit()
+    konusma = Conversation(business_id=isletme.id, customer_id=musteri.id, title="Örnek konuşma")
+    konusma.messages.append(Message(business_id=isletme.id, role="user", content="Merhaba"))
+    db.session.add(konusma)
+    db.session.commit()
     siparis = orders.create_order(business_id=isletme.id, customer_id=musteri.id,
                                   items=[{"description": "Kupa", "quantity": 1,
                                           "unit_price_kurus": 5000}])
-    return {"siparis": siparis.id}
+    return {"siparis": siparis.id, "konusma": konusma.id}
 
 
 def _giris(app, ad):
@@ -126,6 +130,7 @@ def test_yan_menude_isletme_kutusu_ve_gruplar(app, veri):
 
 @pytest.mark.parametrize("yol, aktif", [
     ("/owner/conversations", "/owner/conversations"),
+    ("/owner/conversations/{konusma}", "/owner/conversations"),
     ("/owner/conversations/unanswered", "/owner/conversations/unanswered"),
     ("/owner/conversations/feedback", "/owner/conversations/feedback"),
     ("/owner/agent", "/owner/agent"),
@@ -134,9 +139,19 @@ def test_yan_menude_isletme_kutusu_ve_gruplar(app, veri):
     ("/owner/tickets", "/owner/tickets"),
 ])
 def test_yan_menude_yalnizca_bulunulan_oge_aktif(app, veri, yol, aktif):
+    yol = yol.format(konusma=veri["konusma"])
     yan = _yan_menu(_giris(app, "sahip").get(yol).get_data(as_text=True))
     assert yan.count('aria-current="page"') == 1, yol
     assert re.search(rf'active"\s+aria-current="page"\s+href="{aktif}"', yan), yol
+
+
+@pytest.mark.parametrize("ad, harf", [("istanbul baskı", "İ"), ("ışık atölyesi", "I"), ("Örnek", "Ö")])
+def test_isletme_kutusu_harfi_turkce_buyuk_harf(app, ad, harf):
+    sahip = create_user("sahip2", SIFRE, "owner")
+    db.session.add(Business(owner=sahip, name=ad, slug="harf-denemesi"))
+    db.session.commit()
+    html = _giris(app, "sahip2").get("/owner/products").get_data(as_text=True)
+    assert f'<span class="isletme-harf" aria-hidden="true">{harf}</span>' in html
 
 
 def test_musteri_menusunde_panel_yok(app, veri):

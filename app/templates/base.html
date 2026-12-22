@@ -49,7 +49,7 @@
 
         {% set isletme = current_user.business %}
         <div class="isletme-kutusu">
-          <span class="isletme-harf" aria-hidden="true">{{ isletme.name[:1] | upper }}</span>
+          <span class="isletme-harf" aria-hidden="true">{# Türkçe büyük harf: i -> İ, ı -> I (upper tek başına i'yi I yapar). #}{{ isletme.name[:1] | replace('i', 'İ') | replace('ı', 'I') | upper }}</span>
           <div class="isletme-yazi">
             <div class="isletme-adi text-truncate" title="{{ isletme.name }}">{{ isletme.name }}</div>
             <div class="isletme-kullanici text-truncate">{{ current_user.username }}</div>

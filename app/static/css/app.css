@@ -191,6 +191,11 @@
 /* Klavye odağı her yerde ana renkte görünür. */
 :focus-visible { outline: 2px solid var(--sd-ana); outline-offset: 2px; }
 
+.visually-hidden-focusable:focus, .visually-hidden-focusable:focus-within {
+  /* "İçeriğe geç" bağlantısı odaklanınca yapışkan yan menü ve üst çubuğun (1020) ve offcanvas'ın (1045) üstünde görünür. */
+  z-index: 1100;
+}
+
 /* Başlıklar Fraunces (yalnızca 600 yüklü), kod DM Mono. */
 h1, h2, h3, h4, .h1, .h2, .h3, .h4,
 .display-1, .display-2, .display-3, .display-4, .display-5, .display-6 {

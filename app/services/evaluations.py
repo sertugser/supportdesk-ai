@@ -119,14 +119,21 @@ def metric_rows(son, onceki=None):
 
 def category_rows(son):
     """Kategori başına geçen/toplam (çubuklar için)."""
-    kategoriler = (son.summary or {}).get("by_category") or {}
+    ozet = (son.summary if son else None) or {}
+    kategoriler = ozet.get("by_category") if isinstance(ozet, dict) else None
+    if not isinstance(kategoriler, dict):
+        return []
     satirlar = []
     for kod, ad in KATEGORILER.items():
-        k = kategoriler.get(kod) or {}
-        toplam, gecen = _sayi(k.get("total")), _sayi(k.get("passed"))
-        if toplam:
-            satirlar.append({"kod": kod, "ad": ad, "gecen": gecen or 0, "toplam": toplam,
-                             "yuzde": round(100 * (gecen or 0) / toplam)})
+        k = kategoriler.get(kod)
+        if not isinstance(k, dict):
+            continue
+        # Skordaki gibi: toplam ve geçen gerçek tam sayı olmalı (8.0, metin, bool olmaz), toplam > 0.
+        toplam, gecen = k.get("total"), k.get("passed")
+        if not all(isinstance(d, int) and not isinstance(d, bool) for d in (toplam, gecen)) or toplam <= 0:
+            continue
+        satirlar.append({"kod": kod, "ad": ad, "gecen": gecen, "toplam": toplam,
+                         "yuzde": min(100, max(0, round(100 * gecen / toplam)))})
     return satirlar
 
 

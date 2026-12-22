@@ -301,7 +301,8 @@ def test_panel_tablolari_kart_icinde_ve_bos_durum_kutusu():
         assert "table-responsive bg-body rounded border" not in metin, yol.name
         assert metin.count("<table") == metin.count('class="tablo-kart'), yol.name
     for ad in ("owner/products", "owner/orders", "owner/pricing", "owner/knowledge", "owner/conversations",
-               "owner/tickets", "owner/unanswered", "owner/feedback", "customer/orders"):
+               "owner/tickets", "owner/unanswered", "owner/feedback", "owner/conversation_detail",
+               "customer/orders"):
         metin = (KOK / f"app/templates/{ad}.html").read_text(encoding="utf-8")
         assert 'class="bos-durum"' in metin and "alert-light" not in metin, ad
 
@@ -326,3 +327,10 @@ def test_dar_ekranda_tablo_kaydirmasi_gorunur_ve_islemler_alt_alta():
         assert '<div class="islem-dugmeleri">' in metin, ad
     for ad in ("owner/order_form", "owner/pricing_form"):
         assert "table-responsive kaydirma-golgesi" in (KOK / f"app/templates/{ad}.html").read_text(encoding="utf-8"), ad
+
+
+def test_icerige_gec_baglantisi_odaklaninca_her_seyin_ustunde():
+    # Yapışkan yan menü ve üst çubuk (z-index 1020) ile offcanvas (1045) bağlantının üstüne çıkmasın.
+    for secici in (".visually-hidden-focusable:focus", ".visually-hidden-focusable:focus-within"):
+        katman = _ozellik(_kurallar(secici), "z-index")
+        assert katman and int(katman) > 1045, secici

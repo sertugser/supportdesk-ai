@@ -216,3 +216,35 @@ def test_skor_ozeti_servisi():
     assert evaluations.score_summary(Calistirma({"cases": 40, "runs": 120, "passed": 100}))["tekrar"] == 3
     assert evaluations.score_summary(Calistirma(None)) is None
     assert evaluations.score_summary(Calistirma({"passed": 3, "cases": -2})) is None
+
+
+class _Kayit:
+    def __init__(self, kategoriler):
+        self.summary = {"by_category": kategoriler}
+
+
+def test_kategori_satirlari_dogrulanir():
+    assert evaluations.category_rows(_Kayit({"fiyat": {"passed": 7, "total": 8}})) == [
+        {"kod": "fiyat", "ad": "Fiyat", "gecen": 7, "toplam": 8, "yuzde": 88}]
+    for bozuk in (["fiyat"], "fiyat", 5, None):  # sözlük olmayan by_category boş sayılır
+        assert evaluations.category_rows(_Kayit(bozuk)) == []
+    # toplam tam sayı ve sıfırdan büyük olmalı; geçen tam sayı olmalı
+    for k in ({"passed": 4, "total": 8.0}, {"passed": 4, "total": 0}, {"passed": 4, "total": True},
+              {"passed": 4, "total": "8"}, {"passed": "4", "total": 8}, {"passed": 4.5, "total": 8},
+              {"passed": None, "total": 8}, {"total": 8}, "fiyat", None):
+        assert evaluations.category_rows(_Kayit({"fiyat": k})) == [], k
+    # geçen toplamdan büyük ya da eksi olunca yüzde 0-100'e sıkıştırılır
+    [fazla] = evaluations.category_rows(_Kayit({"fiyat": {"passed": 10, "total": 8}}))
+    [eksi] = evaluations.category_rows(_Kayit({"fiyat": {"passed": -3, "total": 8}}))
+    assert fazla["yuzde"] == 100 and eksi["yuzde"] == 0
+
+
+def test_bozuk_kategori_ozeti_sayfayi_dusurmez(giris, kullanicilar):
+    _calistirma(datetime(2026, 12, 18), {"passed": 3, "cases": 4, "by_category": {
+        "fiyat": {"passed": 10, "total": 8}, "bilgi": {"passed": 1, "total": 8.0}}}, [])
+    yanit = giris("sahip_a").get("/owner/eval")
+    assert yanit.status_code == 200
+    html = yanit.get_data(as_text=True)
+    kategori = html.split('class="kategori-cubuk', 1)[1]
+    assert 'aria-valuenow="100"' in kategori and "width: 100%" in kategori  # yüzde sıkıştırıldı
+    assert html.count('class="kategori-cubuk') == 1 and "1/8" not in html  # tam sayı olmayan toplam atlanır

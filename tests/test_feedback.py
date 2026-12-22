@@ -164,6 +164,7 @@ def test_panelde_emoji_yok(app, veri):
         assert not EMOJI.search(html), yol
     assert "Beğenilmeyen cevaplar" in sayfalar["/owner/conversations"]
     assert "Müşteri oyu: faydalı" in _metin(sayfalar[iyi_yol])
+    assert "faydalı değil" not in _metin(sayfalar[iyi_yol])  # olumlu sayfada olumsuz oy metni yok
     assert "Müşteri oyu: faydalı değil" in _metin(sayfalar[kotu_yol])
 
 

@@ -243,5 +243,6 @@ def test_tur_ekleri_hata_satiri_ve_diger_kartlar(app):
     assert '<div class="kart-toplam"><span>Tahmini toplam</span><strong>425,00 TL</strong></div>' in html
     assert "Destek kaydı T-1 güncellendi" in html
     assert "Kaynak: işletmenin bilgi kaydı “İade &lt;b&gt;”" in html
-    assert '<span class="badge text-bg-danger ms-2">İptal</span>' in html and "kart-serit" not in html
+    assert '<span class="durum-rozet durum-cancelled ms-2">İptal</span>' in html and "kart-serit" not in html
+    assert "text-bg-danger" not in html
     assert _makro(app, {}) == "|" and _makro(app, None) == "|"
