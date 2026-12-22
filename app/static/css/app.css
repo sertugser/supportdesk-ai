@@ -486,11 +486,14 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 body.panel .yan-menu { background-color: var(--sd-yuzey) !important; }
 /* Açılan offcanvas kabın kendisine odaklanır; kabın çevresine halka çizilmez (içindeki öğelerin halkası kalır). */
 .yan-menu:focus-visible { outline: 0; }
+/* Dar ekranda gövde sabit offcanvas'ın yüksekliğine küçülür ve kendisi kayar (Bootstrap: overflow-y auto);
+   geniş ekranda büzülmez, yan menünün kendisi kayar. */
+.yan-menu .yan-menu-govde { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding: 1.25rem .75rem 1rem; }
 @media (min-width: 992px) {
   .yan-menu { position: sticky; top: 0; height: 100vh; overflow-y: auto; width: 260px; flex: 0 0 260px;
               display: flex; flex-direction: column; border-right: 1px solid var(--sd-cizgi); }
+  .yan-menu .yan-menu-govde { flex: 1 0 auto; }
 }
-.yan-menu .yan-menu-govde { display: flex; flex-direction: column; flex: 1 0 auto; padding: 1.25rem .75rem 1rem; }
 .yan-kapat { position: absolute; top: 1.35rem; right: 1rem; z-index: 1; }
 .yan-logo { padding: .125rem .5rem .25rem; text-decoration: none; align-self: flex-start; }
 

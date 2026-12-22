@@ -147,3 +147,13 @@ def test_panel_iki_sutun_ve_dar_ekranda_yuzey_zemin():
     assert "display: flex" in _kural(".panel-duzen")
     assert "max-width: 1200px" in _kural(".panel-icerik")
     assert "--bs-offcanvas-bg: var(--sd-yuzey)" in CSS
+
+
+def test_yan_menu_dar_ekranda_kayar():
+    # Dar ekranda offcanvas gövdesi ekran yüksekliğine küçülüp kaymalı: alttaki öğeler ve Çıkış erişilebilir.
+    govde = _kural(".yan-menu .yan-menu-govde")
+    assert "min-height: 0" in govde
+    assert not re.search(r"flex:\s*1 0 auto|flex-shrink:\s*0", govde)
+    # Büzülmeme yalnızca geniş ekranda (orada yan menünün kendisi kayar).
+    genis = re.search(r"@media \(min-width: 992px\)\s*{\s*\.yan-menu\s*{[^}]*}\s*\.yan-menu \.yan-menu-govde\s*{([^}]*)}", CSS)
+    assert genis and "flex: 1 0 auto" in genis.group(1)
