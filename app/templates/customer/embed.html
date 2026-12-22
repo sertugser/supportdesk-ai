@@ -47,5 +47,7 @@
     {% include "customer/_sohbet.html" %}
     <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
   {% endif %}
+  {# Escape ile site üzerindeki sohbet penceresi kapansın (giriş formunda da). #}
+  <script src="{{ url_for('static', filename='js/gomulu.js') }}"></script>
 </body>
 </html>

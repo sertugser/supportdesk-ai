@@ -107,6 +107,34 @@ def test_gomulu_giris_basarili_sohbeti_acar(app, veri):
     assert 'name="password"' not in html
 
 
+@pytest.mark.parametrize("girisli", [False, True])
+def test_gomulu_sayfa_escape_betigini_yukler(app, veri, girisli):
+    client = app.test_client()
+    if girisli:
+        client.post("/b/printlab-3d/embed", data={"username": "ayse", "password": SIFRE})
+    html = client.get("/b/printlab-3d/embed").get_data(as_text=True)
+    assert ("data-sohbet-form" in html) is girisli
+    assert html.count('<script src="/static/js/gomulu.js"></script>') == 1
+
+
+def test_escape_iframe_icinden_site_penceresini_kapatir(client):
+    """Odak iframe'deyken Escape siteye ulaşmaz: gomulu.js mesaj yollar, widget.js kapatır."""
+    cevap = client.get("/static/js/gomulu.js")
+    gomulu = cevap.get_data(as_text=True)
+    cevap.close()
+    assert cevap.status_code == 200
+    assert 'olay.key !== "Escape"' in gomulu and "defaultPrevented" in gomulu
+    assert 'window.parent.postMessage({ supportdesk: "kapat" }, "*")' in gomulu
+    assert "window.parent === window" in gomulu  # iframe dışında hiçbir şey yapmaz
+    widget = _dosya("app/static/js/widget.js")
+    dinleyici = widget[widget.index('addEventListener("message"'):]
+    dinleyici = dinleyici[:dinleyici.index("});")]
+    # Yalnızca kendi iframe'inden ve SupportDesk kökeninden gelen mesaj kabul edilir
+    assert "olay.source !== cerceve.contentWindow || olay.origin !== kok" in dinleyici
+    assert 'veri.supportdesk !== "kapat"' in dinleyici
+    assert "ac(false)" in dinleyici and "dugme.focus()" in dinleyici
+
+
 def test_gomulu_giris_hatali_genel_mesaj(app, veri):
     client = app.test_client()
     cevap = client.post("/b/printlab-3d/embed", data={"username": "ayse", "password": "yanlis-sifre"})

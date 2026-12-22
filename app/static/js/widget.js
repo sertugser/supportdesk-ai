@@ -146,6 +146,15 @@
   document.addEventListener("keydown", function (olay) {
     if (olay.key === "Escape" && !pencere.hidden) { ac(false); dugme.focus(); }
   });
+  // Odak sohbetin içindeyken Escape iframe'e gider; gomulu.js oradan "kapat" mesajı yollar.
+  // Yalnızca kendi iframe'imizden ve SupportDesk kökeninden gelen mesaj kabul edilir.
+  window.addEventListener("message", function (olay) {
+    if (olay.source !== cerceve.contentWindow || olay.origin !== kok) { return; }
+    var veri = olay.data;
+    if (!veri || veri.supportdesk !== "kapat" || pencere.hidden) { return; }
+    ac(false);
+    dugme.focus();
+  });
   window.addEventListener("resize", function () { if (!pencere.hidden) { yerlestir(); } });
 
   dugmeIcerigi(false);
