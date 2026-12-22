@@ -455,5 +455,79 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 .akis-hazir .akis-adim.gorunur { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .akis-adim { transition: none; } }
 
-/* Menü öğeleri iki satıra kırılmaz ("Fiyat kuralları", "Bilgi ve SSS"). */
+/* Üst menü öğeleri iki satıra kırılmaz. */
 .navbar-nav .nav-link { white-space: nowrap; }
+
+/* ---------- Yan menü (işletme paneli) ---------- */
+/* İşletmesi olan sahip: solda yan menü, sağda içerik ve alt bilgi. Dar ekranda (< 992px) yan menü Bootstrap
+   offcanvas'ı olur; üstteki ince çubuktaki düğme açar. Kontrast: bağlantı metni yüzeyde 10.4:1, aktif öğe
+   (koyu kiremit, yumuşak kiremit zemin) 4.7:1, grup başlığı ve kullanıcı adı yüzeyde 5.1:1. */
+.panel-duzen { display: flex; flex: 1 0 auto; align-items: stretch; }
+.panel-sutun { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.panel-sutun > main { flex: 1 0 auto; }
+.panel-icerik { width: 100%; max-width: 1200px; padding: 2rem 2.5rem 3rem; }
+.alt-bilgi .panel-icerik { padding-top: 0; padding-bottom: 0; }
+@media (max-width: 991.98px) { .panel-icerik { padding: 1.5rem 1.25rem 2.5rem; } }
+@media (max-width: 575.98px) { .panel-icerik { padding: 1.25rem 1rem 2rem; } }
+
+/* Dar ekran üst çubuğu: logo ve menü düğmesi. */
+.panel-ust { position: sticky; top: 0; z-index: 1020; display: flex; align-items: center; justify-content: space-between;
+             gap: 1rem; padding: .5rem 1rem; border-bottom: 1px solid var(--sd-cizgi);
+             background-color: rgba(255, 253, 249, .92);   /* color-mix desteklemeyen tarayıcılar için */
+             background-color: color-mix(in srgb, var(--sd-yuzey) 92%, transparent); }
+.panel-ust .logo { text-decoration: none; }
+.panel-menu-dugmesi { --bs-btn-padding-x: .5rem; --bs-btn-padding-y: .4rem; --bs-btn-color: var(--sd-metin);
+                      --bs-btn-hover-color: var(--sd-metin); --bs-btn-hover-bg: var(--sd-yuzey-2);
+                      --bs-btn-active-bg: var(--sd-cizgi); --bs-btn-focus-shadow-rgb: 196, 83, 42; line-height: 1; }
+
+.yan-menu { --bs-offcanvas-width: 280px; --bs-offcanvas-bg: var(--sd-yuzey); --bs-offcanvas-color: var(--sd-metin);
+            --bs-offcanvas-border-color: var(--sd-cizgi); }
+/* Bootstrap geniş ekranda offcanvas-lg zeminini saydam yapar; yan menü yüzey renginde kalsın. */
+body.panel .yan-menu { background-color: var(--sd-yuzey) !important; }
+/* Açılan offcanvas kabın kendisine odaklanır; kabın çevresine halka çizilmez (içindeki öğelerin halkası kalır). */
+.yan-menu:focus-visible { outline: 0; }
+@media (min-width: 992px) {
+  .yan-menu { position: sticky; top: 0; height: 100vh; overflow-y: auto; width: 260px; flex: 0 0 260px;
+              display: flex; flex-direction: column; border-right: 1px solid var(--sd-cizgi); }
+}
+.yan-menu .yan-menu-govde { display: flex; flex-direction: column; flex: 1 0 auto; padding: 1.25rem .75rem 1rem; }
+.yan-kapat { position: absolute; top: 1.35rem; right: 1rem; z-index: 1; }
+.yan-logo { padding: .125rem .5rem .25rem; text-decoration: none; align-self: flex-start; }
+
+/* İşletme kutusu: baş harf, Fraunces işletme adı, altında soluk kullanıcı adı. */
+.isletme-kutusu { display: flex; align-items: center; gap: .7rem; margin: 1.1rem 0 .4rem; padding: .65rem .75rem;
+                  background: var(--sd-bg); border: 1px solid var(--sd-cizgi); border-radius: var(--sd-r-kucuk); }
+.isletme-harf { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%;
+                background: var(--sd-ikinci); color: var(--sd-yuzey); font-family: var(--sd-font-baslik); font-weight: 600; }
+.isletme-yazi { min-width: 0; }
+.isletme-adi { font-family: var(--sd-font-baslik); font-weight: 600; font-size: 1rem; line-height: 1.25; }
+.isletme-kullanici { font-size: .8rem; color: var(--sd-soluk); }
+
+/* Gruplar ve bağlantılar. */
+.yan-grup { padding: 1rem .75rem .35rem; font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+            color: var(--sd-soluk); }
+.yan-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.yan-alt-liste { margin: 2px 0 2px .85rem; padding-left: .25rem; border-left: 1px solid var(--sd-cizgi); }
+.yan-baglanti { display: flex; align-items: center; gap: .65rem; padding: .5rem .75rem; border-radius: var(--sd-r-kucuk);
+                font-size: .925rem; line-height: 1.3; color: var(--bs-secondary-text-emphasis); text-decoration: none;
+                transition: background-color .15s ease, color .15s ease; }
+.yan-baglanti .ikon { flex: none; color: var(--sd-soluk); }
+.yan-baglanti:hover { background: var(--sd-yuzey-2); color: var(--sd-metin); }
+.yan-baglanti:hover .ikon, .yan-baglanti.active .ikon { color: inherit; }
+.yan-baglanti.active { background: var(--sd-ana-yumusak); color: var(--sd-ana-koyu); font-weight: 600; }
+/* Alt öğeler daha küçük ve sıkı: uzun adlar ("Cevaplanamayan sorular") rozetle birlikte tek satıra sığsın. */
+.yan-alt { gap: .45rem; padding: .4rem .45rem; font-size: .82rem; }
+.yan-alt .ikon { width: 16px; height: 16px; }
+.yan-metin { flex: 1 1 auto; min-width: 0; }
+.yan-baglanti .badge { flex: none; }
+@media (prefers-reduced-motion: reduce) { .yan-baglanti { transition: none; } }
+
+/* Kullanıcı menüsü: yan menünün en altında, yukarı açılır. */
+.yan-kullanici { margin-top: auto; padding-top: .75rem; border-top: 1px solid var(--sd-cizgi); }
+.yan-kullanici-dugmesi { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .55rem .75rem; border: 0;
+                         border-radius: var(--sd-r-kucuk); background: transparent; color: var(--sd-metin); font-weight: 600;
+                         text-align: left; }
+.yan-kullanici-dugmesi:hover, .yan-kullanici-dugmesi[aria-expanded="true"] { background: var(--sd-yuzey-2); }
+.yan-kullanici .dropdown-menu { width: 100%; }
+.yan-kullanici .dropdown-item { display: flex; align-items: center; gap: .6rem; }
+.yan-kullanici .dropdown-item .ikon { flex: none; }

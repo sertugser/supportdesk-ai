@@ -12,7 +12,10 @@
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   {% block head %}{% endblock %}
 </head>
-<body>
+{# İşletmesi olan sahip: solda yan menü (panel düzeni). Ziyaretçi, müşteri ve işletmesi olmayan sahip: üst menü. #}
+{% set sahip_paneli = current_user.is_authenticated and current_user.is_owner and current_user.business %}
+{% from "_ikonlar.html" import ikon %}
+<body{% if sahip_paneli %} class="panel"{% endif %}>
   <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-light border" href="#icerik">İçeriğe geç</a>
   {% macro menu_ogesi(endpoint, metin, onek=None) %}
     {% set aktif = request.endpoint and request.endpoint.startswith(onek or endpoint) %}
@@ -22,9 +25,96 @@
     </li>
   {% endmacro %}
 
-  {# İşletme menüsü kalabalık: 1200 pikselin altında açılır menüye döner. #}
-  {% set sahip_menusu = current_user.is_authenticated and current_user.is_owner and current_user.business %}
-  <nav class="navbar ust-menu navbar-expand-{{ 'xl' if sahip_menusu else 'lg' }} border-bottom mb-4">
+  {# Yan menü bağlantısı: ikon + metin (+ çağıranın verdiği rozet). Aktiflik varsayılan olarak endpoint önekiyle. #}
+  {% macro yan_ogesi(endpoint, metin, ikon_adi, onek=None, aktif=None, alt=False) %}
+    {% set etkin = aktif if aktif is not none else (request.endpoint and request.endpoint.startswith(onek or endpoint)) %}
+    <a class="yan-baglanti{% if alt %} yan-alt{% endif %}{% if etkin %} active{% endif %}" {% if etkin %}aria-current="page"{% endif %}
+       href="{{ url_for(endpoint) }}">{{ ikon(ikon_adi) }}<span class="yan-metin">{{ metin }}</span>{% if caller is defined %}{{ caller() }}{% endif %}</a>
+  {% endmacro %}
+
+  {% if sahip_paneli %}
+  {# Dar ekranda ince üst çubuk: logo ve yan menüyü açan düğme (Bootstrap offcanvas). #}
+  <header class="panel-ust d-lg-none">
+    <a class="logo" href="{{ url_for('main.index') }}"><span class="logo-isaret" aria-hidden="true"></span><span>SupportDesk <em>AI</em></span></a>
+    <button class="btn panel-menu-dugmesi" type="button" data-bs-toggle="offcanvas" data-bs-target="#yan-menu"
+            aria-controls="yan-menu" aria-label="Menüyü aç">{{ ikon('menu', 22) }}</button>
+  </header>
+
+  <div class="panel-duzen">
+    <aside id="yan-menu" class="offcanvas-lg offcanvas-start yan-menu" tabindex="-1" aria-label="Yan menü">
+      <button type="button" class="btn-close yan-kapat d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#yan-menu"
+              aria-label="Menüyü kapat"></button>
+      <div class="offcanvas-body yan-menu-govde">
+        <a class="logo yan-logo" href="{{ url_for('main.index') }}"><span class="logo-isaret" aria-hidden="true"></span><span>SupportDesk <em>AI</em></span></a>
+
+        {% set isletme = current_user.business %}
+        <div class="isletme-kutusu">
+          <span class="isletme-harf" aria-hidden="true">{{ isletme.name[:1] | upper }}</span>
+          <div class="isletme-yazi">
+            <div class="isletme-adi text-truncate" title="{{ isletme.name }}">{{ isletme.name }}</div>
+            <div class="isletme-kullanici text-truncate">{{ current_user.username }}</div>
+          </div>
+        </div>
+
+        <nav aria-label="İşletme menüsü" class="yan-gezinme">
+          <div class="yan-grup" id="yan-grup-magaza">Mağaza</div>
+          <ul class="yan-liste" aria-labelledby="yan-grup-magaza">
+            <li>{{ yan_ogesi('owner_products.index', 'Ürünler', 'urun', 'owner_products.') }}</li>
+            <li>{{ yan_ogesi('owner_orders.index', 'Siparişler', 'siparis', 'owner_orders.') }}</li>
+            <li>{{ yan_ogesi('owner_pricing.index', 'Fiyat kuralları', 'fiyat', 'owner_pricing.') }}</li>
+            <li>{{ yan_ogesi('owner_knowledge.index', 'Bilgi ve SSS', 'bilgi', 'owner_knowledge.') }}</li>
+          </ul>
+
+          <div class="yan-grup" id="yan-grup-asistan">Asistan</div>
+          <ul class="yan-liste" aria-labelledby="yan-grup-asistan">
+            <li>
+              {# Konuşmalar yalnızca liste ve ayrıntıda aktif; alt sayfalar kendi öğelerinde işaretlenir. #}
+              {{ yan_ogesi('owner_conversations.index', 'Konuşmalar', 'konusma',
+                           aktif=request.endpoint in ('owner_conversations.index', 'owner_conversations.detail')) }}
+              <ul class="yan-liste yan-alt-liste">
+                <li>{{ yan_ogesi('owner_conversations.unanswered', 'Cevaplanamayan sorular', 'soru', alt=True) }}</li>
+                {% set olumsuz = olumsuz_oy_sayisi() %}
+                <li>{% call yan_ogesi('owner_conversations.negative', 'Beğenilmeyen cevaplar', 'begenmeme', alt=True) %}{% if olumsuz %}
+                  <span class="badge rounded-pill rozet-ana" title="Olumsuz oy">{{ olumsuz }}<span class="visually-hidden"> olumsuz oy</span></span>{% endif %}{% endcall %}</li>
+              </ul>
+            </li>
+            {% set acik = acik_kayit_sayisi() %}
+            <li>{% call yan_ogesi('owner_tickets.index', 'Destek kayıtları', 'kayit', 'owner_tickets.') %}{% if acik %}
+              <span class="badge rounded-pill text-bg-danger ms-1" title="Açık kayıt">{{ acik }}<span class="visually-hidden"> açık kayıt</span></span>{% endif %}{% endcall %}</li>
+            <li>{{ yan_ogesi('owner_agent.settings', 'Asistan ayarları', 'asistan', 'owner_agent.') }}</li>
+            <li>{{ yan_ogesi('owner_eval.index', 'Değerlendirme', 'olcum', 'owner_eval.') }}</li>
+            <li>{{ yan_ogesi('owner_embed.index', 'Sitene ekle', 'ekle', 'owner_embed.') }}</li>
+          </ul>
+        </nav>
+
+        {# Kullanıcı menüsü: altta, yukarı açılır. İşletme ayarları ana gezinmede değil burada. #}
+        <div class="dropup yan-kullanici">
+          <button class="yan-kullanici-dugmesi dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="yan-metin text-truncate">{{ current_user.username }}</span>
+            <span class="badge rounded-pill rozet-ana">İşletme</span>
+          </button>
+          <ul class="dropdown-menu">
+            {% set hesap_aktif = request.endpoint == 'main.me' %}
+            {% set ayar_aktif = request.endpoint == 'owner_business.settings' %}
+            <li><a class="dropdown-item{% if hesap_aktif %} active{% endif %}" {% if hesap_aktif %}aria-current="page"{% endif %}
+                   href="{{ url_for('main.me') }}">{{ ikon('kisi', 16) }}Hesabım</a></li>
+            <li><a class="dropdown-item{% if ayar_aktif %} active{% endif %}" {% if ayar_aktif %}aria-current="page"{% endif %}
+                   href="{{ url_for('owner_business.settings') }}">{{ ikon('ayar', 16) }}İşletme ayarları</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="dropdown-item">{{ ikon('cikis', 16) }}Çıkış</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+
+    <div class="panel-sutun">
+  {% else %}
+  <nav class="navbar ust-menu navbar-expand-lg border-bottom mb-4">
     <div class="container">
       <a class="navbar-brand logo" href="{{ url_for('main.index') }}"><span class="logo-isaret" aria-hidden="true"></span><span>SupportDesk <em>AI</em></span></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#ana-menu"
@@ -33,22 +123,7 @@
       </button>
       <div class="collapse navbar-collapse" id="ana-menu">
         <ul class="navbar-nav me-auto">
-          {% if current_user.is_authenticated and current_user.is_owner and current_user.business %}
-            {{ menu_ogesi('owner_products.index', 'Ürünler', 'owner_products.') }}
-            {{ menu_ogesi('owner_orders.index', 'Siparişler', 'owner_orders.') }}
-            {{ menu_ogesi('owner_pricing.index', 'Fiyat kuralları', 'owner_pricing.') }}
-            {{ menu_ogesi('owner_knowledge.index', 'Bilgi ve SSS', 'owner_knowledge.') }}
-            {{ menu_ogesi('owner_conversations.index', 'Konuşmalar', 'owner_conversations.') }}
-            {% set kayit_aktif = request.endpoint and request.endpoint.startswith('owner_tickets.') %}
-            {% set acik = acik_kayit_sayisi() %}
-            <li class="nav-item">
-              <a class="nav-link{% if kayit_aktif %} active{% endif %}" {% if kayit_aktif %}aria-current="page"{% endif %}
-                 href="{{ url_for('owner_tickets.index') }}">Destek kayıtları{% if acik %}
-                <span class="badge rounded-pill text-bg-danger ms-1" title="Açık kayıt">{{ acik }}<span class="visually-hidden"> açık kayıt</span></span>{% endif %}</a>
-            </li>
-            {{ menu_ogesi('owner_embed.index', 'Sitene ekle', 'owner_embed.') }}
-            {{ menu_ogesi('owner_agent.settings', 'Asistan', 'owner_agent.') }}
-          {% elif current_user.is_authenticated and current_user.is_customer %}
+          {% if current_user.is_authenticated and current_user.is_customer %}
             {{ menu_ogesi('customer.my_orders', 'Siparişlerim', 'customer.my_order') }}
             {{ menu_ogesi('customer.my_chats', 'Sohbetlerim', 'customer.my_chat') }}
           {% endif %}
@@ -63,10 +138,6 @@
               </a>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="{{ url_for('main.me') }}">Hesabım</a></li>
-                {% if current_user.is_owner and current_user.business %}
-                  <li><a class="dropdown-item" href="{{ url_for('owner_business.settings') }}">İşletme ayarları</a></li>
-                  <li><a class="dropdown-item" href="{{ url_for('owner_eval.index') }}">Değerlendirme sonuçları</a></li>
-                {% endif %}
                 <li><hr class="dropdown-divider"></li>
                 <li>
                   <form method="post" action="{{ url_for('auth.logout') }}">
@@ -86,8 +157,9 @@
       </div>
     </div>
   </nav>
+  {% endif %}
 
-  <main id="icerik" class="container pb-5" tabindex="-1">
+  <main id="icerik" class="{{ 'panel-icerik' if sahip_paneli else 'container' }} pb-5" tabindex="-1">
     {% with mesajlar = get_flashed_messages(with_categories=true) %}
       {% for kategori, mesaj in mesajlar %}
         {% set renk = kategori if kategori in ("success", "info", "warning", "danger") else "secondary" %}
@@ -101,10 +173,14 @@
   </main>
 
   <footer class="alt-bilgi border-top py-3 mt-auto">
-    <div class="container d-flex flex-column flex-sm-row justify-content-between gap-1 text-body-secondary">
+    <div class="{{ 'panel-icerik' if sahip_paneli else 'container' }} d-flex flex-column flex-sm-row justify-content-between gap-1 text-body-secondary">
       <span>SupportDesk AI · çok işletmeli yapay zekâ destek asistanı</span>
     </div>
   </footer>
+  {% if sahip_paneli %}
+    </div>{# .panel-sutun #}
+  </div>{# .panel-duzen #}
+  {% endif %}
 
   <script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.min.js') }}"></script>
   {% block scripts %}{% endblock %}

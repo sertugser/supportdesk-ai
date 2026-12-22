@@ -119,3 +119,31 @@ def test_hata_sayfasi_temayi_ve_logoyu_aliyor(client):
     assert 'class="btn btn-primary' in html
     # Marka metni ayrı bir öğede: flex boşluğu "SupportDesk" ile "AI" arasını açmasın.
     assert "<span>SupportDesk <em>AI</em></span>" in html
+
+
+def _kural(secici):
+    blok = re.search(re.escape(secici) + r"\s*{([^}]*)}", CSS)
+    assert blok, secici
+    return blok.group(1)
+
+
+def test_yan_menu_genis_ekranda_sabit_ve_temada():
+    # Geniş ekranda yan menü 260px, ekran boyunca yapışık; sağında krem çizgi.
+    blok = re.search(r"@media \(min-width: 992px\)\s*{\s*\.yan-menu\s*{([^}]*)}", CSS)
+    assert blok, "geniş ekran .yan-menu kuralı yok"
+    for parca in ("position: sticky", "top: 0", "height: 100vh", "overflow-y: auto", "width: 260px",
+                  "var(--sd-cizgi)"):
+        assert parca in blok.group(1), parca
+
+
+def test_yan_menu_aktif_oge_yumusak_zemin_koyu_metin():
+    aktif = _kural(".yan-baglanti.active")
+    assert "var(--sd-ana-yumusak)" in aktif and "var(--sd-ana-koyu)" in aktif
+    assert "var(--sd-r-kucuk)" in _kural(".yan-baglanti")
+    assert "text-transform: uppercase" in _kural(".yan-grup")
+
+
+def test_panel_iki_sutun_ve_dar_ekranda_yuzey_zemin():
+    assert "display: flex" in _kural(".panel-duzen")
+    assert "max-width: 1200px" in _kural(".panel-icerik")
+    assert "--bs-offcanvas-bg: var(--sd-yuzey)" in CSS
