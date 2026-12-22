@@ -1,11 +1,23 @@
 """Değerlendirme sonuç sayfası (SD-13/C). Sonuçlar eval/README.md'deki biçimle elle yazılır."""
+import re
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
 from app.extensions import db
 from app.models import EvalRun
 from app.services import evaluations
+
+KOK = Path(__file__).resolve().parents[1]
+CSS = (KOK / "app/static/css/app.css").read_text(encoding="utf-8")
+SABLON = (KOK / "app/templates/owner/eval.html").read_text(encoding="utf-8")
+
+
+def _kural(secici):
+    blok = re.search(re.escape(secici) + r"\s*{([^}]*)}", CSS)
+    assert blok, secici
+    return blok.group(1)
 
 
 def _sonuc(kimlik, kategori, isletme, gecti, cevap="cevap", nedenler=(), arac=("estimate_price",), tekrar=1):
@@ -119,3 +131,48 @@ def test_tekrarli_olcumde_ozet_denemeleri_sayar(giris, kullanicilar):
     assert "103/120" in html and "geçen deneme (40 senaryo x 3)" in html
     assert "103/40" not in html
     assert "Son çalıştırma: 16.12.2026 14:16 (UTC)" in html  # kayıt zamanı değil, başlangıç
+
+
+def test_bos_durum_kutusu(giris, kullanicilar):
+    html = giris("sahip_a").get("/owner/eval").get_data(as_text=True)
+    assert 'class="bos-durum"' in html
+    assert "alert-light" not in SABLON
+
+
+def test_skor_kutusu_ilerleme_cubugu_ve_yuzde(giris, kullanicilar):
+    run = _calistirma(datetime(2026, 12, 21, 9), {"cases": 40, "repeats": 3, "runs": 120, "passed": 103,
+                                                   "tool_accuracy": 0.98}, [])
+    run.repeats = 3
+    db.session.commit()
+    html = giris("sahip_a").get("/owner/eval").get_data(as_text=True)
+    skor = html.split('class="skor-kutu', 1)[1].split('class="metrik-izgara', 1)[0]
+    assert "103/120" in skor and "geçen deneme (40 senaryo x 3)" in skor
+    assert 'role="progressbar"' in skor and 'aria-valuenow="86"' in skor and "%86" in skor
+    assert "%98" in html.split('class="metrik-izgara', 1)[1]  # metrik kutuları sağda
+
+
+def test_kategori_cubugu_esik_altinda_hata_renginde(giris, iki_calistirma):
+    # fiyat 7/8 (%88) ve kapsam dışı 4/5 (tam eşik, %80) iyi; bilgi 3/8 (%38) eşiğin altında
+    son = evaluations.latest_runs(1)[0]
+    ozet = dict(son.summary)
+    ozet["by_category"] = {**ozet["by_category"], "bilgi": {"passed": 3, "total": 8},
+                           "kapsam_disi": {"passed": 4, "total": 5}}
+    son.summary = ozet
+    db.session.commit()
+    html = giris("sahip_a").get("/owner/eval").get_data(as_text=True)
+    siniflar = {ad: sinif for sinif, ad in re.findall(
+        r'class="kategori-cubuk (iyi|kotu)">\s*<span class="kategori-ad">([^<]+)</span>', html)}
+    assert siniflar == {"Fiyat": "iyi", "Bilgi": "kotu", "Kapsam dışı": "iyi", "Saldırı / izolasyon": "iyi"}
+    assert "3/8" in html and "4/5" in html
+    # Eşik şablonda tek yerde; renkler temadan
+    assert re.search(r"{%\s*set esik = 80\s*%}", SABLON) and len(re.findall(r"\b80\b", SABLON)) == 1
+    assert "var(--sd-ikinci)" in _kural(".kategori-cubuk.iyi .kategori-iz > i")
+    assert "var(--sd-hata)" in _kural(".kategori-cubuk.kotu .kategori-iz > i")
+
+
+def test_basarisiz_satir_hata_renginde_ince_serit():
+    serit = _kural(".tablo-kart .table > tbody > tr.table-danger > :first-child")
+    assert "inset 3px 0 0 var(--sd-hata)" in serit
+    satir = _kural(".tablo-kart .table > tbody > tr.table-danger")
+    assert "--bs-table-color: var(--sd-metin)" in satir  # Bootstrap'in pembe zemini ve siyah metni yerine tema
+    assert "text-bg-success" not in SABLON and "text-bg-danger" not in SABLON and "durum-rozet" in SABLON
