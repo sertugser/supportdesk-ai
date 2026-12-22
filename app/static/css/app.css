@@ -640,7 +640,7 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
                                       opacity: .7; pointer-events: none; }
 }
 
-/* Hero görseli: spiralli defter sayfasında sipariş listesi ve sarı yapışkan not. */
+/* Hero görseli: spiralli defter sayfasında tezgâhtaki işler (madde işaretli liste) ve sarı yapışkan not. */
 .defter-sayfa { position: relative; max-width: 30rem; margin: 0 auto 2.5rem; padding-top: 1.1rem; }
 .defter-sayfa-ic { position: relative; padding: 2.4rem 1.75rem 4.8rem 3.2rem; background-color: var(--yuzey);
                    border: 1px solid var(--cizgi); border-radius: 3px 3px 6px 6px;
@@ -661,14 +661,9 @@ body.gomulu .sohbet-mesajlar { height: auto; flex: 1 1 auto; }
 .defter-liste { margin: 0; padding: 0; list-style: none; }
 .defter-liste li { position: relative; display: flex; align-items: center; gap: .75rem; height: 2.4rem; line-height: 2.4rem;
                    white-space: nowrap; color: var(--metin); }
-.defter-liste li::before { content: ""; flex: none; width: 1rem; height: 1rem; border: 1.5px solid var(--vurgu); border-radius: 3px;
-                           background: var(--yuzey); }
+.defter-liste li::before { content: ""; flex: none; width: .55rem; height: .55rem; border: 1.5px solid var(--vurgu); border-radius: 50%;
+                           background: var(--isaret); }
 .defter-liste li > span { min-width: 0; margin-right: auto; overflow: hidden; text-overflow: ellipsis; }
-.defter-liste li.bitti::before { background: var(--vurgu); }
-.defter-liste li.bitti::after { content: ""; position: absolute; left: .36rem; top: .78rem; width: .3rem; height: .56rem;
-                                border: solid var(--koyu-metin); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.defter-liste li.bitti span { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--vurgu) 55%, transparent);
-                              text-decoration-thickness: 1.5px; }
 .defter-liste small { flex: none; font-size: .85rem; color: var(--soluk); }
 .yapiskan-not { position: absolute; right: -1rem; bottom: -1.75rem; z-index: 2; width: 11.5rem; margin: 0; padding: 1rem 1.1rem 1.1rem;
                 font-family: var(--sd-font-baslik); font-style: italic; font-weight: 600; font-size: 1.05rem; line-height: 1.3;

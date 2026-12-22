@@ -17,19 +17,20 @@
 {% block hero_metin %}Defter, kalem ve ofis malzemeleri; fotokopi, siyah beyaz ve renkli baskı, spiral cilt ve kartvizit. 500 sayfaya kadar baskılar aynı gün hazırlanır.{% endblock %}
 {% block hero_gorsel %}
   <figure class="defter-sayfa">
-    {# Örnek sipariş listesi: kalemler demo verisindeki ürünlerden ve siparişlerden. #}
+    {# Tezgâhtaki işler: hizmet ve ürün adları ile notlar demo verisindeki SSS kayıtlarından ve ürünlerden (scripts/seed.py).
+       Sipariş listesi değildir; işaretli ya da tamamlanmış satır yoktur. #}
     <div class="defter-sayfa-ic">
-      <p class="defter-baslik">Bugünkü siparişler</p>
+      <p class="defter-baslik">Tezgâhta neler var?</p>
       <ul class="defter-liste">
-        <li class="bitti"><span>Siyah beyaz baskı</span><small>500 sayfa</small></li>
-        <li class="bitti"><span>Renkli baskı</span><small>200 sayfa</small></li>
-        <li><span>Spiral cilt</span><small>şeffaf kapak</small></li>
+        <li><span>Siyah beyaz ve renkli baskı</span><small>aynı gün</small></li>
+        <li><span>Büyük baskı işleri</span><small>1-2 iş günü</small></li>
+        <li><span>Spiral cilt</span><small>şeffaf kapak dahil</small></li>
         <li><span>Kartvizit, çift yüz</span><small>100 adet</small></li>
-        <li><span>A4 defter, kareli</span><small>3 adet</small></li>
+        <li><span>A4 defter, kareli</span><small>80 yaprak</small></li>
       </ul>
     </div>
     <p class="yapiskan-not">500 sayfaya kadar baskılar <strong>aynı gün</strong> hazır.</p>
-    <figcaption class="visually-hidden">Örnek sipariş listesi: baskı, cilt, kartvizit ve defter</figcaption>
+    <figcaption class="visually-hidden">Kağıt Köşesi'nin hizmetleri: baskı, cilt, kartvizit ve defter</figcaption>
   </figure>
 {% endblock %}
 

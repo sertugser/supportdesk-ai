@@ -233,6 +233,23 @@ def test_kagit_kosesi_kimligi_ve_icerigi(app, veri):
     assert set(re.findall(r"\d+ TL", html)) <= {"35 TL", "500 TL"}
 
 
+def test_kagit_kosesi_defter_sayfasi_siparis_degil_hizmet_listesi(app, veri):
+    from scripts.seed import KAGIT_KOSESI
+    html = app.test_client().get("/demo/kagit-kosesi").get_data(as_text=True)
+    defter = re.search(r'<figure class="defter-sayfa">(.*?)</figure>', html, re.S).group(1)
+    # Sipariş durumu çağrıştırmaz: başlıkta "sipariş" yok, işaretli kutu ya da "bitti" durumu yok
+    baslik = re.search(r'<p class="defter-baslik">(.*?)</p>', defter).group(1)
+    assert "sipariş" not in baslik.lower()
+    assert "bitti" not in defter and "checked" not in defter and "<input" not in defter
+    # Her not demo verisindeki (SSS kayıtları, ürün açıklama ve birimleri) bir metnin parçası
+    kaynak = " ".join([icerik for _, icerik in KAGIT_KOSESI["knowledge"]]
+                      + [f"{aciklama} {birim}" for _, aciklama, _, birim in KAGIT_KOSESI["products"]])
+    notlar = re.findall(r"<small>(.*?)</small>", defter)
+    assert len(notlar) >= 4
+    for not_ in notlar:
+        assert not_ in kaynak, not_
+
+
 def test_kagit_kosesi_renk_ciftleri_okunur(app, veri):
     r = _govde_renkleri(app.test_client().get("/demo/kagit-kosesi").get_data(as_text=True))
     ciftler = [("metin", "zemin"), ("metin", "yuzey"), ("soluk", "zemin"), ("soluk", "yuzey"),
