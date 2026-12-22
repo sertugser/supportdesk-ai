@@ -53,6 +53,7 @@ SupportDesk AI'da modelin işi dili anlamak ve doğru aracı seçmektir. **Bilgi
 | Müşteri sorusu | Model hangi aracı seçer | Sunucu ne yapar |
 |---|---|---|
 | "PL-2612-0002 nerede?" | `get_order_status` | Yalnızca bu müşterinin bu işletmedeki siparişini getirir |
+| "Siparişim nerede? Kodumu unuttum" | `get_order_status` (kodsuz) | Giriş yapan müşterinin bu işletmedeki son siparişlerini listeler |
 | "200 gram, 3 saatlik PLA baskı kaça?" | `estimate_price` | İşletmenin fiyat kuralıyla hesaplar, adımlarıyla birlikte |
 | "Teslim süresi ne kadar?" | `search_knowledge` | İşletmenin SSS kayıtlarında arar (BM25) |
 | "Ürün kırık geldi, biriyle görüşmek istiyorum" | `create_ticket` | İşletme sahibine destek kaydı açar, önceliğini belirler |
