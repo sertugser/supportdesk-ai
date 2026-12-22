@@ -345,7 +345,7 @@ footer { font-size: .875rem; }
 .mesaj-hata { align-self: stretch; max-width: 100%; border-radius: var(--sd-r-kucuk); }
 
 /* Araç satırları: asistan balonunun üstünde dikey yığın; dar ekranda parçalar alt satıra kayar.
-   Metin kontrastı yuzey-2 zeminde: argümanlar 9.1:1, araç adı 6.5:1, süre (soluk) 4.47:1. */
+   Metin kontrastı yuzey-2 zeminde: argümanlar ve süre 9.1:1, araç adı 6.5:1, hata adı 5.7:1. */
 .arac-adimlari { align-self: flex-start; display: flex; flex-direction: column; align-items: flex-start; gap: .3rem;
                  max-width: 94%; min-width: 0; }
 .arac-satiri { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .55rem; max-width: 100%; padding: .35rem .7rem;
@@ -357,7 +357,7 @@ footer { font-size: .875rem; }
                text-transform: uppercase; color: var(--sd-yuzey); background: var(--sd-ikinci); border-radius: 50rem; padding: 0 .45rem; }
 .arac-adi { font-size: 1em; font-weight: 500; color: var(--sd-ikinci); }
 .arac-sonuc { color: var(--sd-metin); }
-.arac-sure { color: var(--sd-soluk); }
+.arac-sure { color: var(--bs-secondary-text-emphasis); }
 .arac-hata { border-left-color: var(--sd-hata); }
 .arac-hata .arac-etiket { background: var(--sd-hata); }
 .arac-hata .arac-adi { color: var(--sd-hata); }
