@@ -19,11 +19,11 @@ from flask_login import current_user, login_required, login_user
 from markupsafe import Markup, escape
 
 from ..agent.tools import registry
-from ..extensions import limiter
+from ..extensions import db, limiter
 from ..forms.auth import LoginForm
 from ..models import ORDER_STATUSES
 from ..roles import role_required
-from ..services import chat_suggestions, conversations, customer_account, tenants
+from ..services import chat_cards, chat_suggestions, conversations, customer_account, tenants
 from ..services.accounts import authenticate
 from ._owner import KIMLIK
 from .auth import GIRIS_HATASI
@@ -76,13 +76,27 @@ def _oneriler(isletme, gecmis=()):
                                         tools=acik)
 
 
+def _ekler(konusma):
+    """Geçmiş turların araç satırları ve kartları; oluşturulamazsa sayfa yine açılır."""
+    if konusma is None:
+        return {}
+    try:
+        return chat_cards.conversation_extras(business_id=konusma.business_id,
+                                              customer_id=current_user.id,
+                                              conversation_id=konusma.id)
+    except Exception:  # noqa: BLE001 - ekler yardımcıdır, mesajlar yine görünmeli
+        db.session.rollback()
+        current_app.logger.exception("Sohbet ekleri oluşturulamadı (konuşma %s)", konusma.id)
+        return {}
+
+
 @bp.get("/b/<slug>")
 @login_required
 def chat_page(slug):
     isletme = _isletme(slug)
     konusma, gecmis = _onceki_konusma(isletme)
     return render_template("customer/chat.html", isletme=isletme, konusma=konusma, gecmis=gecmis,
-                           oneriler=_oneriler(isletme, gecmis))
+                           ekler=_ekler(konusma), oneriler=_oneriler(isletme, gecmis))
 
 
 @bp.get("/me/orders")
@@ -116,7 +130,8 @@ def my_chat(conversation_id):
     if konusma is None:
         abort(404)
     return render_template("customer/chat_detail.html", konusma=konusma,
-                           mesajlar=customer_account.visible_messages(konusma))
+                           mesajlar=customer_account.visible_messages(konusma),
+                           ekler=_ekler(konusma))
 
 
 @bp.route("/b/<slug>/embed", methods=["GET", "POST"])
