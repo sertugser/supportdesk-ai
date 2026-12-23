@@ -23,7 +23,9 @@ NAME = "estimate_price"
 DESCRIPTION = ("Tahmini fiyat hesaplar; fiyatı asla kendin hesaplama. rule: ürün ya da "
                "fiyat kuralı adı (bilmiyorsan boş bırak, liste döner). values: parametre "
                "değerleri, ör. {\"adet\": 500}. Paketle satılan üründe müşteri paket "
-               "sayısı söylerse {\"paket\": 2} gönder. Eksik değer dönerse müşteriye sor.")
+               "sayısı söylerse {\"paket\": 2} gönder. Adetle satılan üründe müşteri adet "
+               "söylemeden fiyat sorarsa (\"termos kaç lira?\") adet sorma, {\"adet\": 1} "
+               "gönderip birim fiyatı söyle. Başka eksik değer dönerse müşteriye sor.")
 INPUT_SCHEMA = {
     "type": "object",
     "properties": {
