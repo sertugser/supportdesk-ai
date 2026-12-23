@@ -67,7 +67,7 @@ def test_kayit_ornegi_yuksek_oncelikli(sayfa):
 
 def test_animasyon_js_olmadan_ve_hareket_azaltilinca_kapali():
     assert "prefers-reduced-motion" in JS and "akis-hazir" in JS
-    css = (KOK / "app" / "static" / "css" / "app.css").read_text(encoding="utf-8")
+    css = (KOK / "app" / "static" / "css" / "ana-sayfa.css").read_text(encoding="utf-8")
     # Adımları gizleyen kural yalnızca JS'in eklediği sınıfla çalışır.
     assert ".akis-hazir .akis-adim { opacity: 0;" in css
     assert not re.search(r"^\.akis-adim \{[^}]*opacity: 0", css, re.M)

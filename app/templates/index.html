@@ -2,82 +2,85 @@
 {# Örnek sohbet canlı değildir: araç satırı ve kart gerçek sohbetle aynı makrolardan çizilir (main._ornek_tur). #}
 {% from "customer/_tur_ekleri.html" import arac_adimlari, tur_kartlari %}
 {% block title %}SupportDesk AI · işletmeler için yapay zekâ destek asistanı{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ana-sayfa.css') }}">{% endblock %}
 {% block content %}
-  <section class="hero py-4 py-md-5">
-    <div class="row align-items-center g-4 g-lg-5">
-      <div class="col-lg-6">
-        <div class="hero-etiket">İşletmeler için yapay zekâ destek asistanı</div>
-        <h1 class="hero-baslik">Müşteriniz sorar. Asistan <em>veriye bakar</em>, sonra cevaplar.</h1>
-        <p class="lead text-body-secondary">
-          SupportDesk AI, her işletmenin kendi sitesine tek satırla eklediği bir destek sohbetidir.
-          Sipariş durumunu veritabanından okur, fiyatı işletmenin kuralıyla hesaplar, SSS'den
-          cevap bulur ve çözemediği işi işletme sahibine destek kaydı olarak bırakır.
-        </p>
-        <div class="d-flex flex-wrap gap-2">
-          {% if current_user.is_authenticated and current_user.is_owner %}
-            <a class="btn btn-primary" href="{{ url_for('main.me') }}">İşletme panelime git</a>
-          {% elif not current_user.is_authenticated %}
-            <a class="btn btn-primary" href="{{ url_for('auth.register') }}">İşletmenizi ekleyin</a>
-            <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Giriş yap</a>
-          {% endif %}
-        </div>
-        {% if olcum %}
-          {#- Eksik parça atlanır: doğru araç oranı ya da izolasyon ihlali yoksa yazılmaz. -#}
-          {% set parcalar = [olcum.passed ~ "/" ~ olcum.total ~ " geçti"] %}
-          {% if olcum.tool_accuracy is not none %}{% set _ = parcalar.append("doğru araç %" ~ (olcum.tool_accuracy * 100)|round|int) %}{% endif %}
-          {% if olcum.isolation_violations is not none %}{% set _ = parcalar.append("izolasyon ihlali " ~ olcum.isolation_violations) %}{% endif %}
-          <p class="olcum-satiri" data-olcum>
-            <span class="olcum-etiket">Ölçüm{% if olcum.date %} ({{ olcum.date }}){% endif %}:</span> {{ parcalar|join(" · ") }}
-            <span class="olcum-model">{{ olcum.model_name }}</span>
-          </p>
+  <section class="hero">
+    <div class="hero-yazi">
+      <h1 class="hero-baslik">Müşteriniz sorar. Asistan <em>veriye bakar</em>, sonra cevaplar.</h1>
+      <p class="hero-metin">
+        İşletmeler için yapay zekâ destek asistanı. Sitenize tek satırla eklenir; sipariş durumunu
+        veritabanından okur, fiyatı sizin kuralınızla hesaplar, SSS'den cevap bulur ve çözemediği
+        işi size destek kaydı olarak bırakır.
+      </p>
+      <div class="hero-dugmeler">
+        {% if current_user.is_authenticated and current_user.is_owner %}
+          <a class="btn btn-primary" href="{{ url_for('main.me') }}">İşletme panelime git</a>
+        {% elif not current_user.is_authenticated %}
+          <a class="btn btn-primary" href="{{ url_for('auth.register') }}">İşletmenizi ekleyin</a>
+          <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Giriş yap</a>
         {% endif %}
       </div>
-      <div class="col-lg-6">
-        <div class="ornek-sohbet card">
-          <div class="ornek-sohbet-bas">
-            <h2 class="h6 mb-0">Örnek sohbet</h2>
-            <span class="small text-body-secondary">PrintLab 3D · demo verisi</span>
-          </div>
-          <div class="ornek-sohbet-govde">
-            <div class="mesaj mesaj-musteri">PL-2612-0002 siparişim nerede?</div>
-            {{ arac_adimlari(ornek) }}
-            <div class="mesaj mesaj-asistan">Siparişiniz kargoya verildi, 1-3 iş günü içinde elinizde olur.</div>
-            {{ tur_kartlari(ornek) }}
-          </div>
+    </div>
+    {# İki soruluk örnek: fiyat hesabı (_nasil_calisir.html ile aynı demo değerleri) ve sipariş durumu. #}
+    <div class="ornek-sohbet">
+      <div class="ornek-sohbet-bas">
+        <h2 class="h6 mb-0">Örnek sohbet</h2>
+        <span class="small text-body-secondary">PrintLab 3D · demo verisi</span>
+      </div>
+      <div class="mesaj mesaj-musteri">200 gram, 3 saatlik PLA baskı kaça olur?</div>
+      <div class="tur-kartlari">
+        <div class="kart ornek-hesap">
+          <div><span>Temel ücret</span><span>50,00 TL</span></div>
+          <div><span>200 g × 1,50 TL</span><span>300,00 TL</span></div>
+          <div><span>3 saat × 25,00 TL</span><span>75,00 TL</span></div>
+          <div><strong>Tahmini toplam</strong><strong>425,00 TL</strong></div>
         </div>
       </div>
+      <div class="mesaj mesaj-asistan">Baskınız yaklaşık 425 TL tutar.</div>
+      <div class="mesaj mesaj-musteri">PL-2612-0002 siparişim nerede?</div>
+      {{ arac_adimlari(ornek) }}
+      {{ tur_kartlari(ornek) }}
+      <div class="mesaj mesaj-asistan">Siparişiniz kargoya verildi, 1-3 iş günü içinde elinizde olur.</div>
     </div>
+    {% if olcum %}
+      {#- Eksik parça atlanır: doğru araç oranı ya da izolasyon ihlali yoksa yazılmaz. -#}
+      {% set parcalar = [olcum.passed ~ "/" ~ olcum.total ~ " geçti"] %}
+      {% if olcum.tool_accuracy is not none %}{% set _ = parcalar.append("doğru araç %" ~ (olcum.tool_accuracy * 100)|round|int) %}{% endif %}
+      {% if olcum.isolation_violations is not none %}{% set _ = parcalar.append("izolasyon ihlali " ~ olcum.isolation_violations) %}{% endif %}
+      <p class="olcum-satiri" data-olcum>
+        <span class="olcum-etiket">Ölçüm{% if olcum.date %} ({{ olcum.date }}){% endif %}:</span> {{ parcalar|join(" · ") }}
+        <span class="olcum-model">{{ olcum.model_name }}</span>
+      </p>
+    {% endif %}
   </section>
-  <section class="ornek-siteler pb-2" aria-labelledby="ornek-siteler-baslik">
-    <h2 class="h5 mb-1" id="ornek-siteler-baslik">Örnek işletme siteleri</h2>
-    <p class="small text-body-secondary">Sağ alttaki düğmeyle sohbeti açın, demo müşteri hesabıyla giriş yapın.</p>
-    <div class="row g-3">
-      <div class="col-sm-6">
-        <a class="card ornek-site-karti h-100" href="{{ url_for('customer.demo_site', slug='printlab-3d') }}">
-          <span class="card-body"><strong>PrintLab 3D</strong><br><span class="small text-body-secondary">3D baskı atölyesi</span></span>
-        </a>
-      </div>
-      <div class="col-sm-6">
-        <a class="card ornek-site-karti h-100" href="{{ url_for('customer.demo_site', slug='kagit-kosesi') }}">
-          <span class="card-body"><strong>Kağıt Köşesi</strong><br><span class="small text-body-secondary">Kırtasiye ve baskı merkezi</span></span>
-        </a>
-      </div>
+  <section class="ana-bolum" aria-labelledby="ornek-siteler-baslik">
+    <h2 class="ana-bolum-baslik" id="ornek-siteler-baslik">Örnek işletme siteleri</h2>
+    <p class="ana-bolum-giris">Sağ alttaki düğmeyle sohbeti açın, demo müşteri hesabıyla giriş yapın.</p>
+    <div class="ornek-siteler-izgara">
+      <a class="ornek-site-karti kart-printlab" href="{{ url_for('customer.demo_site', slug='printlab-3d') }}">
+        <strong>PrintLab 3D</strong><span>3D baskı atölyesi</span><span class="site-ac">Siteyi aç</span>
+      </a>
+      <a class="ornek-site-karti kart-kagit" href="{{ url_for('customer.demo_site', slug='kagit-kosesi') }}">
+        <strong>Kağıt Köşesi</strong><span>Kırtasiye ve baskı merkezi</span><span class="site-ac">Siteyi aç</span>
+      </a>
     </div>
   </section>
   {% include "_nasil_calisir.html" %}
-  <section class="row g-3 pb-2">
-    <div class="col-md-4"><div class="card h-100"><div class="card-body">
-      <h2 class="h6">Uydurmaz, araç kullanır</h2>
-      <p class="small mb-0">Sipariş ve fiyat bilgisini modele bırakmaz; veritabanından ve fiyat kuralından getirir.</p>
-    </div></div></div>
-    <div class="col-md-4"><div class="card h-100"><div class="card-body">
-      <h2 class="h6">Her işletmenin verisi ayrı</h2>
-      <p class="small mb-0">Müşteri yalnızca kendi siparişini, işletme yalnızca kendi verisini görür.</p>
-    </div></div></div>
-    <div class="col-md-4"><div class="card h-100"><div class="card-body">
-      <h2 class="h6">İşletme kendisi ayarlar</h2>
-      <p class="small mb-0">Ürünler, siparişler, fiyat kuralları ve SSS işletme panelinden yönetilir.</p>
-    </div></div></div>
+  <section class="ana-bolum pb-4" aria-label="İlkeler">
+    <dl class="ilkeler">
+      <div>
+        <dt>Uydurmaz, araç kullanır</dt>
+        <dd>Sipariş ve fiyat bilgisini modele bırakmaz; veritabanından ve fiyat kuralından getirir.</dd>
+      </div>
+      <div>
+        <dt>Her işletmenin verisi ayrı</dt>
+        <dd>Müşteri yalnızca kendi siparişini, işletme yalnızca kendi verisini görür.</dd>
+      </div>
+      <div>
+        <dt>İşletme kendisi ayarlar</dt>
+        <dd>Ürünler, siparişler, fiyat kuralları ve SSS işletme panelinden yönetilir.</dd>
+      </div>
+    </dl>
   </section>
 {% endblock %}
 {% block scripts %}
