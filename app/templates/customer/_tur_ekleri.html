@@ -5,27 +5,22 @@
   Model ve araç kaynaklı her metin Jinja otomatik kaçışından geçer; |safe yok.
   Sıra: arac_adimlari(ek) -> asistan balonu -> tur_kartlari(ek).
 #}
-{# Araç adı -> satırın başlığı (chat.js ARAC_ETIKETLERI ile aynı metinler). #}
+{# Araç adı -> satırın başlığı (chat.js ARAC_ETIKETLERI ile aynı metinler). Müşteri kod adını,
+   argümanları ve süreyi görmez; bunlar işletme panelindeki konuşma ayrıntısındadır. #}
 {% set ARAC_ETIKETLERI = {
   "get_order_status": "Sipariş sorgulandı",
-  "estimate_price": "Fiyat hesaplandı",
+  "estimate_price": "Fiyat hesabı",
   "search_knowledge": "Bilgi bankasında arandı",
-  "create_ticket": "Destek kaydı açıldı",
+  "create_ticket": "Destek kaydı",
 } %}
 
 {% macro arac_adimlari(ek) -%}
   {%- if ek and ek.steps -%}
   <div class="arac-adimlari" data-adimlar>
     {%- for adim in ek.steps %}
-    <div class="arac-satiri{% if not adim.ok %} arac-hata{% endif %}"
-         {%- if ARAC_ETIKETLERI.get(adim.tool) %} title="{{ ARAC_ETIKETLERI[adim.tool] }}"{% endif %}>
-      {#- -#}<span class="arac-etiket">Araç</span>
-      {#- -#}<code class="arac-adi">{{ adim.tool }}</code>
-      {%- for anahtar, deger in adim.args.items() -%}
-        <span class="arac-arg">{{ anahtar }}="{{ deger }}"</span>
-      {%- endfor -%}
+    <div class="arac-satiri{% if not adim.ok %} arac-hata{% endif %}">
+      {#- -#}<span class="arac-baslik">{{ ARAC_ETIKETLERI.get(adim.tool, "İşlem yapıldı") }}</span>
       {%- if adim.summary -%}<span class="arac-sonuc">→ {{ adim.summary }}</span>{%- endif -%}
-      {%- if adim.ms is not none -%}<span class="arac-sure">{{ adim.ms }} ms</span>{%- endif -%}
     </div>
     {%- endfor %}
   </div>

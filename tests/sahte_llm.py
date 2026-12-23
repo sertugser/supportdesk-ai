@@ -13,7 +13,8 @@ def cevap(text="", calls=(), input_tokens=10, output_tokens=5):
     cagrilar = [llm.ToolCall(f"c{i}", ad, args) for i, (ad, args) in enumerate(calls)]
     mesaj = {"role": "assistant", "content": text, "tool_calls": cagrilar,
              "provider": "sahte", "raw": {"text": text}}
-    return llm.LLMResponse(text, cagrilar, mesaj, 100, input_tokens, output_tokens, "sahte-model")
+    return llm.LLMResponse(text, cagrilar, mesaj, input_tokens=input_tokens,
+                           output_tokens=output_tokens, duration_ms=100, model="sahte-model")
 
 
 class SahteModel:

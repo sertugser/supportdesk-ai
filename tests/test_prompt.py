@@ -99,3 +99,11 @@ def test_kayit_numarasi_cevapta_yazilir_kurali():
     """Değerlendirmede (SD-14/B) kayıt açılıp numarası söylenmiyordu: talimat v5."""
     cekirdek = prompt.build_system_prompt(_isletme()).split("<isletme_verisi>")[0]
     assert "kayıt numarasını (ör. DK-0001) cevabında aynen yaz" in cekirdek
+
+
+def test_kodu_bilmeyen_musteriden_kod_istenmez():
+    """Müşteri kodunu unutunca asistan onu hiç gönderilmeyen bir e-postaya yönlendiriyordu: talimat v6."""
+    metin = prompt.build_system_prompt(_isletme())
+    assert "sipariş aracını kodsuz çağır" in metin
+    assert "ör. sipariş kodu" not in metin
+    assert "Kodu e-postada, SMS'te ya da faturada aramasını söyleme" in metin

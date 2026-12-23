@@ -26,7 +26,7 @@ SupportDesk AI, işletmenin kendi sitesine tek satırla eklediği bir destek soh
 
 [![PrintLab 3D örnek sitesinde açık sohbet penceresi: asistanın çağırdığı iki araç, cevabı ve sipariş aşama kartı](docs/images/musteri-widget.png)](docs/images/musteri-widget.png)
 
-Örnek işletme sitesinde sağ alttaki sohbet düğmesi. Cevabın üstündeki araç satırları asistanın bu turda neye baktığını gösterir: hangi aracı hangi argümanla çağırdı, ne döndü, ne kadar sürdü. Altındaki kartlar araçtan gelen gerçek veridir: sipariş aşaması sipariş kaydından okunur, fiyat hesabının adımları işletmenin fiyat kuralından gelir. Model bu sayıları kendisi yazmaz.
+Örnek işletme sitesinde sağ alttaki sohbet düğmesi. Cevabın üstündeki araç satırları asistanın bu turda neye baktığını sade dille gösterir (ör. "Sipariş sorgulandı"). Çağrılan aracın adı, argümanları ve süresi işletme panelindeki konuşma ayrıntısındadır. Altındaki kartlar araçtan gelen gerçek veridir: sipariş aşaması sipariş kaydından okunur, fiyat hesabının adımları işletmenin fiyat kuralından gelir. Model bu sayıları kendisi yazmaz.
 
 | Ana sayfa | Ana sayfa · bir soru nasıl cevaplanır? |
 | :---: | :---: |
@@ -53,9 +53,12 @@ SupportDesk AI'da modelin işi dili anlamak ve doğru aracı seçmektir. **Bilgi
 | Müşteri sorusu | Model hangi aracı seçer | Sunucu ne yapar |
 |---|---|---|
 | "PL-2612-0002 nerede?" | `get_order_status` | Yalnızca bu müşterinin bu işletmedeki siparişini getirir |
+| "Siparişim nerede? Kodumu unuttum" | `get_order_status` (kodsuz) | Giriş yapan müşterinin bu işletmedeki son siparişlerini listeler |
 | "200 gram, 3 saatlik PLA baskı kaça?" | `estimate_price` | İşletmenin fiyat kuralıyla hesaplar, adımlarıyla birlikte |
 | "Teslim süresi ne kadar?" | `search_knowledge` | İşletmenin SSS kayıtlarında arar (BM25) |
 | "Ürün kırık geldi, biriyle görüşmek istiyorum" | `create_ticket` | İşletme sahibine destek kaydı açar, önceliğini belirler |
+
+Destek kaydı burada bitmez: işletme sahibi kararını yazar, yapay zekâ konuşmaya, siparişlere ve bilgi kayıtlarına bakarak yanıt taslağı hazırlar. Sahip taslağı düzeltip gönderir, müşteri yanıtı "Destek kayıtlarım" sayfasında görür. Taslak kendiliğinden gönderilmez.
 
 ```mermaid
 sequenceDiagram
@@ -82,7 +85,7 @@ Temel kural: **modele veri erişimi verilmez, araç verilir.** Araçlar işletme
 
 **Müşteri için**
 - İşletmenin sitesine tek satırla eklenen sohbet düğmesi (`widget.js`) ve işletmeye özel sohbet sayfası `/b/<slug>`.
-- Her araç çağrısı cevabın üstünde bir araç satırı olarak görünür: araç, argüman, kısa sonuç ve süre (eski sohbetlerde de).
+- Her araç çağrısı cevabın üstünde bir satır olarak görünür: ne yapıldığı ve kısa sonuç (eski sohbetlerde de). Araç adı, argüman ve süre işletme panelindedir.
 - Cevabın altında araçtan gelen kartlar: sipariş aşama şeridi, fiyat hesabının adımları, açılan destek kaydı, bilginin kaynağı.
 - Yeni sohbette müşterinin kendi verisinden öneri soruları; cevaplara olumlu ya da olumsuz oy.
 - Siparişlerim, Sohbetlerim ve eski bir sohbete kaldığı yerden devam.
@@ -164,7 +167,7 @@ Diğer ayarlar (limitler, ajan tur sayısı, süre bütçesi) `.env.example` iç
 ## Çalıştırma
 
 ```bash
-python scripts/seed.py --reset      # demo verisi: iki işletme, üç müşteri, siparişler, kurallar, SSS
+python scripts/seed.py --reset      # demo verisi: üç işletme, müşteriler, siparişler, kurallar, SSS
 python run.py                       # http://127.0.0.1:5000
 ```
 
@@ -172,6 +175,7 @@ python run.py                       # http://127.0.0.1:5000
 |---|---|---|
 | `printlab` | İşletme sahibi (PrintLab 3D) | Panel: siparişler, fiyat kuralları, konuşmalar, destek kayıtları, değerlendirme |
 | `kagitkosesi` | İşletme sahibi (Kağıt Köşesi) | Paketli ürünler (kartvizit, A4 kağıt) ve sayfa başı baskı kuralları |
+| `renkatolyesi` | İşletme sahibi (Renk Atölyesi) | Bol verili işletme: 32 bilgi kaydı, 30 sipariş ([örnek sorular](docs/demo-questions.md)) |
 | `ayse`, `mehmet`, `zeynep` | Müşteri | Sohbet, Siparişlerim, Sohbetlerim |
 
 Tüm şifreler `demo12345`. Ayrıntı: [docs/demo-accounts.md](docs/demo-accounts.md).

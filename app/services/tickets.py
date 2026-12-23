@@ -7,7 +7,7 @@ kayıt olur; tekrar çağrı aynı kaydı günceller.
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
-from ..models import TICKET_PRIORITIES, TICKET_STATUSES, Conversation, Ticket
+from ..models import TICKET_PRIORITIES, TICKET_STATUSES, Conversation, Ticket, TicketReply
 from ._scope import require_id
 
 _KOD_ON_EKI = "DK-"
@@ -128,6 +128,28 @@ def update_ticket(*, business_id, ticket_id, status, owner_note):
     kayit.status, kayit.owner_note = status, owner_note.strip()
     db.session.commit()
     return kayit
+
+
+YANIT_UZUNLUK = 2000
+
+
+def add_reply(*, business_id, ticket_id, content):
+    """İşletmenin müşteriye yanıtı; kayıt başka işletmeninse None.
+
+    Açık kayıt "işlemde" olur; işlemdeki ve kapalı kaydın durumu değişmez.
+    """
+    metin = content.strip() if isinstance(content, str) else ""
+    if not metin or len(metin) > YANIT_UZUNLUK:
+        raise ValueError(f"Yanıt 1-{YANIT_UZUNLUK} karakter olmalı.")
+    kayit = get_ticket(business_id=business_id, ticket_id=ticket_id)
+    if kayit is None:
+        return None
+    yanit = TicketReply(business_id=kayit.business_id, content=metin)
+    kayit.replies.append(yanit)
+    if kayit.status == "open":
+        kayit.status = "in_progress"
+    db.session.commit()
+    return yanit
 
 
 def count_open_tickets(*, business_id):

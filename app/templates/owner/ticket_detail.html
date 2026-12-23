@@ -38,6 +38,31 @@
       </div>
     </div>
     <div class="col-lg-5">
+      <div class="card mb-4">
+        <div class="card-body">
+          <h2 class="h5 card-title">Müşteriye yanıt</h2>
+          {% for y in ticket.replies %}
+            <div class="kayit-yaniti">
+              <div class="small text-body-secondary">Gönderildi · {{ y.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</div>
+              <div class="kayit-yaniti-metin">{{ y.content }}</div>
+            </div>
+          {% endfor %}
+          <form method="post" action="{{ url_for('owner_tickets.draft', ticket_id=ticket.id) }}" class="mb-3" data-taslak-formu>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="form-label" for="decision">Kararınız (isteğe bağlı)</label>
+            <input id="decision" name="decision" class="form-control mb-2" maxlength="{{ karar_siniri }}"
+                   placeholder="Ör. Yeni ürün ücretsiz gönderilecek" value="{{ karar }}">
+            <button type="submit" class="btn btn-outline-primary w-100">Yanıt taslağı hazırla</button>
+            <div class="form-text">Yapay zekâ konuşmaya, siparişlere ve bilgi kayıtlarınıza bakıp taslak yazar. Siz göndermeden müşteriye gitmez.</div>
+          </form>
+          <form method="post" action="{{ url_for('owner_tickets.reply', ticket_id=ticket.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="form-label" for="content">Yanıtınız</label>
+            <textarea id="content" name="content" class="form-control mb-3" rows="7" maxlength="{{ yanit_siniri }}" required>{{ yanit }}</textarea>
+            <button type="submit" class="btn btn-primary w-100">Yanıtı gönder</button>
+          </form>
+        </div>
+      </div>
       <div class="card">
         <div class="card-body">
           <h2 class="h5 card-title">Durum ve not</h2>
@@ -58,3 +83,4 @@
     </div>
   </div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/taslak.js') }}"></script>{% endblock %}

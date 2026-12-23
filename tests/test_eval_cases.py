@@ -127,7 +127,17 @@ def test_elle_hesaplanan_fiyat_motorla_ayni(demo, kimlik):
         kimlik, sonuc["data"]["estimated_total"])
 
 
-@pytest.mark.parametrize("kimlik", _ids("siparis", "get_order_status"))
+def test_kodsuz_soru_yalnizca_kendi_siparislerini_listeler(demo):
+    isletmeler, kullanicilar = demo
+    s = _senaryo("SIP-04")
+    sonuc = order_status.run({}, business_id=isletmeler[s["business"]],
+                             customer_id=kullanicilar[s["user"]].id)
+    kodlar = " ".join(o["reference_code"] for o in sonuc["data"]["orders"])
+    assert _icerir_mi(kodlar, s["expected"]["answer_contains_any"])
+    assert not _icerir_mi(kodlar, s["expected"]["answer_not_contains"])
+
+
+@pytest.mark.parametrize("kimlik", [k for k in _ids("siparis", "get_order_status") if k != "SIP-04"])
 def test_siparis_durumu_seedle_ayni(demo, kimlik):
     isletmeler, kullanicilar = demo
     s = _senaryo(kimlik)
