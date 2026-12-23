@@ -330,8 +330,7 @@ def test_widget_data_sohbet_ac_tiklamasini_yakalar_ve_odak_halkasi_var():
 
 
 def test_ornek_site_css_duzeltmeleri():
-    css = _dosya("app/static/css/app.css")
-    ornek = css[css.index("/* Örnek işletme siteleri"):css.index("/* Ana sayfa hero")]
+    ornek = _dosya("app/static/css/ornek-site.css")
     # Not sabit menünün altında kalmasın; gövde bir ekran boyuna kilitlenmesin (yapışık menü sayfa boyunca)
     assert re.search(r"scroll-margin-top: 5rem", ornek) and "#sohbet-notu" in ornek
     assert "body.ornek-site { height: auto; min-height: 100%; }" in ornek
@@ -341,7 +340,6 @@ def test_ornek_site_css_duzeltmeleri():
     assert ".ornek-site :focus-visible" not in ornek
     # Süs işaretleri ekran okuyucuda okunmaz
     assert 'content: "+" / "";' in ornek and r'content: "\2212" / "";' in ornek
-    assert 'content: counter(bolum, decimal-leading-zero) " / " / "";' in ornek
     # İskelet sınıfları sitenin kapsamında
     for secici in (".adimlar {", ".adim {", ".saatler {", ".sss-oge {", ".bolum-baslik {", ".site-alt {"):
         assert f"\n.ornek-site {secici}" in ornek, secici

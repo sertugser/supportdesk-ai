@@ -56,7 +56,7 @@ app/
 │   └── tools/           # registry + get_order_status, estimate_price, search_knowledge, create_ticket
 ├── roles.py, security.py, errors.py
 ├── templates/           # Jinja; base.html, customer/, owner/, demo/, errors/
-└── static/              # bootstrap/ (yerel), css/app.css, js/chat.js, js/widget.js
+└── static/              # bootstrap/ (yerel), css/ (app.css ortak, ana-sayfa.css, ornek-site.css), js/chat.js, js/widget.js
 scripts/                 # seed.py (demo verisi), llm_dene.py (model denemesi)
 tests/                   # pytest; gerçek API'ye istek atmaz
 docs/                    # bu belge, veri modeli, kararlar, demo hesapları

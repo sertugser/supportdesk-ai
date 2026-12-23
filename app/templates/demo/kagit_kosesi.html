@@ -1,14 +1,14 @@
 {% extends "demo/_site.html" %}
 {#
-  Kağıt Köşesi örnek sitesi: kırtasiye hissi, lacivert + kâğıt sarısı, çizgili defter dokusu (app.css .site-kagit).
-  Fraunces başlıklar, sarı sekme etiketler. Metinler demo verisiyle (scripts/seed.py) uyumlu; tutar olarak yalnızca
+  Kağıt Köşesi örnek sitesi: kırtasiye hissi, lacivert + sarı, çizgili defter sayfası (ornek-site.css .site-kagit).
+  Fraunces başlıklar. Metinler demo verisiyle (scripts/seed.py) uyumlu; tutar olarak yalnızca
   SSS kayıtlarındaki 35 TL (spiral cilt) ve 500 TL (ücretsiz kargo) geçer, sayfa başı fiyat sohbete bırakılır.
 #}
 {% block title %}Kağıt Köşesi{% endblock %}
 {% block govde_sinifi %}site-kagit{% endblock %}
-{# Kontrast: metin/zemin 14.8, soluk/zemin 6.8, beyaz/vurgu 11.3, koyu-metin/vurgu-koyu 13.6, isaret/vurgu-koyu 9.2, metin/isaret 10.0 #}
+{# Kontrast: metin/zemin 16.0, soluk/zemin 7.4, beyaz/vurgu 11.3, koyu-metin/vurgu-koyu 14.7, isaret/vurgu-koyu 9.2, metin/isaret 10.0 #}
 {% block vurgu %}#1F3A68{% endblock %}
-{% block renkler %}--vurgu-koyu: #14284A; --vurgu-yumusak: #FBEFC6; --zemin: #FAF6EA; --yuzey: #FFFDF6; --metin: #18213A; --soluk: #4A5672; --cizgi: #DCD5C0; --isaret: #F4C842; --koyu-metin: #FAF6EA; --koyu-soluk: #B9C3D8;{% endblock %}
+{% block renkler %}--vurgu-koyu: #14284A; --vurgu-yumusak: #FBEFC6; --zemin: #FFFFFF; --yuzey: #FFFFFF; --metin: #18213A; --soluk: #4A5672; --cizgi: #D5DAE4; --isaret: #F4C842; --koyu-metin: #FFFFFF; --koyu-soluk: #B9C3D8;{% endblock %}
 {% block marka_isaret %}<svg class="marka-isaret" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="6" fill="#1F3A68"/><path d="M9 6h10l5 5v15H9z" fill="#FAF6EA"/><path d="M19 6v5h5z" fill="#F4C842"/><path d="M12 15.5h9M12 19h9M12 22.5h6" stroke="#1F3A68" stroke-width="1.5" stroke-linecap="round"/></svg>{% endblock %}
 {% block marka %}Kağıt Köşesi{% endblock %}
 
