@@ -17,9 +17,9 @@
   // Araç adı -> araç satırının başlığı (şeffaflık). _tur_ekleri.html ARAC_ETIKETLERI ile aynı.
   var ARAC_ETIKETLERI = {
     get_order_status: "Sipariş sorgulandı",
-    estimate_price: "Fiyat hesaplandı",
+    estimate_price: "Fiyat hesabı",
     search_knowledge: "Bilgi bankasında arandı",
-    create_ticket: "Destek kaydı açıldı"
+    create_ticket: "Destek kaydı"
   };
   var SVG_NS = "http://www.w3.org/2000/svg";
   // Oy simgeleri: 24x24 çizgi yolları (başparmak yukarı / aşağı), renk currentColor.
@@ -126,20 +126,14 @@
     return svg;
   }
 
-  // Tek araç satırı: Araç etiketi, araç adı, izinli argümanlar, özet ve süre (sunucu
-  // yalnızca izinli argümanları ve kısaltılmış metinleri gönderir).
+  // Tek araç satırı: Türkçe başlık ve kısa sonuç. Kod adı, argümanlar ve süre müşteriye
+  // gösterilmez; işletme panelindeki konuşma ayrıntısında görünür.
   function aracSatiri(adim) {
     var satir = el("div", "arac-satiri" + (adim.ok ? "" : " arac-hata"));
     // Yerleşik nesne adları (constructor, toString) etiket sayılmasın: yalnız kendi anahtarları.
-    if (Object.prototype.hasOwnProperty.call(ARAC_ETIKETLERI, adim.tool)) { satir.title = ARAC_ETIKETLERI[adim.tool]; }
-    satir.appendChild(el("span", "arac-etiket", "Araç"));
-    satir.appendChild(el("code", "arac-adi", adim.tool));
-    var argumanlar = adim.args || {};
-    Object.keys(argumanlar).forEach(function (ad) {
-      satir.appendChild(el("span", "arac-arg", ad + "=\"" + argumanlar[ad] + "\""));
-    });
+    var bilinen = Object.prototype.hasOwnProperty.call(ARAC_ETIKETLERI, adim.tool);
+    satir.appendChild(el("span", "arac-baslik", bilinen ? ARAC_ETIKETLERI[adim.tool] : "İşlem yapıldı"));
     if (adim.summary) { satir.appendChild(el("span", "arac-sonuc", "→ " + adim.summary)); }
-    if (adim.ms !== null && adim.ms !== undefined) { satir.appendChild(el("span", "arac-sure", adim.ms + " ms")); }
     return satir;
   }
 
@@ -213,7 +207,7 @@
   };
 
   // Balonun üstündeki araç satırları: div.arac-adimlari[data-adimlar]. Adım bilgisi
-  // gelmediyse (steps boş) kullanılan araçlar yalnızca adlarıyla gösterilir.
+  // gelmediyse (steps boş) kullanılan araçlar yalnızca başlıklarıyla gösterilir.
   SohbetKutusu.prototype.adimlar = function (adimlar, araclar) {
     var liste = (adimlar && adimlar.length) ? adimlar
       : (araclar || []).map(function (ad) { return { tool: ad, args: {}, summary: "", ok: true, ms: null }; });

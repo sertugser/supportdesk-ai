@@ -374,6 +374,9 @@ footer { font-size: .875rem; }
 .konusma-turu { display: flex; flex-direction: column; gap: .625rem; }
 .sahip-adimlari { list-style: none; margin: 0; padding: 0; }
 .arac-baslik { font-family: var(--sd-font-metin); font-weight: 600; color: var(--sd-metin); }
+/* Müşteri satırı düz metindir (kod yazı tipi yalnızca panelde). */
+.arac-adimlari:not(.sahip-adimlari) .arac-satiri { font-family: var(--sd-font-metin); font-size: .8125rem; }
+.arac-hata .arac-baslik { color: var(--sd-hata); }
 .arac-not { font-family: var(--sd-font-metin); }
 .arac-duzeltilen { border-left-color: var(--sd-soluk); }
 .arac-duzeltilen .arac-etiket { background: var(--sd-soluk); }
@@ -967,3 +970,7 @@ body.panel .yan-menu { background-color: var(--sd-yuzey) !important; }
                                               --bs-table-border-color: var(--sd-cizgi); }
 .degisim-iyi { color: var(--sd-ikinci); }
 .degisim-kotu { color: var(--sd-hata); }
+
+/* Destek kaydına işletmenin yanıtı (panel ve Destek kayıtlarım) */
+.kayit-yaniti { border-left: 3px solid var(--sd-ana); padding: .25rem 0 .25rem .9rem; margin-bottom: 1rem; }
+.kayit-yaniti-metin { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -1,6 +1,6 @@
 """Demo verisi: python scripts/seed.py --reset
 
-İki örnek işletme (PrintLab 3D, Kağıt Köşesi), sahipleri, üç müşteri, ürünler,
+Üç örnek işletme (PrintLab 3D, Kağıt Köşesi, Renk Atölyesi), sahipleri, müşteriler, ürünler,
 fiyat kuralları, SSS kayıtları ve farklı durumlarda siparişler kurar. Her şey
 uydurmadır; gerçek kişi verisi yoktur. Hesaplar: docs/demo-accounts.md
 README'nin kaynak gösterdiği değerlendirme sonucu (OLCUM_DOSYASI) da eval_runs'a
@@ -8,7 +8,8 @@ eklenir; ana sayfadaki ölçüm satırı ve /owner/eval bunu gösterir.
 
 --reset tüm tabloları silip baştan kurar; böylece her prova ve değerlendirme
 aynı noktadan başlar. --reset olmadan, veritabanında kullanıcı varsa hiçbir
-şey yapmaz (yanlışlıkla veri silinmesin).
+şey yapmaz (yanlışlıkla veri silinmesin). --ekle hiçbir şey silmeden yalnızca
+eksik örnek işletmeleri ve hesaplarını ekler.
 
 Veri, uygulamanın kendi servisleriyle yazılır (kullanıcı, işletme, ürün,
 sipariş); böylece panelden girilen veriyle aynı kurallardan geçer.
@@ -24,12 +25,13 @@ sys.path.insert(0, str(KOK))
 
 from app import create_app  # noqa: E402
 from app.extensions import db  # noqa: E402
-from app.models import EvalRun, KnowledgeEntry, PricingRule, User  # noqa: E402
+from app.models import Business, EvalRun, KnowledgeEntry, PricingRule, User  # noqa: E402
 from app.services import orders, products, tenants  # noqa: E402
 from app.services.accounts import create_user  # noqa: E402
+from scripts.demo_renk_atolyesi import RENK_ATOLYESI  # noqa: E402
 
 DEMO_SIFRE = "demo12345"
-MUSTERILER = ("ayse", "mehmet", "zeynep")
+MUSTERILER = ("ayse", "mehmet", "zeynep", "elif", "can", "deniz", "burak", "selin")
 # README'nin kaynak gösterdiği değerlendirme; dosya yoksa ölçüm kaydı atlanır.
 OLCUM_DOSYASI = KOK / "eval/results/20261216-141654.json"
 
@@ -136,7 +138,7 @@ KAGIT_KOSESI = {
     ],
 }
 
-ISLETMELER = (PRINTLAB, KAGIT_KOSESI)
+ISLETMELER = (PRINTLAB, KAGIT_KOSESI, RENK_ATOLYESI)
 
 
 class SeedHatasi(RuntimeError):
@@ -145,7 +147,11 @@ class SeedHatasi(RuntimeError):
 
 def _kurallar(isletme_id, veri):
     for kural in veri["rules"]:
-        if len(kural) == 5:  # 3D baskı: temel + gram + saat
+        if isinstance(kural, dict):  # adet başı, istenirse temel ücretle
+            ad, tip = kural["name"], kural["rule_type"]
+            temel, asgari = kural.get("temel", 0), kural.get("asgari", 0)
+            parametreler = [{"name": "adet", "unit": "adet", "coefficient_kurus": kural["adet"]}]
+        elif len(kural) == 5:  # 3D baskı: temel + gram + saat
             ad, temel, gram, saat, asgari = kural
             parametreler = [
                 {"name": "gram", "unit": "g", "coefficient_kurus": gram},
@@ -202,39 +208,62 @@ def _olcum_kaydi():
     db.session.commit()
 
 
-def seed(reset=False, bugun=None, simdi=None):
+def _hesap(ad, rol):
+    """Kullanıcıyı döndürür, yoksa kurar; aynı ad başka rolle alınmışsa hata verir."""
+    kullanici = db.session.query(User).filter_by(username=ad).first()
+    if kullanici is None:
+        return create_user(ad, DEMO_SIFRE, rol)
+    if kullanici.role != rol:
+        raise SeedHatasi(f"'{ad}' kullanıcı adı başka bir rolle kayıtlı; demo hesabı kurulamadı.")
+    return kullanici
+
+
+def _isletme_kur(veri, kullanicilar, bugun, simdi):
+    sahip = _hesap(veri["owner"], "owner")
+    if db.session.query(Business.id).filter_by(owner_id=sahip.id).first() is not None:
+        raise SeedHatasi(f"'{veri['owner']}' hesabının başka bir işletmesi var.")
+    isletme = tenants.create_business(sahip, veri["name"], veri["slug"], veri["description"])
+    for alan in ("tone", "working_hours", "never_rules", "routing_rules"):
+        setattr(isletme, alan, veri[alan])
+    urunler = {
+        ad: products.create_product(business_id=isletme.id, name=ad, description=aciklama,
+                                    unit_price_kurus=fiyat, unit_label=birim).id
+        for ad, aciklama, fiyat, birim in veri["products"]
+    }
+    _kurallar(isletme.id, veri)
+    for baslik, icerik in veri["knowledge"]:
+        db.session.add(KnowledgeEntry(business_id=isletme.id, title=baslik, content=icerik))
+    db.session.commit()
+    _siparisler(isletme.id, veri, kullanicilar, urunler, bugun, simdi)
+    return {"slug": isletme.slug, "owner": veri["owner"], "orders": len(veri["orders"])}
+
+
+def seed(reset=False, bugun=None, simdi=None, ekle=False):
     """Demo verisini kurar; kurulan kayıtların özetini döndürür.
 
-    reset=False iken veritabanında kullanıcı varsa SeedHatasi atar.
+    reset=False iken veritabanında kullanıcı varsa SeedHatasi atar. ekle=True hiçbir
+    şey silmez, yalnızca eksik örnek işletmeleri kurar.
     """
+    if reset and ekle:
+        raise SeedHatasi("--reset ve --ekle birlikte kullanılamaz.")
     bugun = bugun or date.today()
     simdi = simdi or datetime.now()
     if reset:
         db.drop_all()
     db.create_all()
-    if db.session.query(User.id).first() is not None:
-        raise SeedHatasi("Veritabanında kayıt var. Sıfırlayıp kurmak için --reset kullanın.")
+    dolu = db.session.query(User.id).first() is not None
+    if dolu and not ekle:
+        raise SeedHatasi("Veritabanında kayıt var. Sıfırlayıp kurmak için --reset, "
+                         "silmeden eksikleri eklemek için --ekle kullanın.")
 
-    kullanicilar = {ad: create_user(ad, DEMO_SIFRE, "customer").id for ad in MUSTERILER}
+    kayitli = {slug for (slug,) in db.session.query(Business.slug)}
+    eksikler = [veri for veri in ISLETMELER if veri["slug"] not in kayitli]
     ozet = {"customers": list(MUSTERILER), "businesses": []}
-    for veri in ISLETMELER:
-        sahip = create_user(veri["owner"], DEMO_SIFRE, "owner")
-        isletme = tenants.create_business(sahip, veri["name"], veri["slug"], veri["description"])
-        for alan in ("tone", "working_hours", "never_rules", "routing_rules"):
-            setattr(isletme, alan, veri[alan])
-        urunler = {
-            ad: products.create_product(business_id=isletme.id, name=ad, description=aciklama,
-                                        unit_price_kurus=fiyat, unit_label=birim).id
-            for ad, aciklama, fiyat, birim in veri["products"]
-        }
-        _kurallar(isletme.id, veri)
-        for baslik, icerik in veri["knowledge"]:
-            db.session.add(KnowledgeEntry(business_id=isletme.id, title=baslik, content=icerik))
-        db.session.commit()
-        _siparisler(isletme.id, veri, kullanicilar, urunler, bugun, simdi)
-        ozet["businesses"].append({"slug": isletme.slug, "owner": veri["owner"],
-                                   "orders": len(veri["orders"])})
-    _olcum_kaydi()
+    if eksikler:
+        kullanicilar = {ad: _hesap(ad, "customer").id for ad in MUSTERILER}
+        ozet["businesses"] = [_isletme_kur(veri, kullanicilar, bugun, simdi) for veri in eksikler]
+    if not dolu:
+        _olcum_kaydi()
     return ozet
 
 
@@ -242,15 +271,19 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="SupportDesk AI demo verisini kurar.")
     parser.add_argument("--reset", action="store_true",
                         help="Tüm tabloları silip demo verisini baştan kurar.")
+    parser.add_argument("--ekle", action="store_true",
+                        help="Hiçbir şey silmeden eksik örnek işletmeleri ekler.")
     args = parser.parse_args(argv)
 
     app = create_app()
     with app.app_context():
         try:
-            ozet = seed(reset=args.reset)
+            ozet = seed(reset=args.reset, ekle=args.ekle)
         except SeedHatasi as hata:
             print(f"Hata: {hata}", file=sys.stderr)
             return 1
+    if not ozet["businesses"]:
+        print("Örnek işletmelerin hepsi zaten kurulu.")
     for isletme in ozet["businesses"]:
         print(f"/b/{isletme['slug']}: sahibi {isletme['owner']}, {isletme['orders']} sipariş")
     print(f"Müşteriler: {', '.join(ozet['customers'])}. Tüm şifreler: {DEMO_SIFRE}")

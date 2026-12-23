@@ -167,10 +167,10 @@ def test_betik_onceki_konusma_kimligini_okur(client):
 
 def test_sohbet_detayinda_arac_satiri_ve_kart(app, veri):
     html = _giris(app).get(f"/me/chats/{veri['k_ayse_a']}").get_data(as_text=True)
-    assert 'class="arac-satiri"' in html and "get_order_status" in html and "5 ms" in html
-    assert 'title="Sipariş sorgulandı"' in html
+    assert 'class="arac-satiri"' in html and "get_order_status" not in html and "5 ms" not in html
+    assert '<span class="arac-baslik">Sipariş sorgulandı</span>' in html and "reference_code=" not in html
     assert 'class="kart kart-siparis"' in html
-    assert "<img src=x" not in html and "&lt;img src=x" in html
+    assert "<img src=x" not in html  # argüman hiç yazılmaz
     assert html.index("arac-satiri") < html.index("mesaj-asistan") < html.index("kart-siparis")
 
 
@@ -229,7 +229,7 @@ def _makro(app, ek):
 def test_tur_ekleri_hata_satiri_ve_diger_kartlar(app):
     html = _makro(app, {"steps": [
         {"tool": "get_order_status", "args": {}, "summary": "", "ok": False, "ms": None},
-        {"tool": "bilinmeyen", "args": {}, "summary": "x", "ok": True, "ms": 12}],
+        {"tool": "bilinmeyen", "args": {}, "summary": "<img src=x>", "ok": True, "ms": 12}],
         "cards": [
             {"type": "price", "rule": "PLA", "total": "425,00 TL", "steps": ["Temel: 50,00 TL"]},
             {"type": "ticket", "reference_code": "T-1", "created": False},
@@ -237,9 +237,11 @@ def test_tur_ekleri_hata_satiri_ve_diger_kartlar(app):
             {"type": "order", "reference_code": "PL-9", "status": "cancelled",
              "status_label": "İptal", "estimated_delivery": None, "total": "", "stages": [],
              "cancelled": True}]})
-    assert 'class="arac-satiri arac-hata"' in html and "arac-sure" in html.split("|")[0]
-    assert 'class="arac-satiri"><span class="arac-etiket">' in html  # bilinmeyen araç: başlık yok
-    assert html.count("arac-sonuc") == 1 and html.count("arac-sure") == 1  # boş özet/ms yok
+    assert 'class="arac-satiri arac-hata"' in html and "arac-sure" not in html
+    # Bilinmeyen aracın kod adı müşteriye gösterilmez
+    assert '<span class="arac-baslik">İşlem yapıldı</span>' in html and "bilinmeyen" not in html
+    assert html.count("arac-sonuc") == 1  # boş özet yok
+    assert "→ &lt;img src=x&gt;" in html and "<img src=x" not in html
     assert '<div class="kart-toplam"><span>Tahmini toplam</span><strong>425,00 TL</strong></div>' in html
     assert "Destek kaydı T-1 güncellendi" in html
     assert "Kaynak: işletmenin bilgi kaydı “İade &lt;b&gt;”" in html
