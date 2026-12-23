@@ -443,9 +443,9 @@ def test_ana_sayfa_hero_ve_ornek_sohbet(app, veri):
     assert "Örnek sohbet" in html
     ornek = html[html.index("ornek-sohbet"):html.index("nasil-calisir-baslik")]
     assert "PL-2612-0002 siparişim nerede?" in ornek
-    assert 'class="arac-satiri"' in ornek and "get_order_status" in ornek
-    assert 'reference_code="PL-2612-0002"' in ornek
-    assert "→ Kargoda · 450,00 TL" in ornek and "3 ms" in ornek
+    assert 'class="arac-satiri"' in ornek and "get_order_status" not in ornek
+    assert '<span class="arac-baslik">Sipariş sorgulandı</span>' in ornek
+    assert "→ Kargoda · 450,00 TL" in ornek and "3 ms" not in ornek
     assert "Siparişiniz kargoya verildi, 1-3 iş günü içinde elinizde olur." in ornek
     assert 'class="kart kart-siparis"' in ornek
     assert '<li class="simdi" aria-current="step">Kargoda</li>' in ornek

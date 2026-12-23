@@ -126,6 +126,7 @@
           {% if current_user.is_authenticated and current_user.is_customer %}
             {{ menu_ogesi('customer.my_orders', 'Siparişlerim', 'customer.my_order') }}
             {{ menu_ogesi('customer.my_chats', 'Sohbetlerim', 'customer.my_chat') }}
+            {{ menu_ogesi('customer.my_tickets', 'Destek kayıtlarım') }}
           {% endif %}
           {% block menu_ek %}{% endblock %}
         </ul>

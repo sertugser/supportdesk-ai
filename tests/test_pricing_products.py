@@ -55,7 +55,7 @@ def test_arac_aciklamasi_urunleri_sayar(veri):
     _urun(veri, "Seramik Kupa")
     isletme = db.session.get(Business, veri["a"])
     [spec] = [t for t in registry.tool_specs(isletme) if t["name"] == "estimate_price"]
-    assert "Seramik Kupa (adet)" in spec["description"]
+    assert "“Seramik Kupa” (adet)" in spec["description"]
 
 
 @pytest.mark.parametrize("urun, istenen", [
@@ -237,6 +237,27 @@ def test_arac_aciklamasi_paketi_soyler(veri):
     _urun(veri, "Kupa")
     isletme = db.session.get(Business, veri["a"])
     [spec] = [t for t in registry.tool_specs(isletme) if t["name"] == "estimate_price"]
-    assert "A4 Fotokopi Kağıdı (miktar: yaprak; 500 yapraklık paket, ya da paket)" in spec["description"]
-    assert "Kupa (adet)" in spec["description"]
+    assert "“A4 Fotokopi Kağıdı” (miktar: yaprak; 500 yapraklık paket, ya da paket)" in spec["description"]
+    assert "“Kupa” (adet)" in spec["description"]
     assert '"paket"' in spec["description"]
+
+
+@pytest.mark.parametrize("ad", ["Siyah beyaz baskı (sayfa)", "“Siyah beyaz baskı”", "“Siyah beyaz baskı” (sayfa)"])
+def test_listedeki_yazimla_gonderilen_ad_eslesir(veri, ad):
+    """Değerlendirme FYT-07: model adı araç listesindeki parantezle birlikte gönderiyordu."""
+    _kural(veri, "Siyah beyaz baskı", parametre="sayfa", katsayi=100)
+    _kural(veri, "Renkli baskı", parametre="sayfa", katsayi=500)
+    assert _sor(veri, ad, sayfa=350)["data"]["estimated_total"] == "350,00 TL"
+
+
+def test_parantezi_adinda_olan_urun_once_gelir(veri):
+    _urun(veri, "Defter", 1000)
+    _urun(veri, "Defter (A5)", 2000)
+    assert _sor(veri, "Defter (A5)", adet=1)["data"]["estimated_total"] == "20,00 TL"
+    assert _sor(veri, "Kalem (adet)", adet=1)["data"]["status"] == "choose_rule"
+
+
+def test_parantezde_baska_cesit_yaziyorsa_fiyat_donmez(veri):
+    _urun(veri, "Defter", 1000)
+    _urun(veri, "Kalem", 500)
+    assert _sor(veri, "Defter (A3)", adet=1)["data"]["status"] == "choose_rule"

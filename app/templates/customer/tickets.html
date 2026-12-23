@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "owner/_kayit.html" import kayit_durumu %}
+{% block title %}Destek kayıtlarım · SupportDesk AI{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-3">Destek kayıtlarım</h1>
+  {% for kayit in kayitlar %}
+    <article class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <h2 class="h5 mb-0 text-break">{{ kayit.subject }}</h2>
+          {{ kayit_durumu(kayit.status, statuses[kayit.status]) }}
+        </div>
+        <p class="small text-body-secondary">{{ kayit.reference_code }} · {{ kayit.business.name }} · {{ kayit.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</p>
+        {% for yanit in kayit.replies %}
+          <div class="kayit-yaniti">
+            <div class="small text-body-secondary">{{ kayit.business.name }} yanıtladı · {{ yanit.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</div>
+            <div class="kayit-yaniti-metin">{{ yanit.content }}</div>
+          </div>
+        {% else %}
+          <p class="mb-0">İşletme henüz yanıt vermedi. Yanıt geldiğinde burada görünür.</p>
+        {% endfor %}
+        {% if kayit.conversation_id %}
+          <a class="btn btn-outline-primary btn-sm mt-3" href="{{ url_for('customer.my_chat', conversation_id=kayit.conversation_id) }}">Konuşmayı gör</a>
+        {% endif %}
+      </div>
+    </article>
+  {% else %}
+    <div class="bos-durum">Destek kaydınız yok. Sohbette bir yetkiliyle görüşmek istediğinizde asistan sizin için kayıt açar.</div>
+  {% endfor %}
+{% endblock %}

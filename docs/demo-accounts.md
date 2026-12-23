@@ -8,6 +8,12 @@ python scripts/seed.py --reset
 
 `--reset` tüm tabloları silip baştan kurar; her prova ve değerlendirme aynı noktadan başlar. `--reset` olmadan, veritabanında kayıt varsa betik hiçbir şey silmeden durur.
 
+Kayıtlarınızı silmeden yalnızca eksik örnek işletmeleri eklemek için:
+
+```bash
+python scripts/seed.py --ekle
+```
+
 Tüm veriler uydurmadır, gerçek kişi ya da işletme verisi yoktur.
 
 ## Hesaplar
@@ -18,9 +24,11 @@ Tüm demo hesaplarının şifresi: **`demo12345`**
 |---|---|---|
 | `printlab` | İşletme sahibi | PrintLab 3D (`/b/printlab-3d`) |
 | `kagitkosesi` | İşletme sahibi | Kağıt Köşesi (`/b/kagit-kosesi`) |
-| `ayse` | Müşteri | İki işletmede de siparişi var |
-| `mehmet` | Müşteri | İki işletmede de siparişi var |
-| `zeynep` | Müşteri | İki işletmede de siparişi var |
+| `renkatolyesi` | İşletme sahibi | Renk Atölyesi (`/b/renk-atolyesi`) |
+| `ayse` | Müşteri | Üç işletmede de siparişi var |
+| `mehmet` | Müşteri | Üç işletmede de siparişi var |
+| `zeynep` | Müşteri | Üç işletmede de siparişi var |
+| `elif`, `can`, `deniz`, `burak`, `selin` | Müşteri | Yalnızca Renk Atölyesi'nde siparişleri var |
 
 ## İşletmeler
 
@@ -48,6 +56,15 @@ Kırtasiye ve baskı merkezi. Ton: resmi.
   Örnek: 200 sayfa renkli baskı = 200 x 4 = **800 TL**
 - **SSS:** toplu baskı teslim süresi, spiral cilt, iade koşulları, mağaza ve çalışma saatleri, kargo
 
+### Renk Atölyesi (`renk-atolyesi`)
+Kişiye özel baskılı hediye. Ton: samimi. Diğer ikisinden farkı bol verisidir: 13 ürün, 6 fiyat kuralı, 32 bilgi kaydı ve 8 müşteriye ait 30 sipariş. Veri: `scripts/demo_renk_atolyesi.py`
+
+- **Fiyat kuralları:** Kupa baskı 180 TL / adet, Tişört baskı 100 TL + 320 TL / adet, Davetiye 250 TL + 9 TL / adet, Fotoğraf baskı 10x15 6 TL / adet (asgari 60 TL), Rozet 12 TL / adet (asgari 240 TL), Sticker 3 TL / adet (asgari 150 TL)
+
+  Örnek: 3 tişört = 100 + 3 x 320 = **1.060 TL**
+- **Bilgi kayıtları:** teslim, kargo, iade, iptal, ödeme, taksit, fatura, fotoğraf kalitesi, dosya türleri, tasarım, yıkama, bedenler, davetiye, kurumsal sipariş, telif, gizlilik, adres
+- **Örnek sorular:** [demo-questions.md](demo-questions.md)
+
 ## Siparişler
 
 Sipariş kodları uygulamanın kendi kuralıyla üretilir: `PL-<yıl><ay>-<sıra>`, sıra işletme başına 1'den başlar. Aşağıdaki kodlar Aralık 2026'da kurulmuş veriye göredir (`PL-2612-...`); başka bir ayda kurulursa ortadaki dört hane o aya göre değişir. Tahmini teslim tarihleri kurulum gününe göre hesaplanır.
@@ -63,6 +80,11 @@ Sipariş kodları uygulamanın kendi kuralıyla üretilir: `PL-<yıl><ay>-<sıra
 | Kağıt Köşesi | `PL-2612-0002` | ayse | Basılıyor | yarın |
 | Kağıt Köşesi | `PL-2612-0003` | mehmet | Teslim edildi | 3 gün önce |
 | Kağıt Köşesi | `PL-2612-0004` | ayse | Kargoda | yarın |
+| Renk Atölyesi | `PL-2612-0001` | ayse | Kargoda | yarın |
+| Renk Atölyesi | `PL-2612-0002` | mehmet | Basılıyor | 3 gün sonra |
+| Renk Atölyesi | `PL-2612-0003` | zeynep | Hazırlanıyor | 6 gün sonra |
+
+Renk Atölyesi'nin kalan 27 siparişi panelde, Siparişler sayfasında görünür.
 
 ## Demoda işletme ayrımını göstermek
 
