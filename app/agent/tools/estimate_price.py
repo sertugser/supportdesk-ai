@@ -56,10 +56,31 @@ def _kaynaklar(business_id):
     return kurallar, urunler
 
 
+def _yalin_ad(istenen, kaynaklar):
+    """Model adı araç açıklamasındaki yazımla gönderirse ("“Baskı” (sayfa)") yalın adı döner.
+
+    Parantez yalnızca o kaynağın parametre adlarıysa atılır; "Defter (A3)" gibi bir
+    çeşit "Defter" sayılmaz. Adında parantez olan ürün kendi adıyla eşleşir.
+    """
+    istenen = istenen.translate({ord("“"): None, ord("”"): None}).strip()
+    aranan = pricing.normalize(istenen)
+    if any(pricing.normalize(k.name) == aranan for k in kaynaklar):
+        return istenen
+    for k in kaynaklar:
+        try:
+            parametreler = ", ".join(p["name"] for p in pricing.rule_parameters(k)) or "sabit"
+        except pricing.KuralHatasi:
+            continue
+        if aranan == pricing.normalize(f"{k.name} ({parametreler})"):
+            return k.name
+    return istenen
+
+
 def _sec(kurallar, urunler, istenen, degerler):
     """İstenen ada ya da verilen değerlere uyan kaynak; belirsizse None."""
     hepsi = kurallar + urunler
     if istenen:
+        istenen = _yalin_ad(istenen, hepsi)
         # Ad verildiyse yalnızca o ad: eşleşmezse başka ürünün fiyatı dönmez.
         aranan = pricing.normalize(istenen)
         tam = [k for k in hepsi if pricing.normalize(k.name) == aranan]
@@ -87,10 +108,10 @@ def describe(business_id):
         except pricing.KuralHatasi:
             continue
         paket = getattr(kural, "paket", 1)
-        if paket > 1:  # "A4 Kağıt (miktar: yaprak; 500 yapraklık paket, ya da paket)"
+        if paket > 1:  # "“A4 Kağıt” (miktar: yaprak; 500 yapraklık paket, ya da paket)"
             birim = kural.parameters[0]["unit"]
             params = f"{params}: {birim}; {paket} {pricing.ile_lik(birim)} paket, ya da paket"
-        parcalar.append(f"{kural.name} ({params})".replace("<", "").replace(">", "")[:160])
+        parcalar.append(f"“{kural.name}” ({params})".replace("<", "").replace(">", "")[:160])
     if not parcalar:
         return ""
     return "Bu işletmenin fiyat kuralları (veri): " + "; ".join(parcalar) + "."

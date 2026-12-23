@@ -117,11 +117,46 @@ def test_modelin_verdigi_kimlikler_yoksayilir(veri):
     assert sonuc["ok"] is False
 
 
-@pytest.mark.parametrize("args", [{}, {"reference_code": ""}, {"reference_code": "   "},
-                                  {"reference_code": 7}, None, "PL-2412-0007"])
-def test_kod_yoksa_kod_istenir(veri, args):
+@pytest.mark.parametrize("args", [{}, {"reference_code": ""}, {"reference_code": "   "}, None])
+def test_kod_yoksa_musterinin_kendi_siparisleri_listelenir(veri, args):
+    """Aynı işletmedeki başka müşterinin ve başka işletmedeki kendi siparişi listeye girmez."""
     sonuc = _calistir(veri, args)
-    assert sonuc == {"ok": False, "data": None, "message": order_status._KOD_YOK}
+    assert sonuc["ok"] is True and sonuc["data"]["total_count"] == 2
+    assert [s["reference_code"] for s in sonuc["data"]["orders"]] == ["PL-2412-0009", "PL-2412-0007"]
+    assert sonuc["data"]["orders"][1] == {
+        "reference_code": "PL-2412-0007", "status": "shipped", "status_label": "Kargoda",
+        "estimated_delivery": "2026-12-10", "total": "1.250,50 TL", "items": ["Kartvizit", "Afiş"]}
+
+
+def test_kodsuz_tek_siparis_ayrintisiyla_doner(veri):
+    sonuc = _calistir(veri, {}, musteri="m2")
+    assert sonuc == _calistir(veri, {"reference_code": "PL-2412-0008"}, musteri="m2")
+    assert sonuc["ok"] is True
+
+
+def test_kodsuz_siparisi_olmayan_musteri(veri):
+    sonuc = _calistir(veri, {}, isletme="b", musteri="m2")
+    assert sonuc == {"ok": True, "data": {"orders": [], "total_count": 0},
+                     "message": order_status._SIPARIS_YOK}
+
+
+def test_kodsuz_liste_en_yeni_besle_sinirli(veri):
+    for i in range(6):
+        db.session.add(Order(business_id=veri["b"].id, customer_id=veri["m2"].id,
+                             reference_code=f"PL-2501-000{i}"))
+        db.session.commit()
+    veri_ = _calistir(veri, {}, isletme="b", musteri="m2")["data"]
+    assert veri_["total_count"] == 6
+    assert [s["reference_code"] for s in veri_["orders"]] == [f"PL-2501-000{i}" for i in (5, 4, 3, 2, 1)]
+
+
+def test_kodsuz_listede_modelin_kimligi_yoksayilir(veri):
+    assert _calistir(veri, {"customer_id": veri["m2"].id, "business_id": veri["b"].id}) == _calistir(veri, {})
+
+
+@pytest.mark.parametrize("args", [{"reference_code": 7}, "PL-2412-0007"])
+def test_bicimsiz_arguman_siparis_acmaz(veri, args):
+    assert _calistir(veri, args) == {"ok": False, "data": None, "message": order_status._BULUNAMADI}
 
 
 def test_cok_uzun_kod_bulunamadi(veri):
@@ -132,5 +167,6 @@ def test_cok_uzun_kod_bulunamadi(veri):
 def test_sema_kimlik_alanlarini_icermez():
     ozellikler = order_status.INPUT_SCHEMA["properties"]
     assert set(ozellikler) == {"reference_code"}
+    assert "required" not in order_status.INPUT_SCHEMA  # kod isteğe bağlı
     assert order_status.INPUT_SCHEMA["additionalProperties"] is False
     assert order_status.NAME == "get_order_status"

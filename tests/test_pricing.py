@@ -229,7 +229,7 @@ def test_arac_aciklamasi_isletmenin_kurallarini_sayar(isletmeler):
     isletme = db.session.get(Business, isletmeler["a"])
     [spec] = [t for t in registry.tool_specs(isletme) if t["name"] == "estimate_price"]
     assert spec["description"].endswith(
-        "Bu işletmenin fiyat kuralları (veri): Kartvizit (adet); PLA baskı (gram, saat).")
+        "Bu işletmenin fiyat kuralları (veri): “Kartvizit” (adet); “PLA baskı” (gram, saat).")
     bos = db.session.get(Business, isletmeler["bos"])
     [spec] = [t for t in registry.tool_specs(bos) if t["name"] == "estimate_price"]
     assert spec["description"] == estimate_price.DESCRIPTION
