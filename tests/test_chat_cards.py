@@ -189,6 +189,14 @@ def test_hatali_arac_adimi_mesajiyla(konusma):
          "summary": "Sipariş bulunamadı", "ok": False, "ms": 2}]
 
 
+@pytest.mark.parametrize("sayi, ozet", [(3, "3 sipariş bulundu"), (0, "Kayıtlı sipariş yok")])
+def test_siparis_listesi_ozetlenir_kart_cikmaz(konusma, sayi, ozet):
+    _adim(konusma, "user")
+    _adim(konusma, "tool", "get_order_status", _ok({"orders": [SIPARIS] * sayi, "total_count": sayi}))
+    assert _adimlar(konusma)[0]["summary"] == ozet
+    assert _kartlar(konusma) == []
+
+
 def test_uzun_deger_ve_ozet_kesilir(konusma):
     _adim(konusma, "user")
     _adim(konusma, "tool", "search_knowledge", {"ok": False, "data": None, "message": "x" * 200},

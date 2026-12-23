@@ -44,6 +44,8 @@ def _tarih(deger):
 
 
 def _siparis_karti(veri):
+    if "orders" in veri:
+        return None  # kodsuz liste: kart tek siparişin aşamasını gösterir
     durum = veri.get("status")
     return {
         "type": "order",
@@ -112,6 +114,9 @@ def _argumanlar(arac, argumanlar):
 
 
 def _siparis_ozeti(veri):
+    if "orders" in veri:
+        sayi = veri.get("total_count")
+        return f"{sayi} sipariş bulundu" if sayi else "Kayıtlı sipariş yok"
     return " · ".join(p for p in (veri.get("status_label"), veri.get("total")) if p)
 
 

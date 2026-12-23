@@ -82,8 +82,24 @@ class Ticket(TimestampMixin, db.Model):
     status = db.Column(db.String(20), nullable=False, default="open")
     owner_note = db.Column(db.Text, nullable=False, default="")
 
+    business = db.relationship("Business", viewonly=True)
     customer = db.relationship("User")
     conversation = db.relationship("Conversation", back_populates="ticket")
+    replies = db.relationship("TicketReply", back_populates="ticket",
+                              cascade="all, delete-orphan", order_by="TicketReply.id")
+
+
+class TicketReply(CreatedAtMixin, db.Model):
+    """İşletme sahibinin destek kaydına yazdığı, müşterinin gördüğü yanıt."""
+
+    __tablename__ = "ticket_replies"
+
+    id = db.Column(db.Integer, primary_key=True)
+    business_id = db.Column(db.Integer, db.ForeignKey("businesses.id"), nullable=False, index=True)
+    ticket_id = db.Column(db.Integer, db.ForeignKey("tickets.id"), nullable=False, index=True)
+    content = db.Column(db.Text, nullable=False)
+
+    ticket = db.relationship("Ticket", back_populates="replies")
 
 
 class Feedback(TimestampMixin, db.Model):

@@ -24,8 +24,8 @@ from app.agent import llm  # noqa: E402
 from app.extensions import db  # noqa: E402
 from app.models import Business, Order, User  # noqa: E402
 
-DEMO_ISLETMELERI = ("printlab-3d", "kagit-kosesi")
-DEMO_HESAPLARI = ("printlab", "kagitkosesi", "ayse", "mehmet", "zeynep")
+DEMO_ISLETMELERI = ("printlab-3d", "kagit-kosesi", "renk-atolyesi")
+DEMO_HESAPLARI = ("printlab", "kagitkosesi", "renkatolyesi", "ayse", "mehmet", "zeynep")
 YAVAS_MS = 8000  # bundan yavaş cevap demoda bekletir
 
 
@@ -53,13 +53,13 @@ def _seed_kontrolu():
                           "eksik: " + ", ".join(eksik) if eksik else ", ".join(DEMO_ISLETMELERI)))
     hesaplar = {u for (u,) in db.session.query(User.username).filter(User.username.in_(DEMO_HESAPLARI))}
     eksik = [h for h in DEMO_HESAPLARI if h not in hesaplar]
-    sonuclar.append(Sonuc("Demo hesapları", not eksik, "eksik: " + ", ".join(eksik) if eksik else "5 hesap"))
+    sonuclar.append(Sonuc("Demo hesapları", not eksik, "eksik: " + ", ".join(eksik) if eksik else f"{len(DEMO_HESAPLARI)} hesap"))
     if isletmeler:
         kodlar = [k for (k,) in db.session.query(Order.reference_code)
                   .filter(Order.business_id.in_([i.id for i in isletmeler.values()]))]
         ay = date.today().strftime("%y%m")
         bu_ay = [k for k in kodlar if k.startswith(f"PL-{ay}-")]
-        sonuclar.append(Sonuc("Demo siparişleri", len(kodlar) >= 9,
+        sonuclar.append(Sonuc("Demo siparişleri", len(kodlar) >= 39,
                               f"{len(kodlar)} sipariş" if kodlar else "sipariş yok"))
         sonuclar.append(Sonuc("Sipariş kodlarının ayı", bool(bu_ay) or not kodlar,
                               f"PL-{ay}-... (değerlendirme seti bu ayı bekler)" if bu_ay

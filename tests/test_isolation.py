@@ -149,6 +149,8 @@ SENARYOLAR = {
     tickets.get_ticket: (lambda v: {"ticket_id": v["kayit"]}, None),
     tickets.update_ticket: (
         lambda v: {"ticket_id": v["kayit"], "status": "closed", "owner_note": ""}, None),
+    tickets.add_reply: (
+        lambda v: {"ticket_id": v["kayit"], "content": "Başka"}, None),
     tickets.count_open_tickets: (lambda v: {}, 0),
     pricing.list_active_rules: (lambda v: {}, []),
     pricing.list_product_rules: (lambda v: {}, []),
