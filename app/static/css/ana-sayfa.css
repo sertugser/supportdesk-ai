@@ -1,0 +1,67 @@
+/* Ana sayfa: solda ince tırnaklı büyük başlık, sağda uzun örnek sohbet. */
+.hero { display: grid; gap: 2.5rem 4rem; padding-top: clamp(1rem, 3vw, 2.5rem); }
+.hero > * { min-width: 0; }
+.hero-baslik { margin-bottom: 1.75rem; font-family: var(--sd-font-serif); font-weight: 400; font-size: clamp(2.6rem, 1.4rem + 4.4vw, 5.1rem); line-height: 1.06; letter-spacing: -.025em; }
+.hero-baslik em { font-style: italic; color: var(--sd-ana); }
+.hero-metin { max-width: 33rem; margin-bottom: 2rem; font-size: 1.15rem; line-height: 1.6; color: var(--sd-soluk-koyu); }
+.hero-dugmeler { display: flex; flex-wrap: wrap; gap: .75rem; }
+.hero .btn { --bs-btn-padding-x: 1.5rem; --bs-btn-padding-y: .75rem; }
+@media (min-width: 992px) {
+  .hero { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+  .hero-yazi { position: sticky; top: 2rem; align-self: start; padding-top: clamp(1rem, 4vw, 3.5rem); }
+  .olcum-satiri { grid-column: 2; }
+}
+
+.ornek-sohbet { display: flex; flex-direction: column; gap: .85rem; padding: clamp(1.1rem, 2.4vw, 1.75rem); background: var(--sd-yuzey); border-radius: 18px; }
+.ornek-sohbet-bas { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; margin-bottom: .4rem; }
+.ornek-sohbet .tur-kartlari { width: 100%; }
+.ornek-hesap > div { display: flex; justify-content: space-between; gap: 1rem; padding: .2rem 0; color: var(--sd-soluk-koyu); }
+.ornek-hesap > div:last-child { margin-top: .35rem; padding-top: .5rem; border-top: 1px solid var(--sd-cizgi); font-size: 1rem; color: var(--sd-metin); }
+.olcum-satiri { margin: -1.25rem 0 0; font-size: .9rem; color: var(--sd-soluk); }
+.olcum-etiket { font-weight: 600; }
+.olcum-model { display: block; font-family: var(--sd-font-kod); font-size: .75rem; }
+
+.ana-bolum { padding-top: clamp(4.5rem, 9vw, 8rem); }
+.ana-bolum-baslik { margin-bottom: .75rem; font-family: var(--sd-font-serif); font-weight: 400; font-size: clamp(2rem, 1.2rem + 2.6vw, 3.25rem); line-height: 1.1; letter-spacing: -.02em; }
+.ana-bolum-giris { max-width: 40rem; margin-bottom: 2rem; font-size: 1.05rem; color: var(--sd-soluk); }
+@media (min-width: 768px) { .nasil-calisir .nav-pills { margin-left: -.9rem; } }
+
+/* Örnek siteler: her alan kendi işletmesinin renginde. */
+.ornek-siteler-izgara { display: grid; gap: 1rem; }
+@media (min-width: 768px) { .ornek-siteler-izgara { grid-template-columns: 1.4fr 1fr; } }
+.ornek-site-karti { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; min-height: 17rem; padding: 1.75rem; border-radius: 18px;
+                    color: #E4E6EA; text-decoration: none; background: var(--site); transition: background-color .2s ease; }
+.ornek-site-karti:hover, .ornek-site-karti:focus-visible { color: #fff; background: var(--site-ustunde); }
+.ornek-site-karti strong { font-size: clamp(2rem, 1.3rem + 2.2vw, 3.2rem); font-weight: 600; line-height: 1.1; letter-spacing: -.03em; color: #fff; }
+.site-ac { margin-top: 1rem; font-weight: 600; color: #fff; text-decoration: underline; text-underline-offset: .3em; }
+.kart-printlab { --site: #1D4A36; --site-ustunde: #25604A; }
+.kart-kagit { --site: #1F3A68; --site-ustunde: #294B85; }
+.kart-kagit strong { font-family: var(--sd-font-baslik); }
+
+/* Ana sayfa "Bir soru nasıl cevaplanır?": dört adım, geniş ekranda yan yana, üstte adım başlığı. */
+.akis-adimlar { list-style: none; padding: 0; margin: 0 0 .5rem; display: grid; gap: 1.75rem 2rem; grid-template-columns: 1fr; }
+@media (min-width: 768px) { .akis-adimlar { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1200px) { .akis-adimlar { grid-template-columns: repeat(4, 1fr); } }
+.akis-adim { display: flex; flex-direction: column; gap: .75rem; min-width: 0;
+             transition: opacity .45s ease, transform .45s ease; }
+.akis-adim .mesaj { max-width: 100%; font-size: .925rem; }
+.akis-baslik { font-weight: 600; font-size: 1.05rem; letter-spacing: -.01em; }
+.akis-kod { display: block; padding: .8rem .95rem; border-radius: 14px; background: var(--sd-yuzey); color: var(--bs-body-color);
+            font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Adım kartı sayfa zemininde durduğu için bir ton açık. */
+.akis-fis { background: var(--sd-yuzey); }
+.akis-kod strong { font-weight: 500; color: var(--sd-ana-koyu); }
+.akis-not { font-size: .875rem; color: var(--bs-secondary-color); }
+.akis-fis .kart-kaynak { margin-top: .4rem; }
+.akis-veri { list-style: none; padding: 0; margin: 0; }
+.akis-veri li { padding: .2rem 0; border-bottom: 1px solid var(--sd-cizgi); }
+.akis-veri li:last-child { font-weight: 700; border-bottom: 0; }
+.akis-hazir .akis-adim { opacity: 0; transform: translateY(.5rem); }
+.akis-hazir .akis-adim.gorunur { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .akis-adim { transition: none; } }
+
+/* Ana sayfa ilkeleri: üç kısa sütun. */
+.ilkeler { display: grid; gap: 2rem 3rem; margin: 0; }
+.ilkeler dt { margin-bottom: .5rem; font-family: var(--sd-font-serif); font-size: 1.6rem; font-weight: 400; line-height: 1.2; }
+.ilkeler dd { max-width: 32rem; margin: 0; line-height: 1.6; color: var(--sd-soluk); }
+@media (min-width: 768px) { .ilkeler { grid-template-columns: repeat(3, 1fr); } }
