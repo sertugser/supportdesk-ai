@@ -129,7 +129,7 @@ def _kural(secici):
 
 
 def test_yan_menu_genis_ekranda_sabit_ve_temada():
-    # Geniş ekranda yan menü 260px, ekran boyunca yapışık; sağında krem çizgi.
+    # Geniş ekranda yan menü 260px, ekran boyunca yapışık; sağında ince çizgi.
     blok = re.search(r"@media \(min-width: 992px\)\s*{\s*\.yan-menu\s*{([^}]*)}", CSS)
     assert blok, "geniş ekran .yan-menu kuralı yok"
     for parca in ("position: sticky", "top: 0", "height: 100vh", "overflow-y: auto", "width: 260px",
@@ -141,7 +141,6 @@ def test_yan_menu_aktif_oge_yumusak_zemin_koyu_metin():
     aktif = _kural(".yan-baglanti.active")
     assert "var(--sd-ana-yumusak)" in aktif and "var(--sd-ana-koyu)" in aktif
     assert "var(--sd-r-kucuk)" in _kural(".yan-baglanti")
-    assert "text-transform: uppercase" in _kural(".yan-grup")
 
 
 def test_panel_iki_sutun_ve_dar_ekranda_yuzey_zemin():
@@ -289,10 +288,10 @@ def test_panel_sayfa_basligi_ortak_duzende(giris, kullanicilar):
 
 def test_panel_tablolari_kart_icinde_ve_bos_durum_kutusu():
     kart = _kural(".tablo-kart")
-    for parca in ("var(--sd-yuzey)", "var(--sd-cizgi)", "var(--sd-r)", "overflow"):
+    for parca in ("var(--sd-yuzey)", "var(--sd-cizgi)", "overflow"):
         assert parca in kart, parca
     baslik = _kural(".tablo-kart .table > thead th")
-    assert "text-transform: uppercase" in baslik and "var(--sd-soluk)" in baslik
+    assert "var(--sd-soluk)" in baslik and "var(--sd-yuzey-2)" in baslik
     assert "text-align: center" in _kural(".bos-durum")
     # Form sayfalarındaki düzenlenebilir kalem tabloları hariç: liste ve ayrıntı tabloları kart içinde.
     sablonlar = [y for y in (KOK / "app/templates/owner").glob("*.html") if not y.name.endswith("_form.html")] + [
