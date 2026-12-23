@@ -167,7 +167,7 @@ Diğer ayarlar (limitler, ajan tur sayısı, süre bütçesi) `.env.example` iç
 ## Çalıştırma
 
 ```bash
-python scripts/seed.py --reset      # demo verisi: iki işletme, üç müşteri, siparişler, kurallar, SSS
+python scripts/seed.py --reset      # demo verisi: üç işletme, müşteriler, siparişler, kurallar, SSS
 python run.py                       # http://127.0.0.1:5000
 ```
 
@@ -175,6 +175,7 @@ python run.py                       # http://127.0.0.1:5000
 |---|---|---|
 | `printlab` | İşletme sahibi (PrintLab 3D) | Panel: siparişler, fiyat kuralları, konuşmalar, destek kayıtları, değerlendirme |
 | `kagitkosesi` | İşletme sahibi (Kağıt Köşesi) | Paketli ürünler (kartvizit, A4 kağıt) ve sayfa başı baskı kuralları |
+| `renkatolyesi` | İşletme sahibi (Renk Atölyesi) | Bol verili işletme: 32 bilgi kaydı, 30 sipariş ([örnek sorular](docs/demo-questions.md)) |
 | `ayse`, `mehmet`, `zeynep` | Müşteri | Sohbet, Siparişlerim, Sohbetlerim |
 
 Tüm şifreler `demo12345`. Ayrıntı: [docs/demo-accounts.md](docs/demo-accounts.md).

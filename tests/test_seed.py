@@ -9,7 +9,7 @@ from app.agent.tools import estimate_price, search_knowledge
 from app.extensions import db
 from app.models import Business, EvalRun, KnowledgeEntry, Order, PricingRule, Product, User
 from app.services import orders
-from app.services.accounts import authenticate
+from app.services.accounts import authenticate, create_user
 from scripts import seed as seed_modulu
 from scripts.seed import DEMO_SIFRE, ISLETMELER, MUSTERILER, OLCUM_DOSYASI, SeedHatasi, seed
 
@@ -32,17 +32,17 @@ def _kullanici(ad):
     return db.session.query(User).filter_by(username=ad).one()
 
 
-def test_iki_isletme_ve_demo_hesaplari_kurulur(kurulu):
-    assert set(kurulu) == {"printlab-3d", "kagit-kosesi"}
+def test_isletmeler_ve_demo_hesaplari_kurulur(kurulu):
+    assert set(kurulu) == {"printlab-3d", "kagit-kosesi", "renk-atolyesi"}
     assert {u.username: u.role for u in db.session.query(User)} == {
-        "printlab": "owner", "kagitkosesi": "owner",
-        "ayse": "customer", "mehmet": "customer", "zeynep": "customer",
+        "printlab": "owner", "kagitkosesi": "owner", "renkatolyesi": "owner",
+        **{ad: "customer" for ad in MUSTERILER},
     }
     assert kurulu["printlab-3d"].owner.username == "printlab"
     assert kurulu["kagit-kosesi"].owner.username == "kagitkosesi"
 
 
-@pytest.mark.parametrize("ad", ["printlab", "kagitkosesi", *MUSTERILER])
+@pytest.mark.parametrize("ad", ["printlab", "kagitkosesi", "renkatolyesi", *MUSTERILER])
 def test_demo_hesaplariyla_giris_yapilir(kurulu, ad):
     assert authenticate(ad, DEMO_SIFRE) is not None
 
@@ -126,15 +126,82 @@ def test_teslim_suresi_sorusu_dogru_bilgiyi_bulur(kurulu):
 
 def test_reset_tekrar_calistirilabilir(kurulu):
     seed(reset=True, bugun=BUGUN, simdi=SIMDI)
-    assert db.session.query(Business).count() == 2
-    assert db.session.query(User).count() == 5
-    assert db.session.query(Order).count() == 9
+    assert db.session.query(Business).count() == 3
+    assert db.session.query(User).count() == 11
+    assert db.session.query(Order).count() == 39
 
 
 def test_reset_olmadan_veri_silinmez(kurulu):
     with pytest.raises(SeedHatasi):
         seed(reset=False)
-    assert db.session.query(User).count() == 5
+    assert db.session.query(User).count() == 11
+
+
+# --- Renk Atölyesi: bol verili işletme ---
+
+@pytest.mark.parametrize("soru,baslik", [
+    ("kapıda ödeme", "Ödeme yöntemleri"),
+    ("yurt dışına kargo", "Yurt dışına gönderim"),
+    ("tişört beden seçenekleri", "Tişört bedenleri ve kumaş"),
+    ("sihirli kupa mikrodalga", "Kupa yıkama ve bakım"),
+    ("telifli görsel baskı", "Telifli görseller, karakterler ve takım logoları"),
+    ("otopark", "Adres, otopark ve ulaşım"),
+])
+def test_cok_kayit_arasindan_dogru_bilgi_bulunur(kurulu, soru, baslik):
+    sonuc = search_knowledge.run({"query": soru}, business_id=_id(kurulu, "renk-atolyesi"))
+    assert baslik in [r["title"] for r in sonuc["data"]["results"]]
+
+
+@pytest.mark.parametrize("ad,adet,tutar", [
+    ("Kupa baskı", 5, "900,00 TL"),              # 5 x 180
+    ("Tişört baskı", 3, "1.060,00 TL"),          # 100 + 3 x 320
+    ("Davetiye", 100, "1.150,00 TL"),            # 250 + 100 x 9
+    ("Rozet", 5, "240,00 TL"),                   # asgari tutar
+    ("Fotoğraf baskı 10x15", 40, "240,00 TL"),   # 40 x 6
+    ("Kanvas Tablo 50x70", 2, "1.500,00 TL"),    # katalog ürünü
+])
+def test_renk_atolyesi_fiyatlari(kurulu, ad, adet, tutar):
+    sonuc = estimate_price.run({"rule": ad, "values": {"adet": adet}},
+                               business_id=_id(kurulu, "renk-atolyesi"))
+    assert sonuc["data"]["estimated_total"] == tutar
+
+
+# --- --ekle: silmeden eksik işletmeyi kurar ---
+
+def test_ekle_eksik_isletmeyi_kurar_eskiye_dokunmaz(app, monkeypatch):
+    monkeypatch.setattr(seed_modulu, "ISLETMELER", ISLETMELER[:2])
+    seed(reset=True, bugun=BUGUN, simdi=SIMDI)
+    printlab = db.session.query(Business).filter_by(slug="printlab-3d").one()
+    printlab.description = "Sahibinin yazdığı açıklama"
+    db.session.commit()
+    monkeypatch.setattr(seed_modulu, "ISLETMELER", ISLETMELER)
+
+    ozet = seed(ekle=True, bugun=BUGUN, simdi=SIMDI)
+
+    assert [i["slug"] for i in ozet["businesses"]] == ["renk-atolyesi"]
+    assert db.session.query(Business).count() == 3
+    assert db.session.query(Order).count() == 39
+    assert db.session.query(EvalRun).count() == 1
+    assert printlab.description == "Sahibinin yazdığı açıklama"
+    assert seed(ekle=True)["businesses"] == []  # ikinci kez çalışınca bir şey eklemez
+    assert db.session.query(Order).count() == 39
+
+
+def test_ekle_baska_rolle_alinmis_kullanici_adinda_durur(app, monkeypatch):
+    monkeypatch.setattr(seed_modulu, "ISLETMELER", ISLETMELER[:2])
+    seed(reset=True, bugun=BUGUN, simdi=SIMDI)
+    db.session.query(User).filter_by(username="renkatolyesi").delete()
+    create_user("renkatolyesi", "baska-sifre", "customer")
+    monkeypatch.setattr(seed_modulu, "ISLETMELER", ISLETMELER)
+    with pytest.raises(SeedHatasi, match="renkatolyesi"):
+        seed(ekle=True)
+    assert db.session.query(Business).count() == 2
+
+
+def test_reset_ve_ekle_birlikte_kullanilmaz(kurulu):
+    with pytest.raises(SeedHatasi):
+        seed(reset=True, ekle=True)
+    assert db.session.query(Order).count() == 39
 
 
 def test_demo_hesaplari_dokumani_guncel():
@@ -169,4 +236,4 @@ def test_seed_olcum_dosyasi_yoksa_atlanir(app, monkeypatch, tmp_path):
     monkeypatch.setattr(seed_modulu, "OLCUM_DOSYASI", tmp_path / "yok.json")
     seed(reset=True, bugun=BUGUN, simdi=SIMDI)
     assert db.session.query(EvalRun).count() == 0
-    assert db.session.query(Business).count() == 2
+    assert db.session.query(Business).count() == 3
