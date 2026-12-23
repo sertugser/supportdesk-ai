@@ -156,7 +156,7 @@ def test_sohbet_stilleri_yeni_gorunumde():
     css = (Path(__file__).resolve().parents[1] / "app/static/css/app.css").read_text(encoding="utf-8")
     assert ".arac-rozetleri" not in css
     assert not re.search("[\u2713\u2714]", css)  # kaynak işareti metin karakteri değil, CSS noktası
-    assert re.search(r"\.mesaj-musteri\s*{[^}]*background:\s*var\(--sd-metin\)[^}]*color:\s*var\(--sd-yuzey\)", css)
+    assert re.search(r"\.mesaj-musteri\s*{[^}]*background:\s*var\(--sd-ana\)[^}]*color:\s*var\(--sd-koyu-yazi\)", css)
     assert re.search(r"\.arac-satiri\s*{[^}]*overflow-wrap:\s*anywhere", css)
     assert re.search(r"\.arac-satiri\s*{[^}]*var\(--sd-ikinci\)", css)
     assert re.search(r"\.arac-hata\s*{[^}]*var\(--sd-hata\)", css)
