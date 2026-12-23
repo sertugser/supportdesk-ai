@@ -170,10 +170,9 @@ def test_kategori_cubugu_esik_altinda_hata_renginde(giris, iki_calistirma):
     assert "var(--sd-hata)" in _kural(".kategori-cubuk.kotu .kategori-iz > i")
 
 
-def test_basarisiz_satir_hata_renginde_ince_serit():
-    serit = _kural(".tablo-kart .table > tbody > tr.table-danger > :first-child")
-    assert "inset 3px 0 0 var(--sd-hata)" in serit
+def test_basarisiz_satir_hata_renginde():
     satir = _kural(".tablo-kart .table > tbody > tr.table-danger")
+    assert "--bs-table-bg: rgba(179, 38, 30" in satir
     assert "--bs-table-color: var(--sd-metin)" in satir  # Bootstrap'in pembe zemini ve siyah metni yerine tema
     assert "text-bg-success" not in SABLON and "text-bg-danger" not in SABLON and "durum-rozet" in SABLON
 
