@@ -20,9 +20,9 @@
     </div>
   </nav>
   <main class="container pb-5">
-    <div class="text-center py-5">
+    <div class="hata-sayfasi">
       <div class="hata-kodu mb-3">{{ kod }}</div>
-      <h1 class="h4 mb-3">
+      <h1 class="h2 mb-2">
         {%- if kod == 403 -%}Erişim yok
         {%- elif kod == 404 -%}Böyle bir sayfa yok
         {%- elif kod == 429 -%}Biraz yavaşlayalım
@@ -30,7 +30,7 @@
         {%- else -%}İstek işlenemedi
         {%- endif -%}
       </h1>
-      <p class="text-body-secondary mb-4">{{ mesaj }}</p>
+      <p class="lead text-body-secondary mb-4">{{ mesaj }}</p>
       <a class="btn btn-primary" href="/">Ana sayfaya dön</a>
       {% if kod == 403 %}<a class="btn btn-outline-secondary ms-2" href="/login">Başka hesapla giriş yap</a>{% endif %}
     </div>

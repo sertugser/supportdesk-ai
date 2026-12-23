@@ -1,4 +1,4 @@
-"""Tema testleri (SD-15): sıcak ve samimi arayüz teması.
+"""Tema testleri (SD-15): beyaz kâğıt, siyah mürekkep, tabela sarısı.
 
 Kapsam: yerel yazı tipleri (dosyalar, lisanslar, @font-face ve url() hedefleri), --sd-* ve Bootstrap
 değişken eşlemesi (:root), düğme/odak/bağlantı renkleri, uyarı ve *-subtle renkleri, logo ve favicon,
@@ -46,10 +46,11 @@ def _kok_degiskenleri():
 
 def test_tema_renkleri_ve_bootstrap_eslesmesi():
     d = _kok_degiskenleri()
-    beklenen = {"--sd-bg": "#FBF5EC", "--sd-yuzey": "#FFFDF9", "--sd-metin": "#2B2017",
-                "--sd-soluk": "#7B6A5B", "--sd-cizgi": "#EADCC8", "--sd-ana": "#C4532A",
-                "--sd-ikinci": "#2F5D50", "--sd-hata": "#A8322A",
-                "--bs-primary-rgb": "196, 83, 42", "--bs-danger": "#A8322A"}
+    beklenen = {"--sd-bg": "#FFFFFF", "--sd-yuzey": "#FFFFFF", "--sd-metin": "#17191B",
+                "--sd-soluk": "#5B6266", "--sd-cizgi": "#D9DCDD", "--sd-ana": "#17191B",
+                "--sd-sari": "#FFD02E", "--sd-fis": "#FFF3BF",
+                "--sd-ikinci": "#1D6843", "--sd-hata": "#B3261E",
+                "--bs-primary-rgb": "23, 25, 27", "--bs-danger": "#B3261E"}
     for ad, deger in beklenen.items():
         assert d.get(ad, "").strip().upper() == deger.upper(), ad
     for ad in ("--bs-body-bg", "--bs-body-color", "--bs-primary", "--bs-border-color",
@@ -67,10 +68,10 @@ def test_font_face_url_hedefleri_diskte_var():
 def test_btn_link_odak_halkasi_temada():
     blok = re.search(r"\.btn-link\s*{([^}]*)}", CSS)
     assert blok, ".btn-link kuralı yok"
-    assert "--bs-btn-focus-shadow-rgb: 196, 83, 42" in blok.group(1)
+    assert "--bs-btn-focus-shadow-rgb: 255, 208, 46" in blok.group(1)
 
 
-def test_uyari_ve_subtle_renkleri_sicak_palete_baglandi():
+def test_uyari_ve_subtle_renkleri_palete_baglandi():
     d = _kok_degiskenleri()
     assert d.get("--bs-danger-bg-subtle", "#f8d7da").strip().lower() != "#f8d7da"
     assert d.get("--bs-light-bg-subtle", "#fcfcfd").strip().lower() != "#fcfcfd"
@@ -93,7 +94,7 @@ def test_logo_isareti_ust_menude_ve_favicon_temada(client):
     html = client.get("/login").get_data(as_text=True)
     assert 'class="logo-isaret" aria-hidden="true"' in html
     svg = (KOK / "app/static/favicon.svg").read_text(encoding="utf-8")
-    assert "#C4532A" in svg.upper() and "#0D6EFD" not in svg.upper()
+    assert "#FFD02E" in svg.upper() and "#0D6EFD" not in svg.upper()
 
 
 def test_alt_bilgide_ders_projesi_metni_yok(client):
