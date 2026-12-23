@@ -10,7 +10,8 @@ from pathlib import Path
 import pytest
 
 KOK = Path(__file__).resolve().parents[1]
-CSS = (KOK / "app/static/css/app.css").read_text(encoding="utf-8")
+CSS = "\n".join((KOK / "app/static/css" / ad).read_text(encoding="utf-8")
+                for ad in ("app.css", "ana-sayfa.css"))
 FONTLAR = KOK / "app/static/fonts"
 
 

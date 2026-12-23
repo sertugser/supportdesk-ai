@@ -29,13 +29,13 @@
    "kaynak": "Destek kayıtları, işletme panelinde görünür",
    "cevap": "Destek kaydınızı açtım (DK-0001). İşletme en kısa sürede size dönüş yapacak."},
 ] %}
-<section class="nasil-calisir py-4" aria-labelledby="nasil-calisir-baslik" data-akis>
-  <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
-    <div class="me-auto">
-      <h2 class="h4 mb-1" id="nasil-calisir-baslik">Bir soru nasıl cevaplanır?</h2>
-      <p class="small text-body-secondary mb-0">Model dili anlar ve aracı seçer; bilgi her zaman işletmenin verisinden gelir. Örnek akış, demo verisinden.</p>
+<section class="nasil-calisir ana-bolum" aria-labelledby="nasil-calisir-baslik" data-akis>
+  <div class="mb-4">
+    <div>
+      <h2 class="ana-bolum-baslik" id="nasil-calisir-baslik">Bir soru nasıl cevaplanır?</h2>
+      <p class="ana-bolum-giris mb-3">Model dili anlar ve aracı seçer; bilgi her zaman işletmenin verisinden gelir. Örnek akış, demo verisinden.</p>
     </div>
-    <ul class="nav nav-pills small" role="tablist">
+    <ul class="nav nav-pills" role="tablist">
       {% for akis in akislar %}
         <li class="nav-item" role="presentation">
           <button class="nav-link{{ ' active' if loop.first }}" id="akis-{{ akis.id }}-sekme" type="button" role="tab"
@@ -51,27 +51,25 @@
            aria-labelledby="akis-{{ akis.id }}-sekme" tabindex="0">
         <ol class="akis-adimlar">
           <li class="akis-adim">
-            <div class="akis-no">1</div>
-            <div class="akis-baslik">Müşteri sorar</div>
+            <div class="akis-baslik">1. Müşteri sorar</div>
             <div class="mesaj mesaj-musteri">{{ akis.soru }}</div>
           </li>
           <li class="akis-adim">
-            <div class="akis-no">2</div>
-            <div class="akis-baslik">Model aracı seçer</div>
+            <div class="akis-baslik">2. Model aracı seçer</div>
             <code class="akis-kod"><strong>{{ akis.arac }}</strong><br>{{ akis.arguman }}</code>
             <div class="akis-not">{{ akis.secim }} İşletme ve müşteri kimliğini model değil sunucu verir.</div>
           </li>
           <li class="akis-adim">
-            <div class="akis-no">3</div>
-            <div class="akis-baslik">Sunucu gerçek veriyi getirir</div>
-            <ul class="akis-veri">
-              {% for satir in akis.veri %}<li>{{ satir }}</li>{% endfor %}
-            </ul>
-            <div class="kart-kaynak">{{ akis.kaynak }}</div>
+            <div class="akis-baslik">3. Sunucu gerçek veriyi getirir</div>
+            <div class="kart akis-fis">
+              <ul class="akis-veri">
+                {% for satir in akis.veri %}<li>{{ satir }}</li>{% endfor %}
+              </ul>
+              <div class="kart-kaynak">{{ akis.kaynak }}</div>
+            </div>
           </li>
           <li class="akis-adim">
-            <div class="akis-no">4</div>
-            <div class="akis-baslik">Asistan cevaplar</div>
+            <div class="akis-baslik">4. Asistan cevaplar</div>
             <div class="mesaj mesaj-asistan">{{ akis.cevap }}</div>
           </li>
         </ol>
