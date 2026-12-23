@@ -21,6 +21,7 @@ ARAC_ADLARI = {
     "search_knowledge": "Bilgi ve SSS arama",
     "estimate_price": "Fiyat hesaplama",
     "create_ticket": "Destek kaydı",
+    "ticket_draft": "Yanıt taslağı",  # agent/draft.py: işletme sahibinin istediği taslak
 }
 LISTE_SINIRI = 100
 OZET_UZUNLUK = 200

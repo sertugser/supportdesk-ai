@@ -1,4 +1,4 @@
-"""Müşterinin kendi kayıtları (SD-08/B): /me/orders ve /me/chats.
+"""Müşterinin kendi kayıtları (SD-08/B): /me/orders, /me/chats ve /me/tickets.
 
 Bir müşteri birden fazla işletmeyle çalışabilir; bu sayfalar müşterinin tüm
 işletmelerdeki kendi siparişlerini ve konuşmalarını gösterir. Filtre her zaman
@@ -6,10 +6,10 @@ customer_id'dir ve oturumdan gelir (current_user.id). Başkasının kaydı için
 "yok" ile aynı sonuç (None) döner.
 """
 from sqlalchemy import func
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 
 from ..extensions import db
-from ..models import Conversation, Message, Order
+from ..models import Conversation, Message, Order, Ticket
 from ._scope import require_id
 
 
@@ -65,6 +65,18 @@ def get_conversation(*, customer_id, conversation_id):
         db.session.query(Conversation)
         .filter(Conversation.id == conversation_id, Conversation.customer_id == customer_id)
         .one_or_none()
+    )
+
+
+def list_tickets(*, customer_id):
+    """Müşterinin destek kayıtları ve işletmelerin yanıtları, en yeni önce."""
+    customer_id = require_id(customer_id, "customer_id")
+    return (
+        db.session.query(Ticket)
+        .options(joinedload(Ticket.business), selectinload(Ticket.replies))
+        .filter(Ticket.customer_id == customer_id)
+        .order_by(Ticket.created_at.desc(), Ticket.id.desc())
+        .all()
     )
 
 

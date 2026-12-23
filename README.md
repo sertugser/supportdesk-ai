@@ -58,6 +58,8 @@ SupportDesk AI'da modelin işi dili anlamak ve doğru aracı seçmektir. **Bilgi
 | "Teslim süresi ne kadar?" | `search_knowledge` | İşletmenin SSS kayıtlarında arar (BM25) |
 | "Ürün kırık geldi, biriyle görüşmek istiyorum" | `create_ticket` | İşletme sahibine destek kaydı açar, önceliğini belirler |
 
+Destek kaydı burada bitmez: işletme sahibi kararını yazar, yapay zekâ konuşmaya, siparişlere ve bilgi kayıtlarına bakarak yanıt taslağı hazırlar. Sahip taslağı düzeltip gönderir, müşteri yanıtı "Destek kayıtlarım" sayfasında görür. Taslak kendiliğinden gönderilmez.
+
 ```mermaid
 sequenceDiagram
     actor M as Müşteri

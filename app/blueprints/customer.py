@@ -6,8 +6,8 @@
 - /b/<slug>/embed: başka bir sayfaya <iframe> ile gömülen sade sohbet. Menü ve
   alt bilgi yoktur. /login sayfası iframe içinde açılmadığı (X-Frame-Options:
   DENY) için giriş formu bu sayfanın içindedir ve aynı adrese POST edilir.
-- /me/orders, /me/chats: müşterinin tüm işletmelerdeki kendi siparişleri ve
-  konuşmaları (SD-08/B). Başkasının kaydı 404'tür.
+- /me/orders, /me/chats, /me/tickets: müşterinin tüm işletmelerdeki kendi
+  siparişleri, konuşmaları ve destek kayıtları (SD-08/B). Başkasının kaydı 404'tür.
 - /b/<slug>/deneme: içinde yalnızca "Sitene ekle" satırı olan boş sayfa (SD-10/D);
   işletme sahibi kodun nasıl çalıştığını müşteri hesabıyla burada dener.
 - /demo/<slug>: iki örnek işletme sitesi. Sağ alttaki sohbet düğmesi
@@ -21,7 +21,7 @@ from markupsafe import Markup, escape
 from ..agent.tools import registry
 from ..extensions import db, limiter
 from ..forms.auth import LoginForm
-from ..models import ORDER_STATUSES
+from ..models import ORDER_STATUSES, TICKET_STATUSES
 from ..roles import role_required
 from ..services import chat_cards, chat_suggestions, conversations, customer_account, tenants
 from ..services.accounts import authenticate
@@ -132,6 +132,13 @@ def my_chat(conversation_id):
     return render_template("customer/chat_detail.html", konusma=konusma,
                            mesajlar=customer_account.visible_messages(konusma),
                            ekler=_ekler(konusma))
+
+
+@bp.get("/me/tickets")
+@role_required("customer")
+def my_tickets():
+    return render_template("customer/tickets.html", statuses=TICKET_STATUSES,
+                           kayitlar=customer_account.list_tickets(customer_id=current_user.id))
 
 
 @bp.route("/b/<slug>/embed", methods=["GET", "POST"])
