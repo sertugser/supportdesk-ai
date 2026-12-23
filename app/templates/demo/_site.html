@@ -11,7 +11,7 @@
     hizmetler_baslik, hizmetler_giris, hizmetler (article.hizmet-karti),
     adimlar_baslik, adimlar_giris, adimlar (li.adim x 3),
     sss_baslik, sss (details.sss-oge), saatler (dl satırları), adres, alt_bilgi.
-  Renk değişkenleri ve varsayılanları: app.css "Örnek siteler" bölümü.
+  Renk değişkenleri ve varsayılanları: ornek-site.css.
 #}
 <!doctype html>
 <html lang="tr">
@@ -21,6 +21,7 @@
   <title>{% block title %}{% endblock %} (örnek site)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ornek-site.css') }}">
 </head>
 <body class="ornek-site {% block govde_sinifi %}{% endblock %}" style="--vurgu: {% block vurgu %}#2E3A35{% endblock %}; {% block renkler %}{% endblock %}">
   <div class="ornek-site-seridi py-2">
@@ -52,9 +53,9 @@
   <header class="site-hero" id="ust">
     <div class="container site-hero-ic">
       <div class="site-hero-metin">
-        <p class="site-etiket">{% block hero_etiket %}{% endblock %}</p>
         <h1 class="site-hero-baslik">{% block hero_baslik %}{% endblock %}</h1>
         <p class="site-hero-aciklama">{% block hero_metin %}{% endblock %}</p>
+        <p class="site-kunye">{% block hero_etiket %}{% endblock %}</p>
         <div class="site-hero-dugmeler">
           {# data-sohbet-ac: widget.js tıklamayı yakalayıp sohbeti açar; betik yoksa bağlantı sağ alttaki düğmeyi anlatan nota gider. #}
           <a class="site-dugme site-dugme-ana" href="#sohbet-notu" aria-describedby="sohbet-notu" data-sohbet-ac>Sohbetten sorun</a>
@@ -73,7 +74,6 @@
     <section class="site-bolum" id="hizmetler" aria-labelledby="hizmetler-baslik">
       <div class="container">
         <div class="bolum-bas">
-          <p class="site-etiket">Hizmetler</p>
           <h2 class="bolum-baslik" id="hizmetler-baslik">{% block hizmetler_baslik %}Hizmetler{% endblock %}</h2>
           <p class="bolum-giris">{% block hizmetler_giris %}{% endblock %}</p>
         </div>
@@ -84,7 +84,6 @@
     <section class="site-bolum site-bolum-koyu" id="nasil" aria-labelledby="nasil-baslik">
       <div class="container">
         <div class="bolum-bas">
-          <p class="site-etiket">Nasıl çalışıyoruz</p>
           <h2 class="bolum-baslik" id="nasil-baslik">{% block adimlar_baslik %}Üç adımda{% endblock %}</h2>
           <p class="bolum-giris">{% block adimlar_giris %}{% endblock %}</p>
         </div>
@@ -95,12 +94,10 @@
     <section class="site-bolum">
       <div class="container site-alt-izgara">
         <div class="sss" id="sss" role="region" aria-labelledby="sss-baslik">
-          <p class="site-etiket">SSS</p>
           <h2 class="bolum-baslik" id="sss-baslik">{% block sss_baslik %}Sık sorulanlar{% endblock %}</h2>
           <div class="sss-liste">{% block sss %}{% endblock %}</div>
         </div>
         <aside class="iletisim-kutusu" id="iletisim" aria-labelledby="iletisim-baslik">
-          <p class="site-etiket">İletişim</p>
           <h2 class="bolum-baslik" id="iletisim-baslik">Çalışma saatleri</h2>
           <dl class="saatler">{% block saatler %}{% endblock %}</dl>
           <h3 class="iletisim-alt-baslik">Adres</h3>
