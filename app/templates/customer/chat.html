@@ -3,8 +3,8 @@
 {% block content %}
   <div class="row justify-content-center">
     <div class="col-lg-8">
-      <div class="mb-3">
-        <h1 class="h3 mb-1">{{ isletme.name }}</h1>
+      <div class="sohbet-tanitim">
+        <h1>{{ isletme.name }}</h1>
         {% if isletme.description %}<p class="text-body-secondary mb-0">{{ isletme.description }}</p>{% endif %}
       </div>
       {% include "customer/_sohbet.html" %}
