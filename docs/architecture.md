@@ -95,7 +95,7 @@ sequenceDiagram
 - **Yerel araç çağırma** kullanılır; karar ve ölçüm: [decisions/001-tool-calling.md](decisions/001-tool-calling.md).
 - **Sınırlar:** en fazla `AGENT_MAX_TURNS` (5) model çağrısı, toplam `AGENT_TIME_BUDGET_S` (25 sn). Aynı araç aynı argümanla ikinci kez istenirse döngü durur. Araç hatası modele bir kez geri verilir, tekrarlarsa güvenli bir mesajla biter.
 - **Talimat:** sabit çekirdek kurallar (fiyatı hesaplama, uydurma, bilmiyorsan söyle) ve işletmenin yazdığı metinler ayrı tutulur. İşletme metinleri "veri" olarak etiketlenmiş bir bloğa konur; müşteri mesajları talimata hiç girmez. Talimat sürümü (`PROMPT_VERSION`) her asistan mesajıyla kaydedilir.
-- **Kayıt:** her model çıktısı, araç isteği ve araç sonucu süre ve token sayısıyla `messages` tablosuna yazılır. Müşteri yalnızca soru ve cevapları görür; araç adımları işletme paneline aittir.
+- **Kayıt:** her model çıktısı, araç isteği ve araç sonucu süre ve token sayısıyla `messages` tablosuna yazılır. Müşteri soru, cevap ve sade adım satırlarını ("Sipariş sorgulandı") görür; araç adı, argüman ve süre işletme panelindedir.
 - **Hata:** API erişilemezse sistem "yapay zekâ servisi şu an kullanılamıyor" der, cevap uydurmaz.
 
 ## Çok işletmeli veri ayrımı
