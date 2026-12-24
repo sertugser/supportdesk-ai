@@ -95,18 +95,18 @@ def tool_result_message(call, result):
 
 
 def recent_messages(messages, limit):
-    """Token tasarrufu: geçmişin son `limit` mesajı.
+    """Token tasarrufu: müşterinin son sorusuna kadarki son `limit` mesaj ve süren tur.
 
-    Kesit her zaman bir müşteri mesajıyla başlar (araç sonucu yalnız kalmaz);
-    süren tur limitten uzunsa bölünmeden gönderilir.
+    Kesit her zaman bir müşteri mesajıyla başlar (araç sonucu yalnız kalmaz).
+    Başlangıç son soruya göre seçilir, turun araç adımları sayılmaz: sağlayıcı
+    düşünce imzasını önceki mesajlara bağlar, tur ortasında baştan mesaj atılırsa
+    isteği HTTP 400 ile reddeder.
     """
-    if len(messages) <= limit:
-        return messages
     sorular = [i for i, m in enumerate(messages) if m["role"] == "user" and not m.get("note")]
-    if not sorular:
+    if not sorular or sorular[-1] < limit:
         return messages
-    bas = next((i for i in sorular if i >= len(messages) - limit), sorular[-1])
-    return messages[bas:]
+    son = sorular[-1]
+    return messages[next(i for i in sorular if i > son - limit):]
 
 
 def _yalin_sema(sema):
