@@ -372,8 +372,8 @@ def test_ana_sayfa_ornek_siteleri_gosterir_isletme_listesi_yok(app, veri):
 
 
 def test_ana_sayfa_sahibi_panele_yonlendirir(app, veri):
-    html = _giris(app, "sahip_pl").get("/").get_data(as_text=True)
-    assert "İşletme panelime git" in html
+    cevap = _giris(app, "sahip_pl").get("/")
+    assert cevap.status_code == 302 and cevap.location.endswith("/me")
 
 
 def _olcum_ekle(bitis=None, **summary):

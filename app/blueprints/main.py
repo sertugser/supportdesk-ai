@@ -29,6 +29,9 @@ def _ornek_tur():
 
 @bp.get("/")
 def index():
+    # İşletme sahibi kendi paneline gider: tanıtım sayfası panel menüsünün yanında açılmasın.
+    if current_user.is_authenticated and current_user.is_owner:
+        return redirect(url_for("main.me"))
     # Tanıtım ve iki örnek site. Müşteriler için işletme listesi yoktur (SD-03/D).
     return render_template("index.html", olcum=evaluations.home_summary(), ornek=_ornek_tur())
 
