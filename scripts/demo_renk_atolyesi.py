@@ -32,7 +32,7 @@ RENK_ATOLYESI = {
         {"name": "Kupa baskı", "rule_type": "per_unit", "adet": 18000},
         {"name": "Tişört baskı", "rule_type": "linear", "temel": 10000, "adet": 32000},
         {"name": "Fotoğraf baskı 10x15", "rule_type": "per_unit", "adet": 600, "asgari": 6000},
-        {"name": "Davetiye", "rule_type": "linear", "temel": 25000, "adet": 900},
+        {"name": "Davetiye", "rule_type": "linear", "temel": 25000, "adet": 900, "asgari": 70000},
         {"name": "Rozet", "rule_type": "per_unit", "adet": 1200, "asgari": 24000},
         {"name": "Sticker", "rule_type": "per_unit", "adet": 300, "asgari": 15000},
     ],
@@ -76,7 +76,9 @@ RENK_ATOLYESI = {
          "Kupa ve anahtarlık için en az 1000x1000 piksel, kanvas tablo için en az 3000x2000 piksel "
          "fotoğraf önerilir. WhatsApp'tan gelen fotoğraflar sıkıştığı için net çıkmayabilir."),
         ("Dosya türleri",
-         "Fotoğraf için JPG ve PNG, logo ve tasarım için PDF, SVG ya da AI dosyası kabul edilir."),
+         "Fotoğraf için JPG ve PNG, logo ve tasarım için PDF, SVG ya da AI dosyası kabul edilir. "
+         "Siparişten sonra işletme sizinle iletişime geçer ve fotoğrafınızı alır; sohbetten "
+         "dosya gönderilemez."),
         ("Tasarım desteği",
          "Yazı ekleme ve kırpma ücretsizdir. Sıfırdan tasarım 300 TL'dir ve iki düzeltme hakkı "
          "içerir."),
@@ -108,7 +110,7 @@ RENK_ATOLYESI = {
          "işaretlenir."),
         ("Davetiye seçenekleri",
          "Düğün, nişan, sünnet ve doğum günü davetiyesi basıyoruz. Kağıt 300 g mat kuşedir, zarf "
-         "fiyata dahildir. En az sipariş 50 adettir."),
+         "fiyata dahildir. 50 adetten az siparişte 50 adet ücreti (700 TL) alınır."),
         ("Toplu ve kurumsal sipariş",
          "100 adet ve üzeri siparişlerde özel teklif hazırlanır. Logolu kupa, termos ve tişört "
          "için şirketlere numune gönderilebilir."),

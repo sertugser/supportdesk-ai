@@ -26,12 +26,13 @@
   {% else %}
     <div class="tablo-kart"><div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
-        <thead><tr><th>Kod</th><th>Müşteri</th><th>Durum</th><th class="text-end">Toplam</th></tr></thead>
+        <thead><tr><th>Kod</th><th>Müşteri</th><th>Tarih</th><th>Durum</th><th class="text-end">Toplam</th></tr></thead>
         <tbody>
           {% for siparis in orders %}
             <tr>
               <td class="nowrap"><a href="{{ url_for('owner_orders.detail', order_id=siparis.id) }}">{{ siparis.reference_code }}</a></td>
               <td>{{ siparis.customer.username }}</td>
+              <td class="nowrap small">{{ siparis.created_at | saat }}</td>
               <td>{{ durum_rozeti(siparis.status, siparis.status_label) }}</td>
               <td class="text-end nowrap">{{ siparis.total_kurus | tl }}</td>
             </tr>

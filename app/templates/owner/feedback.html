@@ -13,13 +13,13 @@
   {% else %}
     <div class="tablo-kart"><div class="table-responsive">
       <table class="table align-middle mb-0">
-        <thead><tr><th>Müşterinin sorusu</th><th>Asistanın cevabı</th><th>Tarih (UTC)</th><th><span class="visually-hidden">Bağlantı</span></th></tr></thead>
+        <thead><tr><th>Müşterinin sorusu</th><th>Asistanın cevabı</th><th>Tarih</th><th><span class="visually-hidden">Bağlantı</span></th></tr></thead>
         <tbody>
           {% for s in satirlar %}
             <tr>
               <td class="text-break">{{ s.soru.content if s.soru else "—" }}</td>
               <td class="text-break small">{{ s.cevap.content | truncate(300) }}</td>
-              <td class="nowrap small">{{ s.oy.updated_at.strftime('%d.%m.%Y %H:%M') }}</td>
+              <td class="nowrap small">{{ s.oy.updated_at | saat }}</td>
               <td class="nowrap"><a href="{{ url_for('owner_conversations.detail', conversation_id=s.konusma_id) }}">Konuşmayı aç</a></td>
             </tr>
           {% endfor %}

@@ -20,7 +20,7 @@ from ..models import Conversation, Message
 from ..models.order import ORDER_STATUSES
 from ._scope import require_id
 
-EN_COK_KART = 4
+EN_COK_KART = 8
 EN_COK_ADIM = 8
 ARGUMAN_UZUNLUK = 60
 OZET_UZUNLUK = 80

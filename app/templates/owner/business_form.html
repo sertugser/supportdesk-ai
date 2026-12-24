@@ -13,7 +13,7 @@
     {{ alan(form.name) }}
     {{ alan(form.description, rows=3) }}
     {{ alan(form.slug, autocapitalize="none", spellcheck="false") }}
-    <p class="form-text">Yalnızca küçük harf, rakam ve tire. Örnek: kirtasiye-dunyasi</p>
+    <p class="form-text">Boş bırakırsanız işletme adından oluşturulur. Yalnızca küçük harf, rakam ve tire. Örnek: kirtasiye-dunyasi</p>
     {{ form.submit(class="btn btn-primary") }}
   </form>
   {% if isletme %}

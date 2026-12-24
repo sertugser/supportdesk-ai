@@ -14,7 +14,7 @@
         <div class="card-header d-flex flex-wrap align-items-center gap-2">
           <div class="me-auto">
             <div class="fw-semibold">{{ konusma.business.name }}</div>
-            <div class="small text-body-secondary">Başlangıç: {{ konusma.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</div>
+            <div class="small text-body-secondary">Başlangıç: {{ konusma.created_at | saat }}</div>
           </div>
           <a class="btn btn-primary btn-sm"
              href="{{ url_for('customer.chat_page', slug=konusma.business.slug, c=konusma.id) }}">Sohbete devam et</a>

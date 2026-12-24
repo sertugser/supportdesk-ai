@@ -7,6 +7,7 @@
         <h1>{{ isletme.name }}</h1>
         {% if isletme.description %}<p class="text-body-secondary mb-0">{{ isletme.description }}</p>{% endif %}
       </div>
+      {% set sayfa_adresi = url_for('customer.chat_page', slug=isletme.slug) %}
       {% include "customer/_sohbet.html" %}
     </div>
   </div>

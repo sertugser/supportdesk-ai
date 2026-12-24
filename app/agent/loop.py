@@ -150,7 +150,7 @@ def _gecmis(business, customer, conversation):
     Eski turların araç adımları geri gönderilmez (llm.py: düşünce imzası yalnızca
     aynı turda geçerlidir); token tasarrufu da sağlar.
     """
-    limit = current_app.config.get("LLM_HISTORY_LIMIT") or 8
+    limit = current_app.config.get("LLM_HISTORY_LIMIT") or 20
     kayitlar = conversations.history(business_id=business.id, customer_id=customer.id,
                                      conversation_id=conversation.id, limit=limit * 3)
     mesajlar = []
@@ -172,7 +172,25 @@ def _onceki_sonuclar(business, conversation):
     kayitlar = (db.session.query(Message)
                 .filter_by(business_id=business.id, conversation_id=conversation.id, role="tool")
                 .order_by(Message.id.desc()).limit(_EN_COK_SONUC).all())
-    return [k.content for k in reversed(kayitlar) if (k.tool_result or {}).get("ok")]
+    return [_sonuc_metni(k) for k in reversed(kayitlar) if (k.tool_result or {}).get("ok")]
+
+
+def _sonuc_metni(kayit):
+    """Aracın müşteri mesajı ve varsa hesap adımları: model kendi verdiği dökümü tanısın."""
+    adimlar = ((kayit.tool_result or {}).get("data") or {}).get("steps") or []
+    return kayit.content + (f" Hesap: {'; '.join(map(str, adimlar))}" if adimlar else "")
+
+
+# "Bu dökümü fiyat aracından almadım, yanlıştı": müşteriyi ilgilendirmez, çoğu kez doğru da değildir.
+_ARAC_OZRU = re.compile(r"ara(ç|c)\w*\s+(?:\S+\s+){0,3}?(almadım|almamıştım|kullanmadım|çağırmadım|"
+                        r"doğrulamadım|kontrol etmedim)", re.IGNORECASE)
+
+
+def ozru_at(metin):
+    """Araç kullanmadığı için özür dileyen paragrafı atar; başka paragraf yoksa metin kalır."""
+    parcalar = metin.split("\n\n")
+    kalan = [p for p in parcalar if not _ARAC_OZRU.search(p)]
+    return "\n\n".join(kalan) if kalan and len(kalan) < len(parcalar) else metin
 
 
 def _anahtar(cagri):
@@ -243,9 +261,17 @@ def run_agent(business, customer, conversation, message):
     for _tur in range(en_cok_tur):
         if time.monotonic() - baslangic > butce:
             return dur("sure", _SURE)
-        cevap = istemci.complete(system=sistem, messages=mesajlar, tools=araclar)
+        try:
+            cevap = istemci.complete(system=sistem, messages=mesajlar, tools=araclar)
+        except llm.LLMResponseError:
+            if _tur or len(mesajlar) < 2:
+                raise
+            # Sağlayıcı geçmişi reddettiyse sohbet kilitlenmesin: yalnızca son soruyla denenir.
+            log.exception("Model konuşma geçmişini reddetti (konuşma %s)", conversation.id)
+            mesajlar = mesajlar[-1:]
+            cevap = istemci.complete(system=sistem, messages=mesajlar, tools=araclar)
         # Sohbet düz metin gösterir: talimata rağmen gelen kalın yazı işareti (**) atılır.
-        cevap = replace(cevap, text=(cevap.text or "").replace("**", ""))
+        cevap = replace(cevap, text=ozru_at((cevap.text or "").replace("**", "")))
         kayit.model(cevap)
 
         if not cevap.tool_calls:

@@ -254,7 +254,7 @@ def test_isletme_ayarlari_ana_gezinmede_degil_kullanici_menusunde(app):
     assert 'class="dropup' in kullanici and '<ul class="dropdown-menu' in kullanici
     menu = kullanici.split('<ul class="dropdown-menu', 1)[1]
     assert re.search(r'href="/owner/settings">[\s\S]{0,400}İşletme ayarları', menu)
-    assert 'href="/me"' in menu and "Çıkış" in menu
+    assert "Genel bakış" in gezinme and 'href="/me"' in gezinme and "Çıkış" in menu
     assert "menu_sahip" in kullanici and "İşletme" in kullanici
 
 

@@ -12,6 +12,7 @@
          data-oy-api="{{ url_for('chat.rate', slug=isletme.slug) }}"
          data-onay-api="{{ url_for('chat.confirm', slug=isletme.slug) }}"
          data-isletme="{{ isletme.name }}"
+         {% if sayfa_adresi %}data-sayfa="{{ sayfa_adresi }}"{% endif %}
          {% if konusma %}data-konusma="{{ konusma.id }}"{% endif %}
          aria-label="{{ isletme.name }} sohbeti">
   <div class="card-header d-flex align-items-center gap-2">
@@ -20,6 +21,9 @@
       <div class="fw-semibold">{{ isletme.name }}</div>
       <div class="small text-body-secondary">Yapay zekâ destek asistanı</div>
     </div>
+    {% if musteri and sayfa_adresi %}
+      <a class="btn btn-sm btn-outline-secondary" href="{{ sayfa_adresi }}" data-yeni-sohbet {% if not konusma %}hidden{% endif %}>Yeni sohbet</a>
+    {% endif %}
   </div>
   <div class="sohbet-mesajlar card-body" data-mesajlar aria-live="polite">
     {% for mesaj in gecmis or [] %}
@@ -33,7 +37,7 @@
         {{ tur_kartlari(ek, onay=musteri) }}
       {% endif %}
     {% else %}
-      <div class="mesaj mesaj-asistan">Merhaba! Sipariş durumu, fiyat ve {{ isletme.name }} hakkındaki sorularınızı yazabilirsiniz.</div>
+      <div class="mesaj mesaj-asistan">Merhaba! Sipariş durumu, fiyat ve {{ isletme.name }} hakkındaki sorularınızı yazabilirsiniz.{% if 'prepare_order' in (isletme.enabled_tools or []) %} Ne istediğinizi yazarak sipariş de verebilirsiniz.{% endif %}</div>
     {% endfor %}
     {% if musteri and oneriler %}
       {# İlk mesajla kaybolur (chat.js). Sorular işletmenin ve müşterinin gerçek verisinden. #}

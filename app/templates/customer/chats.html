@@ -10,7 +10,7 @@
         <a class="list-group-item list-group-item-action" href="{{ url_for('customer.my_chat', conversation_id=konusma.id) }}">
           <div class="d-flex justify-content-between gap-2">
             <strong>{{ konusma.business.name }}</strong>
-            <span class="small text-body-secondary text-nowrap">{{ (son or konusma.created_at).strftime('%d.%m.%Y %H:%M') }} (UTC)</span>
+            <span class="small text-body-secondary text-nowrap">{{ (son or konusma.created_at) | saat }}</span>
           </div>
           <div class="small text-body-secondary text-truncate">{{ konusma.title or "Başlıksız sohbet" }}</div>
         </a>

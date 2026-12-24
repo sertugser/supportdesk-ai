@@ -361,6 +361,13 @@
   // Sıra: araç satırları -> balon -> kartlar -> oy düğmeleri (geçmiş sohbetle aynı).
   SohbetKutusu.prototype.cevapGoster = function (veri) {
     this.konusmaId = veri.data.conversation_id;
+    // Sayfa yenilenince aynı konuşma açılsın (yalnızca /b/<slug>; gömülü pencerede yok).
+    var sayfa = this.kutu.getAttribute("data-sayfa");
+    if (sayfa) {
+      window.history.replaceState(null, "", sayfa + "?c=" + this.konusmaId);
+      var yeni = this.kutu.querySelector("[data-yeni-sohbet]");
+      if (yeni) { yeni.hidden = false; }
+    }
     this.adimlar(veri.data.steps, veri.data.tools_used);
     var balon = this.balon("asistan", veri.data.answer || "");
     this.kartlar(veri.data.cards);

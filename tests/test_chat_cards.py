@@ -125,7 +125,7 @@ def test_ayni_sonuc_tek_kart_ve_ust_sinir(konusma):
     for _ in range(2):
         _adim(konusma, "tool", "get_order_status", _ok(SIPARIS))
     assert len(_kartlar(konusma)) == 1
-    for i in range(6):
+    for i in range(chat_cards.EN_COK_KART + 2):
         _adim(konusma, "tool", "estimate_price", _ok({**FIYAT, "rule": f"Kural {i}"}))
     assert len(_kartlar(konusma)) == chat_cards.EN_COK_KART
 

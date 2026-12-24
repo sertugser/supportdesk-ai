@@ -248,6 +248,28 @@ def test_model_hatasi_yukari_iletilir(app, veri):
         _sor(app, veri, SahteModel(llm.LLMQuotaError("kota")))
 
 
+def test_reddedilen_gecmis_sohbeti_kilitlemez(app, veri):
+    """Sağlayıcı geçmişi reddederse (HTTP 400) soru geçmişsiz bir kez daha sorulur."""
+    _, konusma = _sor(app, veri, SahteModel(_cevap("Merhaba")), "selam")
+    model = SahteModel(llm.LLMResponseError("HTTP 400"), _cevap("Termos 420 TL."))
+    (cevap, _), _k = _sor(app, veri, model, "termos kaç lira", konusma.id)
+    assert cevap == "Termos 420 TL."
+    assert len(model.istekler[0]["messages"]) == 3
+    assert model.istekler[1]["messages"] == [llm.user_message("termos kaç lira")]
+    with pytest.raises(llm.LLMResponseError):
+        _sor(app, veri, SahteModel(llm.LLMResponseError("HTTP 400")), "yine", konusma.id)
+
+
+@pytest.mark.parametrize("metin, beklenen", [
+    ("Hangisi?\n\nBu dökümü fiyat aracından almadım, yanlıştı.", "Hangisi?"),
+    ("Fiyatı araçtan almadım.", "Fiyatı araçtan almadım."),  # başka paragraf yok: boş cevap olmasın
+    ("Araç kiralama yapıyoruz.\n\nBaşka sorunuz var mı?",
+     "Araç kiralama yapıyoruz.\n\nBaşka sorunuz var mı?"),
+])
+def test_arac_ozru_musteriye_gitmez(metin, beklenen):
+    assert loop.ozru_at(metin) == beklenen
+
+
 def test_onceki_turlar_yalnizca_soru_ve_cevap_olarak_gider(app, veri):
     ilk = SahteModel(_cevap("", [("get_order_status", {"reference_code": "PL-0007"})]),
                      _cevap("Siparişiniz kargoda."))

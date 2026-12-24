@@ -6,7 +6,7 @@ from flask import Flask
 
 from .config import Config
 from .extensions import csrf, db, limiter, login_manager
-from .money import tl
+from .money import saat, tl
 
 
 def create_app(config_object=None):
@@ -63,6 +63,7 @@ def create_app(config_object=None):
     app.register_blueprint(owner_tickets_bp)
     app.register_blueprint(owner_conversations_bp)
     app.add_template_filter(tl)
+    app.add_template_filter(saat)
     register_error_handlers(app)
     register_security_headers(app)
 

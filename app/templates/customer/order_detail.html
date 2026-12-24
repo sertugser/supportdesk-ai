@@ -47,7 +47,7 @@
           <ul class="list-unstyled mb-0">
             {% for adim in order.status_history %}
               <li class="mb-2">
-                <span class="text-body-secondary small">{{ adim.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</span><br>
+                <span class="text-body-secondary small">{{ adim.created_at | saat }}</span><br>
                 {{ statuses[adim.status] }}{% if adim.note %}: {{ adim.note }}{% endif %}
               </li>
             {% endfor %}

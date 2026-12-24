@@ -13,7 +13,7 @@
   {% else %}
     <div class="tablo-kart"><div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
-        <thead><tr><th>Konuşma</th><th>Müşteri</th><th class="text-end">Soru</th><th>Kullanılan araçlar</th><th class="text-end">Token</th><th>Son mesaj (UTC)</th></tr></thead>
+        <thead><tr><th>Konuşma</th><th>Müşteri</th><th class="text-end">Soru</th><th>Kullanılan araçlar</th><th class="text-end">Token</th><th>Son mesaj</th></tr></thead>
         <tbody>
           {% for s in satirlar %}
             <tr>
@@ -25,7 +25,7 @@
               <td class="text-end">{{ s.soru_sayisi }}</td>
               <td class="small">{{ s.araclar | join(", ") or "—" }}</td>
               <td class="text-end small">{{ "{:,}".format(s.token).replace(",", ".") }}</td>
-              <td class="nowrap small">{{ s.konusma.updated_at.strftime('%d.%m.%Y %H:%M') }}</td>
+              <td class="nowrap small">{{ s.konusma.updated_at | saat }}</td>
             </tr>
           {% endfor %}
         </tbody>
