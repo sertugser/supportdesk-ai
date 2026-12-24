@@ -10,6 +10,7 @@
 <section class="sohbet card shadow-sm" data-sohbet
          data-api="{{ url_for('chat.chat', slug=isletme.slug) }}"
          data-oy-api="{{ url_for('chat.rate', slug=isletme.slug) }}"
+         data-onay-api="{{ url_for('chat.confirm', slug=isletme.slug) }}"
          data-isletme="{{ isletme.name }}"
          {% if konusma %}data-konusma="{{ konusma.id }}"{% endif %}
          aria-label="{{ isletme.name }} sohbeti">
@@ -29,7 +30,7 @@
         {{ arac_adimlari(ek) }}
         <div class="mesaj mesaj-asistan" data-mesaj-id="{{ mesaj.id }}"
              {% if mesaj.feedback %}data-oy="{{ mesaj.feedback.rating }}"{% endif %}>{{ mesaj.content }}</div>
-        {{ tur_kartlari(ek) }}
+        {{ tur_kartlari(ek, onay=musteri) }}
       {% endif %}
     {% else %}
       <div class="mesaj mesaj-asistan">Merhaba! Sipariş durumu, fiyat ve {{ isletme.name }} hakkındaki sorularınızı yazabilirsiniz.</div>

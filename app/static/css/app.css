@@ -398,6 +398,7 @@ footer { font-size: .875rem; }
 .kart-kaynak { margin-top: .5rem; font-size: .75rem; color: var(--sd-soluk-koyu); }
 .kart-bilgi { padding: .45rem .85rem; border-radius: var(--sd-r-kucuk); }
 .kart-bilgi .kart-kaynak { margin-top: 0; }
+.kart-dugme { margin-top: .75rem; width: 100%; }
 .kart-serit { display: flex; list-style: none; padding: 0; margin: .6rem 0; gap: 5px; }
 .kart-serit li { flex: 1 1 0; min-width: 0; font-size: .74rem; color: var(--sd-soluk); overflow-wrap: anywhere; }
 .kart-serit li::before { content: ""; display: block; height: 5px; margin-bottom: .4rem; border-radius: 99px; background: var(--sd-cizgi); }
