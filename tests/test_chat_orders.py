@@ -72,6 +72,7 @@ def test_taslak_siparis_acmaz_dugmeyle_acilir(k, giris, sahte_llm):
     data = yanit.get_json()["data"]
     assert data["conversation_id"] == veri["conversation_id"]
     assert siparis.reference_code in data["answer"] and "1.060,00 TL" in data["answer"]
+    assert "Ödeme alınmadı" in data["answer"]
     assert data["cards"][0]["type"] == "order" and data["message_id"]
 
 
@@ -312,6 +313,9 @@ def test_onay_konusmaya_tur_olarak_yazilir(k, giris, sahte_llm):
     sayfa = f"/b/isletme-a?c={veri['conversation_id']}"
     taslak = veri["cards"][0]["draft_id"]
     assert f'data-onay="{taslak}"' in ayse.get(sayfa).get_data(as_text=True)
+    uyari = "Şu an ödeme alınmaz. Ödeme ve teslimatı işletmeyle görüşürsünüz."  # canlı kart ve geçmiş aynı metni gösterir
+    assert uyari in ayse.get(sayfa).get_data(as_text=True)
+    assert uyari in ayse.get("/static/js/chat.js").get_data(as_text=True)
     detay = ayse.get(f"/me/chats/{veri['conversation_id']}").get_data(as_text=True)
     assert "data-onay=" not in detay and "Onaylamak için sohbete devam edin" in detay
 

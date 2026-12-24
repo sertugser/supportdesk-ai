@@ -169,6 +169,9 @@
       k.appendChild(el("div", "kart-kaynak", yeni ? "Onaylandı: " + kart.reference_code : "İptal onaylandı"));
       return k;
     }
+    if (yeni) {
+      k.appendChild(el("div", "kart-kaynak", "Şu an ödeme alınmaz. Ödeme ve teslimatı işletmeyle görüşürsünüz."));
+    }
     var dugme = el("button", "btn btn-sm " + (yeni ? "btn-primary" : "btn-outline-danger") + " kart-dugme",
                    yeni ? "Siparişi onayla" : "İptali onayla");
     dugme.type = "button";

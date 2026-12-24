@@ -119,7 +119,8 @@ def _siparis_onayla(business_id, customer_id, taslak):
         if not _tuket(taslak_id, sonuc, siparis.reference_code):
             return False
         cevap = (f"Siparişiniz alındı. Sipariş kodunuz {siparis.reference_code}: {ozet}, "
-                 f"toplam {tl(siparis.total_kurus)}. Durumunu buradan ya da Siparişlerim "
+                 f"toplam {tl(siparis.total_kurus)}. Ödeme alınmadı; ödeme ve teslimatı "
+                 "işletmeyle görüşebilirsiniz. Siparişinizin durumunu buradan ya da Siparişlerim "
                  "sayfasından takip edebilirsiniz.")
         _tur_yaz(business_id, konusma_id, SIPARIS_ONAYI, f"Siparişi onaylıyorum: {ozet}",
                  siparis, cevap)

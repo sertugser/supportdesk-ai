@@ -81,6 +81,7 @@
       {%- if kart.confirmed %}
       <div class="kart-kaynak">{{ ("Onaylandı: " ~ kart.reference_code) if yeni else "İptal onaylandı" }}</div>
       {%- elif onay %}
+      {%- if yeni %}<div class="kart-kaynak">Şu an ödeme alınmaz. Ödeme ve teslimatı işletmeyle görüşürsünüz.</div>{% endif %}
       <button type="button" class="btn btn-sm {{ "btn-primary" if yeni else "btn-outline-danger" }} kart-dugme" data-onay="{{ kart.draft_id }}">{{ "Siparişi onayla" if yeni else "İptali onayla" }}</button>
       {%- else %}
       <div class="kart-kaynak">Onaylanmadı. Onaylamak için sohbete devam edin.</div>
