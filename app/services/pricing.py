@@ -78,6 +78,7 @@ class UrunKurali:
     base_kurus: int = 0
     min_kurus: int = 0
     rounding_kurus: int = 0
+    product_id: int | None = None
 
 
 def _urun_kurali(urun):
@@ -97,7 +98,8 @@ def _urun_kurali(urun):
         return None
     ad = "adet" if normalize(birim) == "adet" else "miktar"
     return UrunKurali(urun.name, [{"name": ad, "unit": birim,
-                                   "coefficient_kurus": urun.unit_price_kurus}], paket)
+                                   "coefficient_kurus": urun.unit_price_kurus}], paket,
+                      product_id=urun.id)
 
 
 def list_product_rules(*, business_id):
@@ -307,6 +309,22 @@ def calculate(rule, degerler):
     hesap.kurus = kurus
     hesap.adimlar.append(f"Tahmini toplam: {tl(kurus)}")
     return hesap
+
+
+def order_summary(rule, degerler):
+    """Sipariş için "Tişört baskı, 3 adet". Sipariş fiyat sorusundan sıkıdır: miktar sıfır
+    ya da kesirli adet olamaz (FiyatHatasi)."""
+    params = rule_parameters(rule)
+    eslesen = _degerleri_eslestir(params, degerler)
+    parcalar = [rule.name]
+    for p in params:
+        sayi, birim = _sayi(p["name"], eslesen[p["name"]]), p["unit"] or p["name"]
+        if sayi == 0:
+            raise FiyatHatasi(f"{p['name']} sıfırdan büyük olmalı.")
+        if "adet" in (normalize(p["name"]), normalize(birim)) and sayi != sayi.to_integral_value():
+            raise FiyatHatasi("adet tam sayı olmalı.")
+        parcalar.append(f"{_goster(sayi)} {birim}")
+    return ", ".join(parcalar)
 
 
 def _goster(sayi):

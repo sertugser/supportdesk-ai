@@ -2,7 +2,8 @@ from ..extensions import db
 from .base import TimestampMixin
 
 # Ajan araçlarının adları (SD-06, SD-07). İşletme bunları açıp kapatabilir (SD-11/A).
-ALL_TOOLS = ("get_order_status", "create_ticket", "estimate_price", "search_knowledge")
+ALL_TOOLS = ("get_order_status", "create_ticket", "estimate_price", "search_knowledge",
+             "suggest_products", "prepare_order", "cancel_order")
 TONES = ("formal", "friendly")
 
 

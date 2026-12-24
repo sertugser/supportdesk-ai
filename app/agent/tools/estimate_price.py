@@ -12,6 +12,7 @@ hesaplanır; aynı adda kural varsa kural geçerlidir.
 - Sonuç her zaman "tahmini fiyat" olarak etiketlenir ve hesap adımlarını içerir.
 """
 import logging
+from dataclasses import dataclass
 
 from ...money import tl
 from ...services import pricing
@@ -49,7 +50,7 @@ def _kural_ozeti(kural):
 _EN_COK_KURAL = 20  # açıklamaya yazılan kural sayısı (token tasarrufu)
 
 
-def _kaynaklar(business_id):
+def sources(business_id):
     """(fiyat kuralları, ürünler); aynı adda kural varsa ürün listeye girmez."""
     kurallar = pricing.list_active_rules(business_id=business_id)
     adlar = {pricing.normalize(k.name) for k in kurallar}
@@ -102,7 +103,7 @@ def describe(business_id):
 
     Adları işletme sahibi yazar: veri olarak eklenir, < > ayıklanır, uzunluk sınırlıdır.
     """
-    kurallar, urunler = _kaynaklar(business_id)
+    kurallar, urunler = sources(business_id)
     parcalar = []
     for kural in (kurallar + urunler)[:_EN_COK_KURAL]:
         try:
@@ -119,9 +120,36 @@ def describe(business_id):
     return "Bu işletmenin fiyat kuralları (veri): " + "; ".join(parcalar) + "."
 
 
+@dataclass
+class Teklif:
+    """Eksiksiz ve sipariş verilebilir hesap (prepare_order ve onay düğmesi)."""
+
+    kural: object
+    hesap: pricing.Hesap
+    aciklama: str  # "Tişört baskı, 3 adet"
+
+
+def quote(*, business_id, rule, values):
+    """Adı kesin bilinen kural ya da ürün için teklif; satışta değilse ya da değer eksikse None."""
+    kurallar, urunler = sources(business_id)
+    aranan = pricing.normalize(rule)
+    kural = next((k for k in kurallar + urunler if pricing.normalize(k.name) == aranan), None)
+    if kural is None:
+        return None
+    if isinstance(kural, pricing.UrunKurali):
+        values = pricing.product_values(kural, values)
+    hesap = pricing.calculate(kural, values)
+    if hesap.eksik:
+        return None
+    aciklama = pricing.order_summary(kural, values)
+    if hesap.paket_notu:
+        aciklama += f" ({hesap.paket_notu})"
+    return Teklif(kural, hesap, aciklama)
+
+
 def run(args, *, business_id, **_context):
     try:
-        kurallar, urunler = _kaynaklar(business_id)
+        kurallar, urunler = sources(business_id)
         if not kurallar and not urunler:
             return error(_KURAL_YOK)
         degerler = args.get("values") or {}

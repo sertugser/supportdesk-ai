@@ -30,6 +30,9 @@ IZINLI_ARGUMANLAR = {
     "estimate_price": ("rule", "values"),
     "search_knowledge": ("query",),
     "create_ticket": ("subject",),
+    "suggest_products": ("max_total_tl", "quantity"),
+    "prepare_order": ("rule", "values", "note"),
+    "cancel_order": ("reference_code",),
 }
 # Sipariş şeridindeki sıra; iptal şeritte gösterilmez, ayrı etiketle çıkar.
 _ASAMALAR = ("preparing", "printing", "shipped", "delivered")
@@ -79,7 +82,32 @@ def _bilgi_karti(veri):
     return {"type": "knowledge", "title": sonuclar[0].get("title", "")}
 
 
+def _taslak_karti(tur, veri):
+    """Onay düğmeli kart; draft_id'yi _kart ekler. Onaylandıysa düğme yerine kod görünür."""
+    if veri.get("status") not in ("awaiting_confirmation", "confirmed"):
+        return None  # eksik bilgi, sipariş seçimi ya da iptal edilemez: model müşteriye söyler
+    return {"type": tur, "total": veri.get("total", ""),
+            "confirmed": veri["status"] == "confirmed",
+            "reference_code": veri.get("order_reference") or veri.get("reference_code") or ""}
+
+
+def _siparis_taslagi_karti(veri):
+    kart = _taslak_karti("order_draft", veri)
+    return kart and {**kart, "summary": veri.get("summary", ""), "note": veri.get("note", ""),
+                     "steps": [str(a) for a in veri.get("steps") or []
+                               if not str(a).startswith(_TOPLAM_ADIMI)]}
+
+
+def _iptal_taslagi_karti(veri):
+    kart = _taslak_karti("cancel_draft", veri)
+    return kart and {**kart, "steps": [str(k) for k in veri.get("items") or []]}
+
+
 _KARTLAR = {
+    "prepare_order": _siparis_taslagi_karti,
+    "cancel_order": _iptal_taslagi_karti,
+    "confirm_order": _siparis_karti,
+    "confirm_cancel": _siparis_karti,
     "get_order_status": _siparis_karti,
     "estimate_price": _fiyat_karti,
     "create_ticket": _kayit_karti,
@@ -87,11 +115,15 @@ _KARTLAR = {
 }
 
 
-def _kart(arac, sonuc):
+def _kart(adim):
+    arac, sonuc = adim.tool_name, adim.tool_result
     if not isinstance(sonuc, dict) or not sonuc.get("ok") or not isinstance(sonuc.get("data"), dict):
         return None
     olustur = _KARTLAR.get(arac)
-    return olustur(sonuc["data"]) if olustur else None
+    kart = olustur(sonuc["data"]) if olustur else None
+    if kart is not None and kart["type"].endswith("_draft"):
+        kart["draft_id"] = adim.id
+    return kart
 
 
 def _kes(metin, uzunluk):
@@ -142,7 +174,7 @@ def _ozet(arac, sonuc):
     veri = sonuc.get("data")
     if not sonuc.get("ok") or not isinstance(veri, dict):
         return mesaj
-    if arac == "get_order_status":
+    if arac in ("get_order_status", "confirm_order", "confirm_cancel"):
         return _siparis_ozeti(veri)
     if arac == "estimate_price":
         return _fiyat_ozeti(veri, mesaj)
@@ -150,6 +182,8 @@ def _ozet(arac, sonuc):
         return _bilgi_ozeti(veri)
     if arac == "create_ticket":
         return _kayit_ozeti(veri)
+    if arac in ("prepare_order", "cancel_order") and veri.get("total"):
+        return f"{veri['total']} · {'onaylandı' if veri.get('status') == 'confirmed' else 'onayınız bekleniyor'}"
     return mesaj
 
 
@@ -171,7 +205,7 @@ def _adim_satirlari(araclar):
 def _tur_kartlari(araclar):
     kartlar, gorulen = [], set()
     for adim in araclar:
-        kart = _kart(adim.tool_name, adim.tool_result)
+        kart = _kart(adim)
         if kart is None:
             continue
         anahtar = repr(sorted(kart.items()))

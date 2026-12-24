@@ -20,18 +20,24 @@ Kayıt iddiası denetimi: model aracı çağırmadan "destek kaydınızı açtı
 cevap müşteriye gitmez; modele bir kez düzeltme notu verilir (aracı çağır ya da
 cevabı düzelt). Yine aynısını yaparsa güvenli mesajla bitirilir.
 
+Sipariş iddiası denetimi: siparişi ya da iptali yalnızca müşterinin onay düğmesi
+gerçekleştirir (services/chat_orders.py). Model bunu yapılmış gibi yazarsa ve veri
+doğrulamıyorsa cevap gitmez: özet hazırsa düğmeyi gösteren sabit metin gider, değilse
+modele düzeltme notu verilir.
+
 Model hatası (LLMError) yakalanmaz: API uydurma cevap üretmeden 503 döner.
 """
 import json
 import logging
 import re
 import time
+from dataclasses import replace
 
 from flask import current_app
 
 from ..extensions import db
 from ..models import Message, Ticket
-from ..services import conversations
+from ..services import conversations, orders
 from . import llm, prompt
 from .tools import registry
 
@@ -56,9 +62,21 @@ _DUZELTME_NOTU_ARACSIZ = (
     "söyledin ama bu işletmede destek kaydı aracı yok; kayıt açılmadı. Kayıt açtığını "
     "söylemeden cevabını yeniden yaz ve müşteriyi işletmeyle doğrudan iletişime yönlendir.")
 
+_SIPARIS_NOTU = (
+    "(Sistem notu, müşteri yazmadı) Siparişin alındığını ya da iptal edildiğini söyledin ama "
+    "böyle bir işlem yapılmadı. Müşteri yeni sipariş ya da iptal istiyorsa ilgili aracı çağır; "
+    "var olan siparişini soruyorsa sipariş durumu aracını çağır. İkisi de değilse bunu "
+    "söylemeden cevabını yeniden yaz.")
+_ONAY_BEKLIYOR = {
+    "prepare_order": "Sipariş özetiniz hazır. Aşağıdaki \"Siparişi onayla\" düğmesine "
+                     "bastığınızda siparişiniz oluşur.",
+    "cancel_order": "İptal özetiniz hazır. Aşağıdaki \"İptali onayla\" düğmesine bastığınızda "
+                    "siparişiniz iptal edilir.",
+}
+
 # Neden kodları log ve test içindir; müşteriye yalnızca metin gider.
 DURMA_NEDENLERI = ("tur_siniri", "tekrar_eden_arac", "arac_hatasi", "sure", "bos_cevap",
-                   "dogrulanmamis_kayit")
+                   "dogrulanmamis_kayit", "dogrulanmamis_siparis")
 
 # "kaydınız açıldı", "talebinizi ilettim" gibi yapılmış iş iddiaları. "açabilirim",
 # "açmamı ister misiniz" gibi öneriler eşleşmez.
@@ -79,6 +97,20 @@ _ILETIM_IDDIASI = re.compile(
 )
 
 
+_EN_COK_SONUC = 6  # talimata eklenen önceki araç sonucu
+
+# "Siparişinizi oluşturdum", "siparişiniz iptal edildi". "Sipariş özetinizi oluşturdum",
+# "siparişiniz kargoya verildi" ve "onaylandıktan sonra" eşleşmez.
+_ARA = r"\w*\s+(?:(?!özet|taslak|iptal)\S+\s+){0,4}?"
+_SIPARIS_IDDIASI = re.compile(
+    r"sipariş" + _ARA + r"(al(dım|dık|ındı|ınmıştır)|oluştur(dum|duk|uldu|ulmuştur)"
+    r"|onayla(dım|dık|ndı|nmıştır)|kaydet(tim|tik)|kaydedil(di|miştir)|tamamla(dım|dık|ndı))\b"
+    + _YAPILDI)
+_IPTAL_IDDIASI = re.compile(
+    r"(sipariş|pl-\d)\S*\s+(?:\S+\s+){0,4}?iptal\s+(et(tim|tik)|edil(di|miştir))\b" + _YAPILDI)
+_KOD = re.compile(r"pl-\d{4}-\d+")
+
+
 def _kucult(metin):
     return metin.replace("I", "ı").replace("İ", "i").lower()
 
@@ -87,6 +119,24 @@ def kayit_iddiasi_var_mi(metin):
     """Metin, yapılmış bir destek kaydı işlemi iddia ediyor mu?"""
     metin = _kucult(metin)
     return bool(_KAYIT_IDDIASI.search(metin) or _ILETIM_IDDIASI.search(metin))
+
+
+def yanlis_siparis_iddiasi_mi(metin, *, business_id, customer_id, sorgulandi):
+    """Metin, veritabanının doğrulamadığı bir sipariş ya da iptal iddia ediyor mu?
+
+    sorgulandi: bu turda sipariş durumu aracı başarıyla çalıştı mı.
+    """
+    metin = _kucult(metin)
+    iptal, siparis = _IPTAL_IDDIASI.search(metin), _SIPARIS_IDDIASI.search(metin)
+    if not iptal and not siparis:
+        return False
+    musterinin = {s.reference_code.lower(): s.status for s in orders.list_customer_orders(
+        business_id=business_id, customer_id=customer_id)}
+    kodlar = _KOD.findall(metin)
+    if iptal:
+        durumlar = [musterinin.get(k) for k in kodlar] or list(musterinin.values())
+        return "cancelled" not in durumlar
+    return not sorgulandi and not any(k in musterinin for k in kodlar)
 
 
 def _guvenli_mesaj(business, ana_metin):
@@ -115,6 +165,14 @@ def _gecmis(business, customer, conversation):
             else:
                 mesajlar.append(cevap)
     return mesajlar
+
+
+def _onceki_sonuclar(business, conversation):
+    """Bu konuşmada araçlardan başarıyla alınan son sonuçların kısa metinleri, eskiden yeniye."""
+    kayitlar = (db.session.query(Message)
+                .filter_by(business_id=business.id, conversation_id=conversation.id, role="tool")
+                .order_by(Message.id.desc()).limit(_EN_COK_SONUC).all())
+    return [k.content for k in reversed(kayitlar) if (k.tool_result or {}).get("ok")]
 
 
 def _anahtar(cagri):
@@ -159,7 +217,8 @@ def run_agent(business, customer, conversation, message):
     baslangic = time.monotonic()
 
     istemci = llm.get_client()
-    sistem = prompt.build_system_prompt(business)
+    sistem = (prompt.build_system_prompt(business)
+              + prompt.previous_results_block(_onceki_sonuclar(business, conversation)))
     araclar = registry.tool_specs(business)
     mesajlar = _gecmis(business, customer, conversation)
     if not mesajlar or mesajlar[-1] != llm.user_message(message):
@@ -167,7 +226,7 @@ def run_agent(business, customer, conversation, message):
 
     kayit = _Kayitci(business, conversation)
     kullanilan, gorulen, hata_sayisi = [], set(), 0
-    kayit_acildi, uyarildi = False, False
+    kayit_acildi, uyarildi, sorgulandi, bekleyen = False, False, False, None
     bilet_acik = "create_ticket" in {a["name"] for a in araclar}
     konusma_id = conversation.id
     onceden_kayit_var = db.session.query(Ticket.id).filter_by(
@@ -185,6 +244,8 @@ def run_agent(business, customer, conversation, message):
         if time.monotonic() - baslangic > butce:
             return dur("sure", _SURE)
         cevap = istemci.complete(system=sistem, messages=mesajlar, tools=araclar)
+        # Sohbet düz metin gösterir: talimata rağmen gelen kalın yazı işareti (**) atılır.
+        cevap = replace(cevap, text=(cevap.text or "").replace("**", ""))
         kayit.model(cevap)
 
         if not cevap.tool_calls:
@@ -199,6 +260,19 @@ def run_agent(business, customer, conversation, message):
                             konusma_id)
                 not_ = _DUZELTME_NOTU if bilet_acik else _DUZELTME_NOTU_ARACSIZ
                 mesajlar += [cevap.message, llm.system_note(not_)]
+                continue
+            if yanlis_siparis_iddiasi_mi(metin, business_id=business.id, customer_id=customer.id,
+                                         sorgulandi=sorgulandi):
+                log.warning("Model yapılmamış bir siparişi ya da iptali yapılmış gibi yazdı "
+                            "(konuşma %s)", konusma_id)
+                if bekleyen:
+                    kayit.son(_ONAY_BEKLIYOR[bekleyen])
+                    db.session.flush()
+                    return _ONAY_BEKLIYOR[bekleyen], kullanilan
+                if uyarildi:
+                    return dur("dogrulanmamis_siparis", _HATA)
+                uyarildi = True
+                mesajlar += [cevap.message, llm.system_note(_SIPARIS_NOTU)]
                 continue
             db.session.flush()
             return metin, kullanilan
@@ -217,6 +291,11 @@ def run_agent(business, customer, conversation, message):
             db.session.commit()
             if cagri.name == "create_ticket" and sonuc["ok"]:
                 kayit_acildi = True
+            if cagri.name == "get_order_status" and sonuc["ok"]:
+                sorgulandi = True
+            if (cagri.name in _ONAY_BEKLIYOR and sonuc["ok"]
+                    and (sonuc["data"] or {}).get("status") == "awaiting_confirmation"):
+                bekleyen = cagri.name
             if cagri.name not in kullanilan:
                 kullanilan.append(cagri.name)
             if not sonuc["ok"]:

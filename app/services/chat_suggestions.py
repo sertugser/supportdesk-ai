@@ -7,7 +7,7 @@ yapabildiğini görür. Kapalı araç için öneri çıkmaz.
 from . import knowledge, orders, pricing
 from ._scope import require_id
 
-EN_COK_ONERI = 4
+EN_COK_ONERI = 6
 YETKILI = "Bir yetkiliyle görüşmek istiyorum."
 
 # Parametre adı ya da birimi -> örnek değer. Bilinmeyen parametrede soru genel kalır.
@@ -61,6 +61,24 @@ def _bilgi_sorusu(business_id):
     return f"{kayitlar[0].title} hakkında bilgi verir misiniz?" if kayitlar else None
 
 
+def _oneri_sorusu(business_id):
+    """Ortadaki ürün fiyatı 100 TL'ye yuvarlanır: bütçeye uyan ve uymayan ürünler olur."""
+    fiyatlar = sorted(u.parameters[0]["coefficient_kurus"]
+                      for u in pricing.list_product_rules(business_id=business_id))
+    if not fiyatlar:
+        return None
+    butce = max(1, -(-fiyatlar[len(fiyatlar) // 2] // 10_000)) * 100
+    return f"{butce} TL bütçeyle ne önerirsiniz?"
+
+
+def _siparis_verme_sorusu(business_id):
+    urunler = [u for u in pricing.list_product_rules(business_id=business_id)
+               if u.parameters[0]["unit"] != "saat"]  # hizmet değil ürün öner
+    if not urunler:
+        return None
+    return f"{max(urunler[0].paket, 2)} {urunler[0].parameters[0]['unit']} {urunler[0].name} sipariş etmek istiyorum."
+
+
 def suggestions(*, business_id, customer_id, tools):
     """Bu müşteriye bu işletmede gösterilecek öneri soruları (en fazla EN_COK_ONERI).
 
@@ -75,6 +93,10 @@ def suggestions(*, business_id, customer_id, tools):
         oneriler.append(_siparis_sorusu(business_id, customer_id))
     if "estimate_price" in acik:
         oneriler.append(_fiyat_sorusu(business_id))
+    if "suggest_products" in acik:
+        oneriler.append(_oneri_sorusu(business_id))
+    if "prepare_order" in acik:
+        oneriler.append(_siparis_verme_sorusu(business_id))
     if "search_knowledge" in acik:
         oneriler.append(_bilgi_sorusu(business_id))
     if "create_ticket" in acik:
