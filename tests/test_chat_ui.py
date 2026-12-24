@@ -135,7 +135,7 @@ def test_betik_arac_etiketleri_sunucu_basliklariyla_ayni(betik):
     """Canlı satırın başlığı geçmiş sohbetteki (_tur_ekleri.html) ile aynı."""
     sablon = (Path(__file__).resolve().parents[1] / "app/templates/customer/_tur_ekleri.html").read_text(encoding="utf-8")
     etiketler = re.findall(r'"(\w+)": "([^"]+)"', sablon)
-    assert len(etiketler) == 4  # boş eşleşmeyle sahte geçmeyi önler
+    assert len(etiketler) == 9  # 7 araç ve 2 onay adımı; boş eşleşmeyle sahte geçmeyi önler
     for arac, etiket in etiketler:
         assert f'{arac}: "{etiket}"' in betik, arac
     assert "ARAC_ROZETLERI" not in betik and "arac-rozetleri" not in betik

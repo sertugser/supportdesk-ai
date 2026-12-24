@@ -8,7 +8,7 @@ from app.agent import llm, loop, prompt
 from app.agent.tools import registry
 from app.agent.tools._result import ok
 from app.extensions import db
-from app.models import Business, Conversation, KnowledgeEntry, Message, Order, Ticket
+from app.models import ALL_TOOLS, Business, Conversation, KnowledgeEntry, Message, Order, Ticket
 from app.services import conversations
 from app.services.accounts import create_user
 
@@ -82,8 +82,7 @@ def test_arac_gerektirmeyen_soru_dogrudan_cevaplanir(app, veri):
     istek = model.istekler[0]
     assert istek["system"] == prompt.build_system_prompt(veri["a"])
     assert istek["messages"] == [llm.user_message("Merhaba")]
-    assert istek["tools"] == ["get_order_status", "create_ticket", "estimate_price",
-                             "search_knowledge"]
+    assert istek["tools"] == list(ALL_TOOLS)
 
 
 def test_arac_sonucu_modele_verilir_ve_adimlar_kaydedilir(app, veri):
@@ -132,8 +131,7 @@ def test_iki_arac_gerektiren_soru_tek_konusmada_cozulur(app, veri):
     bilgi = sonuclar[1]["data"]["results"]
     assert bilgi[0]["title"] == "Teslim süresi" and "3 iş günü" in bilgi[0]["content"]
     assert all("10 gün" not in r["content"] for r in bilgi)  # B'nin kaydı gelmez
-    assert model.istekler[0]["tools"] == ["get_order_status", "create_ticket",
-                                          "estimate_price", "search_knowledge"]
+    assert model.istekler[0]["tools"] == list(ALL_TOOLS)
 
 
 def test_ayni_turda_iki_arac_istegi(app, veri):

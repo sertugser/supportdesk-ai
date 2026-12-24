@@ -104,7 +104,9 @@ def test_demo_verisinde_oneriler(app):
         acik = [a.name for a in registry.enabled_tools(isletme)]
         oneriler = chat_suggestions.suggestions(business_id=isletme.id, customer_id=ayse.id, tools=acik)
         assert re.fullmatch(r"PL-\d{4}-\d{4} kodlu siparişim ne durumda\?", oneriler[0])
-        assert oneriler[1:] == [fiyat, bilgi, chat_suggestions.YETKILI]
+        assert [oneriler[1]] + oneriler[4:] == [fiyat, bilgi, chat_suggestions.YETKILI]
+        assert re.fullmatch(r"\d+00 TL bütçeyle ne önerirsiniz\?", oneriler[2])
+        assert re.fullmatch(r"\d+ (adet|makara) .+ sipariş etmek istiyorum\.", oneriler[3])
 
 
 def _dugmeler(html):

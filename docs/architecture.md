@@ -46,7 +46,7 @@ app/
 │   ├── auth.py          # kayıt, giriş, çıkış
 │   ├── main.py          # ana sayfa, /health, /me
 │   ├── customer.py      # /b/<slug>, /b/<slug>/embed, /me/orders, /me/chats, /me/tickets, /demo/<slug>
-│   ├── chat.py          # POST /api/b/<slug>/chat
+│   ├── chat.py          # POST /api/b/<slug>/chat, /confirm (sipariş ve iptal onayı), /feedback
 │   └── owner_*.py       # işletme paneli
 ├── services/            # veriye erişimin tek yolu; her fonksiyon kimlik parametresi ister
 ├── agent/
@@ -54,7 +54,8 @@ app/
 │   ├── prompt.py        # sabit çekirdek talimat + etiketli işletme veri bloğu, PROMPT_VERSION
 │   ├── loop.py          # run_agent(): araç döngüsü ve güvenlik sınırları
 │   ├── draft.py         # destek kaydına yanıt taslağı; araçsız, göndermez
-│   └── tools/           # registry + get_order_status, estimate_price, search_knowledge, create_ticket
+│   └── tools/           # registry + get_order_status, estimate_price, search_knowledge, create_ticket,
+│                        # suggest_products, prepare_order, cancel_order
 ├── roles.py, security.py, errors.py
 ├── templates/           # Jinja; base.html, customer/, owner/, demo/, errors/
 └── static/              # bootstrap/ (yerel), css/ (app.css ortak, ana-sayfa.css, ornek-site.css), js/chat.js, js/widget.js
@@ -96,6 +97,8 @@ sequenceDiagram
 - **Yerel araç çağırma** kullanılır; karar ve ölçüm: [decisions/001-tool-calling.md](decisions/001-tool-calling.md).
 - **Sınırlar:** en fazla `AGENT_MAX_TURNS` (5) model çağrısı, toplam `AGENT_TIME_BUDGET_S` (25 sn). Aynı araç aynı argümanla ikinci kez istenirse döngü durur. Araç hatası modele bir kez geri verilir, tekrarlarsa güvenli bir mesajla biter.
 - **Talimat:** sabit çekirdek kurallar (fiyatı hesaplama, uydurma, bilmiyorsan söyle) ve işletmenin yazdığı metinler ayrı tutulur. İşletme metinleri "veri" olarak etiketlenmiş bir bloğa konur; müşteri mesajları talimata hiç girmez. Talimat sürümü (`PROMPT_VERSION`) her asistan mesajıyla kaydedilir.
+- **Sipariş ve iptal:** asistan sipariş açamaz ve iptal edemez, yalnızca taslak hazırlar. Müşteri karttaki düğmeye basınca `POST /api/b/<slug>/confirm` çalışır ve model devreye girmez: taslağın bu müşteriye ait olduğu denetlenir, fiyat yeniden hesaplanır (değiştiyse sipariş açılmaz), taslak siparişle aynı veritabanı işleminde bir kez kullanılır (`services/chat_orders.py`). İptal yalnızca "Hazırlanıyor" durumunda olur.
+- **Önceki sonuçlar:** eski turların araç adımları modele yeniden gönderilmez; son araç sonuçlarının kısa metni etiketli bir veri bloğunda gider.
 - **Kayıt:** her model çıktısı, araç isteği ve araç sonucu süre ve token sayısıyla `messages` tablosuna yazılır. Müşteri soru, cevap ve sade adım satırlarını ("Sipariş sorgulandı") görür; araç adı, argüman ve süre işletme panelindedir.
 - **Hata:** API erişilemezse sistem "yapay zekâ servisi şu an kullanılamıyor" der, cevap uydurmaz.
 
