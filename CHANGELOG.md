@@ -46,6 +46,7 @@ Projedeki önemli değişiklikler. Sürüm numaraları [Anlamsal Sürümleme](ht
 - Destek kayıtları paneli ve menüde açık kayıt sayısı (#58).
 - Destek kaydına yanıt: yapay zekâ taslak hazırlar, işletme sahibi düzeltip gönderir, müşteri "Destek kayıtlarım" sayfasında görür (#86).
 - "Sitene ekle" sayfası: kopyalanabilir kod, canlı önizleme ve herkese açık deneme sayfası (#59).
+- API anahtarları: işletme kendi sitesinin sunucusundan `POST /api/v1/ask` ile genel soru sorabilir; iptal, anahtar başına limit (#98).
 - Değerlendirme sonuçları sayfası: metrikler, kategori ve senaryo tabloları, önceki çalıştırmayla karşılaştırma (#62).
 - Konuşma geçmişi ve asistanın araç adımları (#70); cevaplanamayan sorular raporu (#72).
 
