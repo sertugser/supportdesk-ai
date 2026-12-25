@@ -7,6 +7,9 @@ Cevap:  {"ok": true, "data": {"conversation_id", "message_id", "answer", "tools_
         steps: bu turda çalışan araç adımları (araç, izinli argümanlar, özet, başarı, süre)
 Hata:   {"ok": false, "error": {"code", "message"}}
 
+Onay: POST /api/b/<slug>/confirm {"draft_id": 34} kartlardaki sipariş/iptal düğmesidir;
+modeli çağırmaz (services/chat_orders.py), cevabı sohbetinkiyle aynı biçimdedir.
+
 Ajan sözleşmesi (SD-05/D):
     run_agent(business, customer, conversation, message) -> (cevap, kullanılan_araçlar)
 app/agent/loop.py içindeki run_agent kendiliğinden kullanılır. Müşteri mesajı
@@ -22,7 +25,7 @@ from flask_login import current_user
 from ..agent import llm
 from ..errors import MESAJLAR, api_error
 from ..extensions import db, limiter
-from ..services import chat_cards, conversations, feedback, tenants, usage
+from ..services import chat_cards, chat_orders, conversations, feedback, tenants, usage
 
 bp = Blueprint("chat", __name__)
 
@@ -111,12 +114,39 @@ def chat(slug):
         current_app.logger.error("Hata kategorisi llm: %s: %s", type(hata).__name__, hata)
         return api_error(503, hata.user_message)
     db.session.commit()
+    return _cevapla(isletme, konusma, cevap, araclar)
+
+
+def _cevapla(isletme, konusma, cevap, araclar):
     cevap_id = feedback.latest_answer_id(business_id=isletme.id, customer_id=current_user.id,
                                          conversation_id=konusma.id)
     return jsonify(ok=True, data={
         "conversation_id": konusma.id, "message_id": cevap_id, "answer": cevap,
         "tools_used": list(araclar), "cards": _kartlar(isletme, konusma),
         "steps": _adimlar(isletme, konusma)})
+
+
+@bp.post("/api/b/<slug>/confirm")
+@limiter.limit(lambda: current_app.config["CHAT_RATE_LIMIT"], key_func=_kullanici_anahtari)
+def confirm(slug):
+    """Müşterinin onay düğmesi: {"draft_id": 34} -> sohbet cevabıyla aynı biçim."""
+    if not current_user.is_authenticated:
+        return api_error(401, MESAJLAR[401])
+    if not current_user.is_customer:
+        return api_error(403, MESAJLAR[403])
+    isletme = tenants.get_business_by_slug(slug)
+    if isletme is None:
+        return api_error(404, MESAJLAR[404])
+    govde = request.get_json(silent=True)
+    kimlik = govde.get("draft_id") if isinstance(govde, dict) else None
+    if type(kimlik) is not int or not 0 < kimlik <= _EN_BUYUK_ID:
+        return api_error(400, _GECERSIZ)
+    try:
+        onay = chat_orders.confirm(business_id=isletme.id, customer_id=current_user.id,
+                                   draft_id=kimlik)
+    except chat_orders.OnayHatasi as hata:
+        return api_error(hata.kod, str(hata))
+    return _cevapla(isletme, onay.conversation, onay.answer, [onay.tool])
 
 
 @bp.post("/api/b/<slug>/feedback")

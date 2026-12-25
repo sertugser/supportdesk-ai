@@ -21,8 +21,8 @@
           <p class="mb-3 text-break" style="white-space: pre-wrap">{{ ticket.summary or "Özet yok." }}</p>
           <dl class="row small mb-0">
             <dt class="col-sm-4">Müşteri</dt><dd class="col-sm-8">{{ ticket.customer.username }}{% if ticket.customer.email %} · {{ ticket.customer.email }}{% endif %}</dd>
-            <dt class="col-sm-4">Açılış</dt><dd class="col-sm-8">{{ ticket.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</dd>
-            <dt class="col-sm-4">Son güncelleme</dt><dd class="col-sm-8 mb-0">{{ ticket.updated_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</dd>
+            <dt class="col-sm-4">Açılış</dt><dd class="col-sm-8">{{ ticket.created_at | saat }}</dd>
+            <dt class="col-sm-4">Son güncelleme</dt><dd class="col-sm-8 mb-0">{{ ticket.updated_at | saat }}</dd>
           </dl>
         </div>
       </div>
@@ -43,7 +43,7 @@
           <h2 class="h5 card-title">Müşteriye yanıt</h2>
           {% for y in ticket.replies %}
             <div class="kayit-yaniti">
-              <div class="small text-body-secondary">Gönderildi · {{ y.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</div>
+              <div class="small text-body-secondary">Gönderildi · {{ y.created_at | saat }}</div>
               <div class="kayit-yaniti-metin">{{ y.content }}</div>
             </div>
           {% endfor %}

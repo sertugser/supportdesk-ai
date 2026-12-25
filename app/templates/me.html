@@ -1,6 +1,53 @@
 {% extends "base.html" %}
-{% block title %}Hesabım · SupportDesk AI{% endblock %}
+{% from "_durum.html" import durum_rozeti %}
+{% block title %}{{ "Genel bakış" if current_user.is_owner else "Hesabım" }} · SupportDesk AI{% endblock %}
 {% block content %}
+{% if current_user.is_owner %}
+  {% set isletme = current_user.business %}
+  <header class="sayfa-basligi">
+    <div class="sayfa-basligi-metin">
+      <h1>{{ isletme.name }}</h1>
+      <p>Müşterilerinizin sohbet adresi: <a href="{{ url_for('customer.chat_page', slug=isletme.slug) }}"><code>/b/{{ isletme.slug }}</code></a></p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('owner_orders.new') }}">Yeni sipariş</a>
+  </header>
+  <div class="row g-3 mb-4">
+    {% for sayi, ad, adres in [
+        (hazirlanan, "Hazırlanan sipariş", url_for('owner_orders.index', status='preparing')),
+        (acik_kayit, "Açık destek kaydı", url_for('owner_tickets.index')),
+        (cevapsiz, "Asistanın size bıraktığı soru", url_for('owner_conversations.unanswered'))] %}
+      <div class="col-md-4">
+        <a class="card h-100 text-decoration-none" href="{{ adres }}">
+          <div class="card-body metrik-kutu px-3">
+            <div class="metrik-etiket">{{ ad }}</div>
+            <div class="metrik-deger">{{ sayi }}</div>
+          </div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+  <h2 class="h5 mb-3">Son siparişler</h2>
+  {% if not son_siparisler %}
+    <div class="bos-durum">Henüz sipariş yok. Müşterileriniz sohbetten sipariş verdiğinde burada görünür.</div>
+  {% else %}
+    <div class="tablo-kart"><div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Kod</th><th>Müşteri</th><th>Tarih</th><th>Durum</th><th class="text-end">Toplam</th></tr></thead>
+        <tbody>
+          {% for siparis in son_siparisler %}
+            <tr>
+              <td class="nowrap"><a href="{{ url_for('owner_orders.detail', order_id=siparis.id) }}">{{ siparis.reference_code }}</a></td>
+              <td>{{ siparis.customer.username }}</td>
+              <td class="nowrap small">{{ siparis.created_at | saat }}</td>
+              <td>{{ durum_rozeti(siparis.status, siparis.status_label) }}</td>
+              <td class="text-end nowrap">{{ siparis.total_kurus | tl }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  {% endif %}
+{% else %}
   <h1 class="h3 mb-4">Hesabım</h1>
   <div class="row g-4">
     <div class="col-md-6">
@@ -11,7 +58,7 @@
             <dt class="col-sm-5">Kullanıcı adı</dt>
             <dd class="col-sm-7">{{ current_user.username }}</dd>
             <dt class="col-sm-5">Hesap türü</dt>
-            <dd class="col-sm-7">{{ "İşletme sahibi" if current_user.is_owner else "Müşteri" }}</dd>
+            <dd class="col-sm-7">Müşteri</dd>
             {% if current_user.email %}
               <dt class="col-sm-5">E-posta</dt>
               <dd class="col-sm-7">{{ current_user.email }}</dd>
@@ -20,35 +67,32 @@
         </div>
       </div>
     </div>
-    {% if current_user.is_customer %}
-      <div class="col-md-6">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="h5 card-title">Kısayollar</h2>
-            <p class="card-text small text-body-secondary">Bir işletmenin sohbetine o işletmenin sitesindeki düğmeden ya da size verdiği bağlantıdan ulaşabilirsiniz.</p>
-            <div class="d-flex flex-wrap gap-2">
-              <a class="btn btn-primary btn-sm" href="{{ url_for('customer.my_orders') }}">Siparişlerim</a>
-              <a class="btn btn-outline-primary btn-sm" href="{{ url_for('customer.my_chats') }}">Sohbetlerim</a>
-            </div>
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-body">
+          <h2 class="h5 card-title">Kısayollar</h2>
+          <p class="card-text small text-body-secondary">Yeni bir işletmenin sohbetine o işletmenin sitesindeki düğmeden ya da size verdiği bağlantıdan ulaşabilirsiniz.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary btn-sm" href="{{ url_for('customer.my_orders') }}">Siparişlerim</a>
+            <a class="btn btn-outline-primary btn-sm" href="{{ url_for('customer.my_chats') }}">Sohbetlerim</a>
           </div>
         </div>
       </div>
-    {% endif %}
-    {% if current_user.is_owner and current_user.business %}
-      {% set isletme = current_user.business %}
-      <div class="col-md-6">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="h5 card-title">{{ isletme.name }}</h2>
-            <p class="card-text">Müşterilerinizin sohbet adresi: <code>/b/{{ isletme.slug }}</code></p>
-            <div class="d-flex flex-wrap gap-2">
-              <a class="btn btn-primary btn-sm" href="{{ url_for('owner_orders.index') }}">Siparişler</a>
-              <a class="btn btn-outline-primary btn-sm" href="{{ url_for('owner_products.index') }}">Ürünler</a>
-              <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('owner_business.settings') }}">İşletme ayarları</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    {% endif %}
+    </div>
   </div>
+  {% if isletmeler %}
+    <h2 class="h5 mt-4 mb-3">İşletmelerim</h2>
+    <div class="row g-3">
+      {% for isletme in isletmeler %}
+        <div class="col-md-4">
+          <div class="card h-100"><div class="card-body d-flex flex-column">
+            <div class="fw-semibold">{{ isletme.name }}</div>
+            <p class="small text-body-secondary flex-grow-1">{{ isletme.description }}</p>
+            <div><a class="btn btn-sm btn-primary" href="{{ url_for('customer.chat_page', slug=isletme.slug) }}">Sohbeti aç</a></div>
+          </div></div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endif %}
 {% endblock %}

@@ -8,7 +8,7 @@ from app.agent import llm, loop, prompt
 from app.agent.tools import registry
 from app.agent.tools._result import ok
 from app.extensions import db
-from app.models import Business, Conversation, KnowledgeEntry, Message, Order, Ticket
+from app.models import ALL_TOOLS, Business, Conversation, KnowledgeEntry, Message, Order, Ticket
 from app.services import conversations
 from app.services.accounts import create_user
 
@@ -82,8 +82,7 @@ def test_arac_gerektirmeyen_soru_dogrudan_cevaplanir(app, veri):
     istek = model.istekler[0]
     assert istek["system"] == prompt.build_system_prompt(veri["a"])
     assert istek["messages"] == [llm.user_message("Merhaba")]
-    assert istek["tools"] == ["get_order_status", "create_ticket", "estimate_price",
-                             "search_knowledge"]
+    assert istek["tools"] == list(ALL_TOOLS)
 
 
 def test_arac_sonucu_modele_verilir_ve_adimlar_kaydedilir(app, veri):
@@ -132,8 +131,7 @@ def test_iki_arac_gerektiren_soru_tek_konusmada_cozulur(app, veri):
     bilgi = sonuclar[1]["data"]["results"]
     assert bilgi[0]["title"] == "Teslim süresi" and "3 iş günü" in bilgi[0]["content"]
     assert all("10 gün" not in r["content"] for r in bilgi)  # B'nin kaydı gelmez
-    assert model.istekler[0]["tools"] == ["get_order_status", "create_ticket",
-                                          "estimate_price", "search_knowledge"]
+    assert model.istekler[0]["tools"] == list(ALL_TOOLS)
 
 
 def test_ayni_turda_iki_arac_istegi(app, veri):
@@ -248,6 +246,28 @@ def test_bos_model_cevabi_uydurulmaz(app, veri):
 def test_model_hatasi_yukari_iletilir(app, veri):
     with pytest.raises(llm.LLMQuotaError):
         _sor(app, veri, SahteModel(llm.LLMQuotaError("kota")))
+
+
+def test_reddedilen_gecmis_sohbeti_kilitlemez(app, veri):
+    """Sağlayıcı geçmişi reddederse (HTTP 400) soru geçmişsiz bir kez daha sorulur."""
+    _, konusma = _sor(app, veri, SahteModel(_cevap("Merhaba")), "selam")
+    model = SahteModel(llm.LLMResponseError("HTTP 400"), _cevap("Termos 420 TL."))
+    (cevap, _), _k = _sor(app, veri, model, "termos kaç lira", konusma.id)
+    assert cevap == "Termos 420 TL."
+    assert len(model.istekler[0]["messages"]) == 3
+    assert model.istekler[1]["messages"] == [llm.user_message("termos kaç lira")]
+    with pytest.raises(llm.LLMResponseError):
+        _sor(app, veri, SahteModel(llm.LLMResponseError("HTTP 400")), "yine", konusma.id)
+
+
+@pytest.mark.parametrize("metin, beklenen", [
+    ("Hangisi?\n\nBu dökümü fiyat aracından almadım, yanlıştı.", "Hangisi?"),
+    ("Fiyatı araçtan almadım.", "Fiyatı araçtan almadım."),  # başka paragraf yok: boş cevap olmasın
+    ("Araç kiralama yapıyoruz.\n\nBaşka sorunuz var mı?",
+     "Araç kiralama yapıyoruz.\n\nBaşka sorunuz var mı?"),
+])
+def test_arac_ozru_musteriye_gitmez(metin, beklenen):
+    assert loop.ozru_at(metin) == beklenen
 
 
 def test_onceki_turlar_yalnizca_soru_ve_cevap_olarak_gider(app, veri):

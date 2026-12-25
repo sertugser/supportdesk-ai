@@ -4,17 +4,13 @@ Sohbet API'si (SD-04/B) ajanı çağırmadan önce message_limit_reached ile
 müşterinin, token_usage_today ile işletmenin durumuna bakar. "Gün" Türkiye
 saatine göre gece yarısında başlar.
 """
-from datetime import timedelta
-
 from sqlalchemy import func
 
 from ..extensions import db
 from ..models import Conversation, Message
 from ..models.base import utcnow
+from ..money import TR_FARKI as _TR_FARKI
 from ._scope import require_id
-
-# Türkiye 2016'dan beri yıl boyu UTC+3.
-_TR_FARKI = timedelta(hours=3)
 
 
 def _gun_baslangici(now):

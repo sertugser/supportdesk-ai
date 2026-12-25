@@ -56,6 +56,9 @@ SupportDesk AI'da modelin işi dili anlamak ve doğru aracı seçmektir. **Bilgi
 | "Siparişim nerede? Kodumu unuttum" | `get_order_status` (kodsuz) | Giriş yapan müşterinin bu işletmedeki son siparişlerini listeler |
 | "200 gram, 3 saatlik PLA baskı kaça?" | `estimate_price` | İşletmenin fiyat kuralıyla hesaplar, adımlarıyla birlikte |
 | "Teslim süresi ne kadar?" | `search_knowledge` | İşletmenin SSS kayıtlarında arar (BM25) |
+| "500 liraya anneme ne alabilirim?" | `suggest_products` | Bütçeye uyan ürünleri işletmenin fiyatlarıyla listeler, model en uygunlarını seçer |
+| "3 tişört istiyorum" | `prepare_order` | Özet ve tutar hazırlar; sipariş, müşteri **Siparişi onayla** düğmesine basınca açılır |
+| "Siparişimi iptal et" | `cancel_order` | Yalnızca hazırlanan kendi siparişi için; müşteri **İptali onayla** düğmesine basınca iptal olur |
 | "Ürün kırık geldi, biriyle görüşmek istiyorum" | `create_ticket` | İşletme sahibine destek kaydı açar, önceliğini belirler |
 
 Destek kaydı burada bitmez: işletme sahibi kararını yazar, yapay zekâ konuşmaya, siparişlere ve bilgi kayıtlarına bakarak yanıt taslağı hazırlar. Sahip taslağı düzeltip gönderir, müşteri yanıtı "Destek kayıtlarım" sayfasında görür. Taslak kendiliğinden gönderilmez.
@@ -249,6 +252,7 @@ Ayrıntı: [docs/architecture.md](docs/architecture.md) · Veri modeli: [docs/db
 ## Bilinen sınırlar ve yapılmayanlar
 
 - **Yerelde çalışacak şekilde tasarlandı.** Sohbet düğmesi aynı sunucudaki sayfalarda (örnek siteler) çalışır. Farklı bir alan adındaki siteye gömmek HTTPS ve `SameSite=None` çerez gerektirir; kapsam dışı.
+- **Sohbetten verilen siparişte ödeme ve adres adımı yoktur.** Sipariş işletmenin paneline düşer; ödeme ve teslimat işletmeyle konuşulur. Her ürün ayrı sipariş olur.
 - **Bir işletme sahibinin tek işletmesi olur.**
 - **Bilgi araması kelime eşleşmesidir (BM25), anlamsal değildir.** SSS kayıtları kısa olduğu için yeterli, hızlı ve ücretsiz. Eş anlamlı kelimelerle sorulan soruyu kaçırabilir.
 - **Hız sınırı sayaçları bellekte tutulur.** Sunucu yeniden başlayınca sıfırlanır ve tek süreçte çalışır.

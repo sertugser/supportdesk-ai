@@ -245,6 +245,7 @@ SSS ve işletme bilgileri; `search_knowledge` aracı yalnızca ilgili işletmeni
 ### `conversations`, `messages`
 - Konuşma bir müşteri ve bir işletmeye aittir.
 - `messages` ajan döngüsünün her adımını tutar: müşteri mesajı (`user`), model çıktısı ve araç isteği (`assistant`, `tool_name` + `tool_args`), araç sonucu (`tool`, `tool_result`). `duration_ms`, `input_tokens`, `output_tokens` maliyet ve gecikme ölçümü içindir; `prompt_version` talimat sürümünü değerlendirmeyle eşler (SD-05/B).
+- Sipariş ve iptal taslağı ayrı tablo değildir: `prepare_order` / `cancel_order` aracının `tool_result` alanıdır (`status`: `awaiting_confirmation`, onaydan sonra `confirmed`). Müşterinin onayı da üç satırlık bir tur olarak yazılır (`tool_name`: `confirm_order` ya da `confirm_cancel`).
 - Günlük mesaj ve token sınırları (SD-12/B) bu tablodan `(business_id, created_at)` indeksiyle sayılır.
 
 ### `tickets`

@@ -59,6 +59,7 @@
         <nav aria-label="İşletme menüsü" class="yan-gezinme">
           <div class="yan-grup" id="yan-grup-magaza">Mağaza</div>
           <ul class="yan-liste" aria-labelledby="yan-grup-magaza">
+            <li>{{ yan_ogesi('main.me', 'Genel bakış', 'olcum') }}</li>
             <li>{{ yan_ogesi('owner_products.index', 'Ürünler', 'urun', 'owner_products.') }}</li>
             <li>{{ yan_ogesi('owner_orders.index', 'Siparişler', 'siparis', 'owner_orders.') }}</li>
             <li>{{ yan_ogesi('owner_pricing.index', 'Fiyat kuralları', 'fiyat', 'owner_pricing.') }}</li>
@@ -94,10 +95,7 @@
             <span class="badge rounded-pill rozet-ana">İşletme</span>
           </button>
           <ul class="dropdown-menu">
-            {% set hesap_aktif = request.endpoint == 'main.me' %}
             {% set ayar_aktif = request.endpoint == 'owner_business.settings' %}
-            <li><a class="dropdown-item{% if hesap_aktif %} active{% endif %}" {% if hesap_aktif %}aria-current="page"{% endif %}
-                   href="{{ url_for('main.me') }}">{{ ikon('kisi', 16) }}Hesabım</a></li>
             <li><a class="dropdown-item{% if ayar_aktif %} active{% endif %}" {% if ayar_aktif %}aria-current="page"{% endif %}
                    href="{{ url_for('owner_business.settings') }}">{{ ikon('ayar', 16) }}İşletme ayarları</a></li>
             <li><hr class="dropdown-divider"></li>

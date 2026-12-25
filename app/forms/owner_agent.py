@@ -12,6 +12,9 @@ ARACLAR = [
     SelectChoice("get_order_status", "Sipariş durumu sorgulama"),
     SelectChoice("search_knowledge", "Bilgi ve SSS'den cevap verme"),
     SelectChoice("estimate_price", "Tahmini fiyat hesaplama"),
+    SelectChoice("suggest_products", "Ürün önerme"),
+    SelectChoice("prepare_order", "Sipariş alma (müşteri düğmeyle onaylar)"),
+    SelectChoice("cancel_order", "Hazırlanan siparişi iptal (müşteri düğmeyle onaylar)"),
     SelectChoice("create_ticket", "Destek kaydı açma"),
 ]
 

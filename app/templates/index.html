@@ -13,9 +13,7 @@
         işi size destek kaydı olarak bırakır.
       </p>
       <div class="hero-dugmeler">
-        {% if current_user.is_authenticated and current_user.is_owner %}
-          <a class="btn btn-primary" href="{{ url_for('main.me') }}">İşletme panelime git</a>
-        {% elif not current_user.is_authenticated %}
+        {% if not current_user.is_authenticated %}
           <a class="btn btn-primary" href="{{ url_for('auth.register') }}">İşletmenizi ekleyin</a>
           <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Giriş yap</a>
         {% endif %}

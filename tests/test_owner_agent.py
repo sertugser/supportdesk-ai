@@ -6,12 +6,12 @@ from flask import g
 
 from app.agent import prompt
 from app.extensions import db
-from app.models import Business
+from app.models import ALL_TOOLS, Business
 from app.services.accounts import create_user
 from tests.sahte_llm import SahteModel, cevap
 
 SIFRE = "Parola123!"
-TUM_ARACLAR = ["get_order_status", "create_ticket", "estimate_price", "search_knowledge"]
+TUM_ARACLAR = list(ALL_TOOLS)
 
 
 @pytest.fixture

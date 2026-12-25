@@ -11,7 +11,7 @@ def _kirp(deger):
 
 
 def _slug_dogrula(form, field):
-    hata = slug_hatasi(field.data or "")
+    hata = slug_hatasi(field.data) if field.data else None  # boşsa addan üretilir
     if hata:
         raise ValidationError(hata)
 
@@ -20,6 +20,5 @@ class BusinessForm(FlaskForm):
     name = StringField("İşletme adı", filters=[_kirp], validators=[
         DataRequired("İşletme adı gerekli."), Length(max=100)])
     description = TextAreaField("Kısa açıklama", filters=[_kirp], validators=[Length(max=1000)])
-    slug = StringField("Sayfa adresi (/b/...)", filters=[normalize_slug], validators=[
-        DataRequired("Adres gerekli."), _slug_dogrula])
+    slug = StringField("Sayfa adresi (/b/...)", filters=[normalize_slug], validators=[_slug_dogrula])
     submit = SubmitField("Kaydet")

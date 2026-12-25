@@ -2,7 +2,7 @@
 
 Renk Atölyesi (`/b/renk-atolyesi`) için 60 örnek soru. `ayse` hesabıyla sorun; sipariş soruları onun siparişlerine göredir. Sorular bilgi kayıtlarındaki kelimelerle değil, müşterinin yazacağı gibi yazılmıştır. Müşteri bunlarla sınırlı değildir, istediğini yazabilir.
 
-Günlük sınırlar: müşteri başına 50 soru, işletme başına 200.000 token (yaklaşık 40-45 soru). Prova ile sunum aynı güne denk gelecekse `.env` içinde `GUNLUK_TOKEN_LIMITI` değerini yükseltin.
+Günlük sınırlar: müşteri başına 500 soru, işletme başına 3.000.000 token (yaklaşık 500 soru). `.env` içinde `GUNLUK_MESAJ_LIMITI` ve `GUNLUK_TOKEN_LIMITI` ile değişir.
 
 ## Teslim ve kargo
 

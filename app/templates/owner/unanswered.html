@@ -14,7 +14,7 @@
     <p class="small text-body-secondary">{{ toplam }} soru, {{ gruplar | length }} grup.</p>
     <div class="tablo-kart"><div class="table-responsive">
       <table class="table align-middle mb-0">
-        <thead><tr><th>Soru</th><th class="text-end">Kaç kez</th><th>Neden</th><th>Son soruluş (UTC)</th><th><span class="visually-hidden">İşlemler</span></th></tr></thead>
+        <thead><tr><th>Soru</th><th class="text-end">Kaç kez</th><th>Neden</th><th>Son soruluş</th><th><span class="visually-hidden">İşlemler</span></th></tr></thead>
         <tbody>
           {% for g in gruplar %}
             <tr>
@@ -26,7 +26,7 @@
               </td>
               <td class="text-end">{{ g.sayi }}</td>
               <td class="small">{% for n in g.nedenler %}<span class="durum-rozet {{ 'rozet-hata' if n == 'hata' else 'rozet-uyari' if n == 'bilgi_yok' else 'rozet-notr' }} me-1">{{ nedenler[n] }}</span>{% endfor %}</td>
-              <td class="nowrap small">{{ g.son_tarih.strftime('%d.%m.%Y %H:%M') }}</td>
+              <td class="nowrap small">{{ g.son_tarih | saat }}</td>
               <td class="nowrap small">
                 <a href="{{ url_for('owner_conversations.detail', conversation_id=g.konusma_id) }}">Konuşma</a>
                 {% if 'bilgi_yok' in g.nedenler or 'destek_kaydi' in g.nedenler %}

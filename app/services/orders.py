@@ -116,8 +116,13 @@ def _kalemler(business_id, items):
     return sonuc
 
 
-def create_order(*, business_id, customer_id, items, estimated_delivery=None, now=None):
-    """Sipariş açar. Müşteri ya da ürün geçersizse hiçbir şey yazmaz, None döner."""
+def create_order(*, business_id, customer_id, items, estimated_delivery=None, now=None,
+                 before_commit=None):
+    """Sipariş açar. Müşteri ya da ürün geçersizse hiçbir şey yazmaz, None döner.
+
+    before_commit(siparis): siparişle aynı işlemde yapılacak yazma. False dönerse
+    sipariş de geri alınır ve None döner (services/chat_orders.py).
+    """
     business_id = require_id(business_id, "business_id")
     customer_id = require_id(customer_id, "customer_id")
     if not items:
@@ -141,12 +146,44 @@ def create_order(*, business_id, customer_id, items, estimated_delivery=None, no
                                                      status="preparing")]
         db.session.add(siparis)
         try:
+            db.session.flush()
+            if before_commit is not None and not before_commit(siparis):
+                db.session.rollback()
+                return None
             db.session.commit()
             return siparis
         except IntegrityError:
             db.session.rollback()
             if deneme == 2:
                 raise
+
+
+def cancel_customer_order(*, business_id, customer_id, reference_code, before_commit=None):
+    """Müşteri kendi siparişini iptal eder; yalnızca "Hazırlanıyor" iken. Olmazsa None.
+
+    Koşul UPDATE'in içindedir: işletme o anda siparişi baskıya aldıysa iptal olmaz.
+    before_commit create_order'daki gibidir.
+    """
+    siparis = get_customer_order(business_id=business_id, customer_id=customer_id,
+                                 reference_code=reference_code)
+    if siparis is None:
+        return None
+    degisen = (db.session.query(Order)
+               .filter_by(id=siparis.id, status="preparing")
+               .update({Order.status: "cancelled", Order.updated_at: utcnow()},
+                       synchronize_session=False))
+    if degisen != 1:
+        db.session.rollback()
+        return None
+    db.session.refresh(siparis)
+    siparis.status_history.append(OrderStatusHistory(
+        business_id=siparis.business_id, status="cancelled", note="Müşteri sohbetten iptal etti"))
+    db.session.flush()
+    if before_commit is not None and not before_commit(siparis):
+        db.session.rollback()
+        return None
+    db.session.commit()
+    return siparis
 
 
 def update_order_status(*, business_id, order_id, status, note=""):

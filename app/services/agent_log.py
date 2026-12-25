@@ -21,6 +21,12 @@ ARAC_ADLARI = {
     "search_knowledge": "Bilgi ve SSS arama",
     "estimate_price": "Fiyat hesaplama",
     "create_ticket": "Destek kaydı",
+    "suggest_products": "Ürün önerisi",
+    "prepare_order": "Sipariş özeti",
+    "cancel_order": "İptal özeti",
+    # Müşterinin onay düğmesi (services/chat_orders.py); modelin aracı değil
+    "confirm_order": "Müşteri siparişi onayladı",
+    "confirm_cancel": "Müşteri iptali onayladı",
     "ticket_draft": "Yanıt taslağı",  # agent/draft.py: işletme sahibinin istediği taslak
 }
 LISTE_SINIRI = 100

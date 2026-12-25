@@ -54,7 +54,8 @@ def iki_calistirma(kullanicilar):
 
 def test_calistirma_yokken_bos_durum(giris, kullanicilar):
     html = giris("sahip_a").get("/owner/eval").get_data(as_text=True)
-    assert "Henüz değerlendirme çalıştırılmadı" in html and "python -m eval.run" in html
+    assert "henüz ölçüm yapılmadı" in html
+    assert "seed.py" not in html and "eval.run" not in html  # işletme sahibine komut gösterilmez
 
 
 def test_son_calistirmanin_ozeti_ve_kategori_cubuklari(giris, iki_calistirma):
@@ -130,7 +131,7 @@ def test_tekrarli_olcumde_ozet_denemeleri_sayar(giris, kullanicilar):
     html = giris("sahip_a").get("/owner/eval").get_data(as_text=True)
     assert "103/120" in html and "geçen deneme (40 senaryo x 3)" in html
     assert "103/40" not in html
-    assert "Son çalıştırma: 16.12.2026 14:16 (UTC)" in html  # kayıt zamanı değil, başlangıç
+    assert "Son çalıştırma: 16.12.2026 17:16" in html  # kayıt zamanı değil, başlangıç
 
 
 def test_bos_durum_kutusu(giris, kullanicilar):

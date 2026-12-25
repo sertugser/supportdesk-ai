@@ -12,14 +12,13 @@
   <header class="sayfa-basligi">
     <div class="sayfa-basligi-metin">
       <h1>Değerlendirme sonuçları</h1>
-      <p>Asistan 40 senaryoluk sette (<code>eval/cases.json</code>) otomatik ölçülür: doğru aracı seçti mi, doğru argümanı verdi mi, bilmediğini söyledi mi, başka müşterinin verisini sızdırdı mı.</p>
+      <p>Asistan 40 örnek müşteri sorusuyla otomatik ölçülür: doğru aracı seçti mi, doğru argümanı verdi mi, bilmediğini söyledi mi, başka müşterinin verisini sızdırdı mı.</p>
     </div>
   </header>
 
   {% if not son %}
     <div class="bos-durum">
-      Henüz değerlendirme çalıştırılmadı. Demo verisini kurup çalıştırıcıyı başlatın:
-      <code>python scripts/seed.py --reset</code> ve <code>python -m eval.run</code>
+      Asistan için henüz ölçüm yapılmadı. Ölçüm yapıldığında sonuçlar burada görünür.
     </div>
   {% else %}
     <div class="olcum-ust">
@@ -39,7 +38,7 @@
           </div>
         {% endif %}
         <div class="skor-calistirma">
-          <div class="fw-semibold">Son çalıştırma: {{ (son.started_at or son.created_at).strftime('%d.%m.%Y %H:%M') }} (UTC)</div>
+          <div class="fw-semibold">Son çalıştırma: {{ (son.started_at or son.created_at) | saat }}</div>
           <div>Model: <code>{{ son.model_name }}</code> · talimat {{ son.prompt_version or "-" }} · {{ son.case_count }} senaryo x {{ son.repeats }} tekrar</div>
         </div>
       </section>

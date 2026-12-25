@@ -9,6 +9,8 @@
  * POST /api/b/<slug>/feedback adresine gider, tekrar basılırsa güncellenir.
  * Cevabın üstünde o turda çalışan araçlar satır satır gösterilir (SD-15); işaretleme
  * templates/customer/_tur_ekleri.html ile sınıf sınıf, metin metin aynıdır.
+ * Sipariş ve iptal özet kartlarında onay düğmesi vardır: POST /api/b/<slug>/confirm.
+ * Sipariş ancak bu düğmeyle oluşur; cevap, sohbet cevabı gibi gösterilir.
  * Düğme simgeleri satır içi SVG'dir (createElementNS); emoji kullanılmaz.
  */
 (function () {
@@ -19,7 +21,12 @@
     get_order_status: "Sipariş sorgulandı",
     estimate_price: "Fiyat hesabı",
     search_knowledge: "Bilgi bankasında arandı",
-    create_ticket: "Destek kaydı"
+    create_ticket: "Destek kaydı",
+    suggest_products: "Ürünlere bakıldı",
+    prepare_order: "Sipariş özeti",
+    cancel_order: "İptal özeti",
+    confirm_order: "Sipariş oluşturuldu",
+    confirm_cancel: "Sipariş iptal edildi"
   };
   var SVG_NS = "http://www.w3.org/2000/svg";
   // Oy simgeleri: 24x24 çizgi yolları (başparmak yukarı / aşağı), renk currentColor.
@@ -39,6 +46,7 @@
     this.kutu = kutu;
     this.api = kutu.getAttribute("data-api");
     this.oyApi = kutu.getAttribute("data-oy-api");
+    this.onayApi = kutu.getAttribute("data-onay-api");
     this.mesajlar = kutu.querySelector("[data-mesajlar]");
     this.form = kutu.querySelector("[data-sohbet-form]");
     this.alanlar = kutu.querySelector("[data-sohbet-alanlar]");
@@ -80,6 +88,11 @@
         if (dugme && !self.bekliyor) { self.gonder(dugme.textContent); }
       });
     }
+    // Kartlardaki onay düğmeleri (canlı ve geçmişten gelen kartlar aynı).
+    this.mesajlar.addEventListener("click", function (olay) {
+      var dugme = olay.target.closest("[data-onay]");
+      if (dugme) { self.onayla(dugme); }
+    });
     this.alanlar.disabled = false;
     this.asagiKaydir();
     this.girdi.focus({ preventScroll: true });
@@ -139,7 +152,37 @@
 
   // Cevabın altındaki kartlar: asistanın bu turda araçtan aldığı gerçek veri
   // (services/chat_cards.py). Modelin cümlesinden bağımsızdır.
+  function onayKarti(kart) {
+    var yeni = kart.type === "order_draft";
+    var k = el("div", "kart kart-onay");
+    k.appendChild(el("div", "kart-baslik",
+      yeni ? "Sipariş özeti · " + kart.summary : "Sipariş iptali · " + kart.reference_code));
+    var liste = el("ul", "kart-adimlar");
+    (kart.steps || []).forEach(function (adim) { liste.appendChild(el("li", "", adim)); });
+    if (kart.note) { liste.appendChild(el("li", "", "Not: " + kart.note)); }
+    k.appendChild(liste);
+    var toplam = el("div", "kart-toplam");
+    toplam.appendChild(el("span", "", "Toplam"));
+    toplam.appendChild(el("strong", "", kart.total));
+    k.appendChild(toplam);
+    if (kart.confirmed) {
+      k.appendChild(el("div", "kart-kaynak", yeni ? "Onaylandı: " + kart.reference_code : "İptal onaylandı"));
+      return k;
+    }
+    if (yeni) {
+      k.appendChild(el("div", "kart-kaynak", "Şu an ödeme alınmaz. Ödeme ve teslimatı işletmeyle görüşürsünüz."));
+    }
+    var dugme = el("button", "btn btn-sm " + (yeni ? "btn-primary" : "btn-outline-danger") + " kart-dugme",
+                   yeni ? "Siparişi onayla" : "İptali onayla");
+    dugme.type = "button";
+    dugme.setAttribute("data-onay", kart.draft_id);
+    k.appendChild(dugme);
+    return k;
+  }
+
   var KART_CIZICILERI = {
+    order_draft: onayKarti,
+    cancel_draft: onayKarti,
     price: function (kart) {
       var k = el("div", "kart kart-fiyat");
       k.appendChild(el("div", "kart-baslik", "Fiyat hesabı · " + kart.rule));
@@ -315,6 +358,51 @@
     if (!kilitli) { this.girdi.focus({ preventScroll: true }); }
   };
 
+  // Sıra: araç satırları -> balon -> kartlar -> oy düğmeleri (geçmiş sohbetle aynı).
+  SohbetKutusu.prototype.cevapGoster = function (veri) {
+    this.konusmaId = veri.data.conversation_id;
+    // Sayfa yenilenince aynı konuşma açılsın (yalnızca /b/<slug>; gömülü pencerede yok).
+    var sayfa = this.kutu.getAttribute("data-sayfa");
+    if (sayfa) {
+      window.history.replaceState(null, "", sayfa + "?c=" + this.konusmaId);
+      var yeni = this.kutu.querySelector("[data-yeni-sohbet]");
+      if (yeni) { yeni.hidden = false; }
+    }
+    this.adimlar(veri.data.steps, veri.data.tools_used);
+    var balon = this.balon("asistan", veri.data.answer || "");
+    this.kartlar(veri.data.cards);
+    this.oyDugmeleri(balon, veri.data.message_id, 0);
+    this.asagiKaydir();
+  };
+
+  SohbetKutusu.prototype.onayla = function (dugme) {
+    var self = this;
+    if (this.bekliyor || !this.onayApi) { return; }
+    this.kilitle(true);
+    dugme.disabled = true;
+    fetch(this.onayApi, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "Accept": "application/json",
+                 "X-CSRFToken": csrfBelirteci() },
+      body: JSON.stringify({ draft_id: parseInt(dugme.getAttribute("data-onay"), 10) })
+    }).then(function (cevap) { return cevap.json().catch(function () { return null; }); })
+      .then(function (veri) {
+        if (veri && veri.ok && veri.data) {
+          dugme.replaceWith(el("div", "kart-kaynak", "Onaylandı"));
+          self.cevapGoster(veri);
+          return;
+        }
+        dugme.disabled = false;
+        self.hata((veri && veri.error && veri.error.message) || GENEL_HATA, null);
+      })
+      .catch(function () {
+        dugme.disabled = false;  // yeniden basmak güvenli: taslak bir kez kullanılır
+        self.hata(BAGLANTI_HATASI, null);
+      })
+      .then(function () { self.kilitle(false); });
+  };
+
   SohbetKutusu.prototype.gonder = function (metin, tekrar) {
     var self = this;
     metin = (metin || "").trim();
@@ -351,13 +439,7 @@
       self.yaziyor(false);
       var veri = sonuc.veri;
       if (veri && veri.ok && veri.data) {
-        self.konusmaId = veri.data.conversation_id;
-        // Sıra: araç satırları -> balon -> kartlar -> oy düğmeleri (geçmiş sohbetle aynı).
-        self.adimlar(veri.data.steps, veri.data.tools_used);
-        var balon = self.balon("asistan", veri.data.answer || "");
-        self.kartlar(veri.data.cards);
-        self.oyDugmeleri(balon, veri.data.message_id, 0);
-        self.asagiKaydir();
+        self.cevapGoster(veri);
         return;
       }
       var mesaj = (veri && veri.error && veri.error.message) || GENEL_HATA;

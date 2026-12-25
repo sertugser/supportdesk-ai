@@ -358,4 +358,4 @@ def test_cikti_ve_gecmis_siniri_ayardan():
 
 def test_varsayilan_cikti_tavani(app):
     assert app.config["LLM_MAX_TOKENS"] <= 1024
-    assert app.config["LLM_HISTORY_LIMIT"] == 8
+    assert app.config["LLM_HISTORY_LIMIT"] == 20

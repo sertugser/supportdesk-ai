@@ -12,7 +12,7 @@
   <h1 class="h3 mb-2 text-break">{{ konusma.title or "Başlıksız konuşma" }}</h1>
   <p class="text-body-secondary small mb-3">
     Müşteri: {{ konusma.customer.username }} ·
-    Başlangıç: {{ konusma.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC) ·
+    Başlangıç: {{ konusma.created_at | saat }} ·
     Toplam: {{ toplam.giris }} giriş / {{ toplam.cikis }} çıkış token, {{ sure(toplam.sure_ms) }}
     {% if konusma.ticket %} · <a href="{{ url_for('owner_tickets.detail', ticket_id=konusma.ticket.id) }}">{{ konusma.ticket.reference_code }}</a>{% endif %}
   </p>

@@ -9,7 +9,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload, selectinload
 
 from ..extensions import db
-from ..models import Conversation, Message, Order, Ticket
+from ..models import Business, Conversation, Message, Order, Ticket
 from ._scope import require_id
 
 
@@ -23,6 +23,16 @@ def list_orders(*, customer_id):
         .order_by(Order.created_at.desc(), Order.id.desc())
         .all()
     )
+
+
+def list_businesses(*, customer_id):
+    """Müşterinin daha önce sipariş verdiği ya da yazdığı işletmeler, ada göre."""
+    customer_id = require_id(customer_id, "customer_id")
+    kimlikler = (db.session.query(Order.business_id).filter(Order.customer_id == customer_id)
+                 .union(db.session.query(Conversation.business_id)
+                        .filter(Conversation.customer_id == customer_id)))
+    return (db.session.query(Business).filter(Business.id.in_([k for (k,) in kimlikler]))
+            .order_by(Business.name).all())
 
 
 def get_order(*, customer_id, order_id):

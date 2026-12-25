@@ -28,6 +28,21 @@ def normalize_slug(slug):
     return (slug or "").strip().lower()
 
 
+_TR_HARF = str.maketrans("çğıöşüâîû", "cgiosuaiu")
+
+
+def slug_oner(ad):
+    """İşletme adından boş bir adres: "Gül Çiçekçilik" -> "gul-cicekcilik", doluysa "-2"."""
+    sade = (ad or "").replace("I", "ı").replace("İ", "i").lower().translate(_TR_HARF)
+    kok = re.sub(r"[^a-z0-9]+", "-", sade).strip("-")[:SLUG_UZUNLUK[1] - 5].strip("-")
+    if slug_hatasi(kok):
+        kok = f"isletme-{kok}".strip("-")
+    aday, sira = kok, 2
+    while _slug_kullaniliyor(aday):
+        aday, sira = f"{kok}-{sira}", sira + 1
+    return aday
+
+
 def slug_hatasi(slug):
     """Slug kurala uymuyorsa hata mesajı, uyuyorsa None. Benzersizliğe bakmaz."""
     en_az, en_cok = SLUG_UZUNLUK
@@ -75,7 +90,7 @@ def create_business(owner, name, slug, description=""):
         raise IsletmeHatasi("Yalnızca işletme sahibi işletme oluşturabilir.", alan=None)
     if owner.business is not None:
         raise IsletmeHatasi("Her işletme sahibinin yalnızca bir işletmesi olabilir.", alan=None)
-    slug = normalize_slug(slug)
+    slug = normalize_slug(slug) or slug_oner(name)
     _dogrula(slug)
     isletme = Business(owner_id=owner.id, name=name.strip(), slug=slug,
                        description=(description or "").strip())
@@ -86,7 +101,7 @@ def create_business(owner, name, slug, description=""):
 
 def update_business(business, name, slug, description=""):
     """Ad, adres ve açıklamayı günceller. İşletme current_user.business'tan gelmelidir."""
-    slug = normalize_slug(slug)
+    slug = normalize_slug(slug) or business.slug
     _dogrula(slug, haric_id=business.id)
     business.name = name.strip()
     business.slug = slug

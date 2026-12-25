@@ -10,10 +10,10 @@
           <h2 class="h5 mb-0 text-break">{{ kayit.subject }}</h2>
           {{ kayit_durumu(kayit.status, statuses[kayit.status]) }}
         </div>
-        <p class="small text-body-secondary">{{ kayit.reference_code }} · {{ kayit.business.name }} · {{ kayit.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</p>
+        <p class="small text-body-secondary">{{ kayit.reference_code }} · {{ kayit.business.name }} · {{ kayit.created_at | saat }}</p>
         {% for yanit in kayit.replies %}
           <div class="kayit-yaniti">
-            <div class="small text-body-secondary">{{ kayit.business.name }} yanıtladı · {{ yanit.created_at.strftime('%d.%m.%Y %H:%M') }} (UTC)</div>
+            <div class="small text-body-secondary">{{ kayit.business.name }} yanıtladı · {{ yanit.created_at | saat }}</div>
             <div class="kayit-yaniti-metin">{{ yanit.content }}</div>
           </div>
         {% else %}

@@ -29,7 +29,7 @@ class Config:
     LLM_MAX_RETRIES = int(os.environ.get("LLM_MAX_RETRIES") or 2)
     # Token tasarrufu: cevap tavanı ve modele giden geçmiş mesaj sayısı.
     LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS") or 1024)
-    LLM_HISTORY_LIMIT = int(os.environ.get("LLM_HISTORY_LIMIT") or 8)
+    LLM_HISTORY_LIMIT = int(os.environ.get("LLM_HISTORY_LIMIT") or 20)
     # Ajan döngüsü sınırları (SD-05/D): model çağrısı sayısı ve toplam süre (saniye).
     AGENT_MAX_TURNS = int(os.environ.get("AGENT_MAX_TURNS") or 5)
     AGENT_TIME_BUDGET_S = float(os.environ.get("AGENT_TIME_BUDGET_S") or 25)
@@ -59,11 +59,12 @@ class Config:
     LOGIN_RATE_LIMIT = os.environ.get("LOGIN_RATE_LIMIT") or "5 per minute;30 per hour"
     REGISTER_RATE_LIMIT = os.environ.get("REGISTER_RATE_LIMIT") or "10 per hour"
     # Müşteri başına günlük soru ve işletme başına günlük token (SD-04/B uygular).
-    GUNLUK_MESAJ_LIMITI = int(os.environ.get("GUNLUK_MESAJ_LIMITI") or 50)
-    GUNLUK_TOKEN_LIMITI = int(os.environ.get("GUNLUK_TOKEN_LIMITI") or 200_000)
+    # Bir soru ortalama 6.000 token tutar: 3 milyon, işletme başına yaklaşık 500 sorudur.
+    GUNLUK_MESAJ_LIMITI = int(os.environ.get("GUNLUK_MESAJ_LIMITI") or 500)
+    GUNLUK_TOKEN_LIMITI = int(os.environ.get("GUNLUK_TOKEN_LIMITI") or 3_000_000)
     TOKEN_UYARI_ORANI = float(os.environ.get("TOKEN_UYARI_ORANI") or 0.8)
     # Sohbet uç noktası (SD-04/B): kullanıcı başına hız ve mesaj uzunluğu.
-    CHAT_RATE_LIMIT = os.environ.get("CHAT_RATE_LIMIT") or "10 per minute"
+    CHAT_RATE_LIMIT = os.environ.get("CHAT_RATE_LIMIT") or "30 per minute"
     MESAJ_UZUNLUK = int(os.environ.get("MESAJ_UZUNLUK") or 1000)
 
 

@@ -12,6 +12,11 @@
   "estimate_price": "Fiyat hesabı",
   "search_knowledge": "Bilgi bankasında arandı",
   "create_ticket": "Destek kaydı",
+  "suggest_products": "Ürünlere bakıldı",
+  "prepare_order": "Sipariş özeti",
+  "cancel_order": "İptal özeti",
+  "confirm_order": "Sipariş oluşturuldu",
+  "confirm_cancel": "Sipariş iptal edildi",
 } %}
 
 {% macro arac_adimlari(ek) -%}
@@ -27,7 +32,8 @@
   {%- endif -%}
 {%- endmacro %}
 
-{% macro tur_kartlari(ek) -%}
+{# onay: düğmeler yalnızca chat.js yüklü sohbet kutusunda çalışır; geçmiş sayfası not gösterir. #}
+{% macro tur_kartlari(ek, onay=false) -%}
   {%- if ek and ek.cards -%}
   <div class="tur-kartlari" data-kartlar>
     {%- for kart in ek.cards %}
@@ -62,6 +68,24 @@
         {%- if kart.total %}<div>Tutar: {{ kart.total }}</div>{% endif -%}
       </div>
       <div class="kart-kaynak">Sipariş kaydından okundu</div>
+    </div>
+      {%- elif kart.type in ("order_draft", "cancel_draft") %}
+    {%- set yeni = kart.type == "order_draft" %}
+    <div class="kart kart-onay">
+      <div class="kart-baslik">{{ ("Sipariş özeti · " ~ kart.summary) if yeni else ("Sipariş iptali · " ~ kart.reference_code) }}</div>
+      <ul class="kart-adimlar">
+        {%- for adim in kart.steps %}<li>{{ adim }}</li>{% endfor -%}
+        {%- if kart.note %}<li>Not: {{ kart.note }}</li>{% endif -%}
+      </ul>
+      <div class="kart-toplam"><span>Toplam</span><strong>{{ kart.total }}</strong></div>
+      {%- if kart.confirmed %}
+      <div class="kart-kaynak">{{ ("Onaylandı: " ~ kart.reference_code) if yeni else "İptal onaylandı" }}</div>
+      {%- elif onay %}
+      {%- if yeni %}<div class="kart-kaynak">Şu an ödeme alınmaz. Ödeme ve teslimatı işletmeyle görüşürsünüz.</div>{% endif %}
+      <button type="button" class="btn btn-sm {{ "btn-primary" if yeni else "btn-outline-danger" }} kart-dugme" data-onay="{{ kart.draft_id }}">{{ "Siparişi onayla" if yeni else "İptali onayla" }}</button>
+      {%- else %}
+      <div class="kart-kaynak">Onaylanmadı. Onaylamak için sohbete devam edin.</div>
+      {%- endif %}
     </div>
       {%- elif kart.type == "ticket" %}
     <div class="kart kart-kayit">

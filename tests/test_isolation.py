@@ -132,6 +132,8 @@ SENARYOLAR = {
     orders.create_order: (
         lambda v: {"customer_id": v["musteri"],
                    "items": [{"product_id": v["urun"], "quantity": 1}]}, None),
+    orders.cancel_customer_order: (
+        lambda v: {"customer_id": v["musteri"], "reference_code": "PL-1"}, None),
     orders.update_order_status: (
         lambda v: {"order_id": v["siparis"], "status": "cancelled"}, None),
     products.list_products: (lambda v: {"include_inactive": True}, []),
@@ -179,7 +181,7 @@ YALNIZCA_EKLEYEN = (products.create_product, knowledge.create_entry,
 YALNIZCA_HESAPLAYAN = (
     pricing.normalize, pricing.ile_lik, pricing.find_product, pricing.product_values,
     pricing.find_rule, pricing.rule_for_values, pricing.rule_parameters, pricing.calculate,
-    pricing_rules.temizle, pricing_rules.taslak, agent_log.arac_adi, reports.group_questions,
+    pricing_rules.temizle, pricing_rules.taslak, pricing.order_summary, agent_log.arac_adi, reports.group_questions,
 )
 
 
