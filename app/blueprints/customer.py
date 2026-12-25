@@ -13,7 +13,13 @@
 - /demo/<slug>: iki örnek işletme sitesi. Sağ alttaki sohbet düğmesi
   static/js/widget.js ile gelir; aynı sunucudan sunuldukları için oturum
   çerezi iframe içinde de çalışır.
+
+Gömülü sohbet sitenin rengini alır: widget.js data-color değerini ?renk=RRGGBB
+olarak geçirir. Yalnızca altı haneli onaltılık renk kabul edilir; üstündeki yazı
+rengi (beyaz ya da koyu) okunurluğa göre seçilir.
 """
+import re
+
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user
 from markupsafe import Markup, escape
@@ -35,6 +41,35 @@ ORNEK_SITELER = {
     "printlab-3d": "demo/printlab.html",
     "kagit-kosesi": "demo/kagit_kosesi.html",
 }
+
+
+_RENK = re.compile(r"[0-9A-Fa-f]{6}")
+VARSAYILAN_MARKA = "C4532A"  # widget.js'teki varsayılan düğme rengiyle aynı
+
+
+def _parlaklik(onaltilik):
+    """WCAG göreli parlaklık (0 siyah, 1 beyaz)."""
+    def kanal(k):
+        k = int(k, 16) / 255
+        return k / 12.92 if k <= 0.03928 else ((k + 0.055) / 1.055) ** 2.4
+    r, g, b = (kanal(onaltilik[i:i + 2]) for i in (0, 2, 4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def marka_rengi(deger):
+    """?renk= değerinden (#RRGGBB ya da RRGGBB) tema; geçersizse varsayılan renk.
+
+    Dönen sözlük: renk (#RRGGBB, büyük harf), yazi (renk zeminindeki yazı rengi),
+    ham (adreste taşınacak RRGGBB; geçersizse None).
+    """
+    ham = (deger or "").strip().lstrip("#")
+    if not _RENK.fullmatch(ham):
+        ham = None
+    renk = (ham or VARSAYILAN_MARKA).upper()
+    # Beyaz yazı en az 4.5:1 tutuyorsa beyaz, yoksa koyu yazı.
+    beyaz_karsitlik = 1.05 / (_parlaklik(renk) + 0.05)
+    yazi = "#FFFFFF" if beyaz_karsitlik >= 4.5 else "#16181D"
+    return {"renk": "#" + renk, "yazi": yazi, "ham": ham.upper() if ham else None}
 
 
 def embed_kodu(slug):
@@ -149,6 +184,7 @@ def my_tickets():
 )
 def embed(slug):
     isletme = _isletme(slug)
+    marka = marka_rengi(request.args.get("renk"))
     form = None
     if not current_user.is_authenticated:
         form = LoginForm()
@@ -156,10 +192,10 @@ def embed(slug):
             user = authenticate(form.username.data, form.password.data)
             if user is not None:
                 login_user(user)
-                return redirect(url_for("customer.embed", slug=isletme.slug))
+                return redirect(url_for("customer.embed", slug=isletme.slug, renk=marka["ham"]))
             flash(GIRIS_HATASI, "danger")
     return render_template("customer/embed.html", isletme=isletme, form=form,
-                           oneriler=_oneriler(isletme))
+                           oneriler=_oneriler(isletme), marka=marka)
 
 
 @bp.get("/b/<slug>/deneme")

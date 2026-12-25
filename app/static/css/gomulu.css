@@ -1,0 +1,164 @@
+/*
+ * Gömülü sohbet (/b/<slug>/embed): sitenin içinde açılan pencere.
+ * Açık zemin, üstte sitenin renginde şerit, gölgeli balonlar, hap biçiminde mesaj kutusu.
+ * Tek girdi --marka (sitenin rengi, sunucuda doğrulanır) ve --marka-yazi (üstündeki yazı);
+ * diğer tonlar color-mix ile ondan türetilir. app.css'in değişkenleri burada açık temaya çevrilir,
+ * böylece araç satırları, kartlar ve düğmeler de aynı temayı alır.
+ */
+body.gomulu {
+  --marka: #C4532A;
+  --marka-yazi: #FFFFFF;
+  --marka-yumusak: color-mix(in srgb, var(--marka) 12%, #FFFFFF);
+  --marka-cizgi: color-mix(in srgb, var(--marka) 28%, #FFFFFF);
+  --marka-koyu: color-mix(in srgb, var(--marka) 82%, #000000);
+
+  --sd-bg: #F4F5F7;
+  --sd-yuzey: #FFFFFF;
+  --sd-yuzey-2: #F1F2F4;
+  --sd-metin: #16181D;
+  --sd-soluk: #5D6270;
+  --sd-soluk-koyu: #4A4F5C;
+  --sd-cizgi: #E3E5EA;
+  --sd-fis: #F6F7F9;
+  --sd-ana: var(--marka);
+  --sd-ana-koyu: var(--marka-koyu);
+  --sd-ana-yumusak: var(--marka-yumusak);
+  --sd-ikinci: #1F7A4D;
+  --sd-hata: #B42318;
+  --sd-koyu-yazi: var(--marka-yazi);
+
+  --bs-body-bg: var(--sd-bg);
+  --bs-body-bg-rgb: 244, 245, 247;
+  --bs-body-color: var(--sd-metin);
+  --bs-body-color-rgb: 22, 24, 29;
+  --bs-emphasis-color: var(--sd-metin);
+  --bs-secondary-color: var(--sd-soluk);
+  --bs-secondary-bg: var(--sd-yuzey-2);
+  --bs-tertiary-bg: var(--sd-yuzey-2);
+  --bs-border-color: var(--sd-cizgi);
+  --bs-border-color-translucent: var(--sd-cizgi);
+  --bs-primary: var(--marka);
+  --bs-link-color: var(--marka-koyu);
+  --bs-link-hover-color: var(--marka);
+  --bs-danger-bg-subtle: #FEF3F2;
+  --bs-danger-border-subtle: #FECDCA;
+  --bs-danger-text-emphasis: #912018;
+  --bs-success-bg-subtle: #ECFDF3;
+  --bs-success-border-subtle: #ABEFC6;
+  --bs-success-text-emphasis: #085D3A;
+  --bs-info-bg-subtle: var(--marka-yumusak);
+  --bs-info-border-subtle: var(--marka-cizgi);
+  --bs-info-text-emphasis: var(--sd-metin);
+  --bs-warning-bg-subtle: #FFFAEB;
+  --bs-warning-border-subtle: #FEDF89;
+  --bs-warning-text-emphasis: #93370D;
+  --bs-secondary-bg-subtle: var(--sd-yuzey-2);
+  --bs-secondary-text-emphasis: var(--sd-metin);
+
+  color-scheme: light;
+  background: var(--sd-bg);
+  font-family: var(--sd-font-metin);
+}
+
+/* --- Üst şerit: sitenin renginde, baş harf avatarı, ad, çevrimiçi noktası, kapatma --- */
+body.gomulu .sohbet { background: var(--sd-bg); }
+body.gomulu .sohbet .card-header,
+.gomulu-ust {
+  display: flex; align-items: center; gap: .7rem; padding: .85rem 1rem;
+  background: var(--marka); color: var(--marka-yazi); border: 0;
+}
+body.gomulu .sohbet .card-header .fw-semibold,
+.gomulu-ad { font-weight: 600; font-size: .98rem; line-height: 1.2; color: var(--marka-yazi); }
+body.gomulu .sohbet .card-header .small,
+.gomulu-alt { display: flex; align-items: center; gap: .35rem; font-size: .76rem; line-height: 1.3;
+              color: color-mix(in srgb, var(--marka-yazi) 78%, transparent) !important; }
+body.gomulu .sohbet .card-header .small::before,
+.gomulu-alt::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: #3DDC84;
+                      box-shadow: 0 0 0 2px color-mix(in srgb, var(--marka-yazi) 25%, transparent); }
+.gomulu-avatar {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.35rem; height: 2.35rem; border-radius: 50%;
+  background: color-mix(in srgb, var(--marka-yazi) 18%, transparent); color: var(--marka-yazi);
+  font-weight: 700; font-size: 1.05rem; text-transform: uppercase;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--marka-yazi) 35%, transparent);
+}
+.gomulu-kapat {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.1rem; height: 2.1rem; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--marka-yazi); cursor: pointer; transition: background .15s ease;
+}
+.gomulu-kapat[hidden] { display: none; }
+.gomulu-kapat:hover { background: color-mix(in srgb, var(--marka-yazi) 16%, transparent); }
+.gomulu-kapat:focus-visible { outline: 2px solid var(--marka-yazi); outline-offset: 1px; }
+body.gomulu .sohbet .card-header .btn-outline-secondary {
+  --bs-btn-color: var(--marka-yazi); --bs-btn-border-color: color-mix(in srgb, var(--marka-yazi) 45%, transparent);
+  --bs-btn-hover-color: var(--marka-yazi); --bs-btn-hover-bg: color-mix(in srgb, var(--marka-yazi) 16%, transparent);
+  --bs-btn-hover-border-color: var(--marka-yazi); --bs-btn-border-radius: 99px; --bs-btn-font-size: .75rem;
+}
+
+/* --- Konuşma alanı: gölgeli balonlar --- */
+body.gomulu .sohbet-mesajlar { padding: 1rem .9rem; gap: .7rem; background: var(--sd-bg);
+                               scrollbar-color: #C5C8D0 transparent; }
+body.gomulu .mesaj { font-size: .93rem; line-height: 1.5; border-radius: 18px; animation: gomulu-balon .22s ease both; }
+body.gomulu .mesaj-asistan { background: #FFFFFF; color: var(--sd-metin); border-bottom-left-radius: 6px;
+                             box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 14px rgba(16,24,40,.07); }
+body.gomulu .mesaj-musteri { background: var(--marka); color: var(--marka-yazi); border-bottom-right-radius: 6px;
+                             box-shadow: 0 4px 14px color-mix(in srgb, var(--marka) 28%, transparent); }
+body.gomulu .kart { background: #FFFFFF; border: 1px solid var(--sd-cizgi);
+                    box-shadow: 0 1px 2px rgba(16,24,40,.05); border-radius: 14px; }
+body.gomulu .arac-satiri { background: var(--marka-yumusak); color: var(--sd-metin); border-radius: 99px;
+                           --arac-renk: var(--marka-koyu); }
+body.gomulu .arac-etiket { color: var(--marka-yazi); background: var(--marka); }
+body.gomulu .sohbet-oneriler .btn {
+  --bs-btn-bg: #FFFFFF; --bs-btn-color: var(--sd-metin); --bs-btn-border-color: var(--marka-cizgi);
+  --bs-btn-hover-bg: var(--marka-yumusak); --bs-btn-hover-color: var(--sd-metin); --bs-btn-hover-border-color: var(--marka);
+  --bs-btn-border-radius: 99px; --bs-btn-font-size: .82rem; --bs-btn-padding-x: .85rem;
+}
+
+/* "Yazıyor…": metin ekran okuyucuya kalır (aria-label), görünen üç yanıp sönen nokta. */
+body.gomulu .mesaj-yaziyor {
+  position: relative; width: 4.2rem; min-height: 2.5rem; color: transparent; overflow: hidden;
+  background-image: radial-gradient(circle, var(--sd-soluk) 45%, transparent 50%),
+                    radial-gradient(circle, var(--sd-soluk) 45%, transparent 50%),
+                    radial-gradient(circle, var(--sd-soluk) 45%, transparent 50%);
+  background-color: #FFFFFF; background-repeat: no-repeat; background-size: .45rem .45rem;
+  background-position: 1rem 50%, 1.8rem 50%, 2.6rem 50%;
+  animation: gomulu-nokta 1s ease-in-out infinite;
+}
+
+/* --- Alt kısım: hap biçiminde mesaj kutusu, yuvarlak gönder düğmesi --- */
+body.gomulu .sohbet .card-footer { padding: .7rem .8rem .85rem; background: var(--sd-bg); border-top: 0; }
+body.gomulu [data-sohbet-alanlar] {
+  align-items: center; padding: .3rem .3rem .3rem .95rem; background: #FFFFFF; border-radius: 99px;
+  border: 1.5px solid var(--sd-cizgi); box-shadow: 0 2px 10px rgba(16,24,40,.06); transition: border-color .15s ease, box-shadow .15s ease;
+}
+body.gomulu [data-sohbet-alanlar]:focus-within { border-color: var(--marka);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--marka) 18%, transparent); }
+body.gomulu [data-sohbet-girdi] { padding: .4rem 0; border: 0; background: transparent; box-shadow: none !important;
+                                   font-size: .93rem; caret-color: var(--marka); }
+body.gomulu [data-sohbet-girdi]::placeholder { color: #8A8F9C; }
+.gomulu-gonder {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.35rem; height: 2.35rem; padding: 0 !important; border-radius: 50% !important;
+  --bs-btn-bg: var(--marka); --bs-btn-border-color: var(--marka); --bs-btn-color: var(--marka-yazi);
+  --bs-btn-hover-bg: var(--marka-koyu); --bs-btn-hover-border-color: var(--marka-koyu); --bs-btn-hover-color: var(--marka-yazi);
+  --bs-btn-active-bg: var(--marka-koyu); --bs-btn-active-border-color: var(--marka-koyu); --bs-btn-active-color: var(--marka-yazi);
+  --bs-btn-disabled-bg: #C5C8D0; --bs-btn-disabled-border-color: #C5C8D0; --bs-btn-disabled-color: #FFFFFF;
+  transition: transform .12s ease, background-color .15s ease;
+}
+.gomulu-gonder:active { transform: scale(.92); }
+
+/* --- Giriş formu (girişsiz açılınca) --- */
+.gomulu-giris { padding: 1.25rem 1.1rem; }
+.gomulu-giris .form-control { border-radius: 12px; border-color: var(--sd-cizgi); background: #FFFFFF; color: var(--sd-metin); }
+.gomulu-giris .form-control:focus { border-color: var(--marka);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--marka) 18%, transparent); }
+.gomulu-giris .btn-primary { --bs-btn-border-radius: 99px; --bs-btn-padding-y: .55rem;
+  --bs-btn-bg: var(--marka); --bs-btn-border-color: var(--marka); --bs-btn-color: var(--marka-yazi);
+  --bs-btn-hover-bg: var(--marka-koyu); --bs-btn-hover-border-color: var(--marka-koyu); --bs-btn-hover-color: var(--marka-yazi); }
+
+@keyframes gomulu-balon { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes gomulu-nokta { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  body.gomulu .mesaj, body.gomulu .mesaj-yaziyor { animation: none; }
+}
