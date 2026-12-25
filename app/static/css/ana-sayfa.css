@@ -15,6 +15,26 @@
 .ornek-sohbet { display: flex; flex-direction: column; gap: .85rem; padding: clamp(1.1rem, 2.4vw, 1.75rem); background: var(--sd-yuzey); border-radius: 18px; }
 .ornek-sohbet-bas { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; margin-bottom: .4rem; }
 .ornek-sohbet .tur-kartlari { width: 100%; }
+/* Örnek sohbet yazma efekti (ornek-sohbet.js): öğeler sırayla belirir, mesajlar harf harf yazılır. */
+.ornek-tekrar { margin-left: auto; font-size: .8125rem; color: var(--sd-soluk); text-decoration: none; }
+.ornek-tekrar:hover, .ornek-tekrar:focus-visible { color: var(--sd-ana); }
+.ornek-hazir > :not(.ornek-sohbet-bas) { display: none; }
+.ornek-hazir > .ornek-gorunur { display: flex; animation: ornek-belir .35s ease both; }
+.ornek-hazir > .mesaj.ornek-gorunur { display: block; }
+.ornek-yaziliyor::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 2px;
+                          vertical-align: -.15em; background: currentColor; animation: ornek-imlec .8s steps(1) infinite; }
+/* Asistan "yazıyor": balonda yanıp sönen üç nokta. */
+.ornek-noktalar { min-width: 4.2rem; min-height: 2.4rem;
+                  background-image: radial-gradient(circle, var(--sd-soluk) 45%, transparent 50%),
+                                    radial-gradient(circle, var(--sd-soluk) 45%, transparent 50%),
+                                    radial-gradient(circle, var(--sd-soluk) 45%, transparent 50%);
+                  background-repeat: no-repeat; background-size: .5rem .5rem;
+                  background-position: 1rem 50%, 1.85rem 50%, 2.7rem 50%;
+                  animation: ornek-nokta 1s ease-in-out infinite; }
+@keyframes ornek-belir { from { opacity: 0; transform: translateY(.4rem); } to { opacity: 1; transform: none; } }
+@keyframes ornek-imlec { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ornek-hazir > * { animation: none; } }
+@keyframes ornek-nokta { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 .ornek-hesap > div { display: flex; justify-content: space-between; gap: 1rem; padding: .2rem 0; color: var(--sd-soluk-koyu); }
 .ornek-hesap > div:last-child { margin-top: .35rem; padding-top: .5rem; border-top: 1px solid var(--sd-cizgi); font-size: 1rem; color: var(--sd-metin); }
 .olcum-satiri { margin: -1.25rem 0 0; font-size: .9rem; color: var(--sd-soluk); }
