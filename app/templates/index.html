@@ -20,10 +20,11 @@
       </div>
     </div>
     {# İki soruluk örnek: fiyat hesabı (_nasil_calisir.html ile aynı demo değerleri) ve sipariş durumu. #}
-    <div class="ornek-sohbet">
+    <div class="ornek-sohbet" data-ornek-sohbet>
       <div class="ornek-sohbet-bas">
         <h2 class="h6 mb-0">Örnek sohbet</h2>
         <span class="small text-body-secondary">PrintLab 3D · demo verisi</span>
+        <button type="button" class="btn btn-link btn-sm p-0 ornek-tekrar d-none" data-ornek-tekrar>Tekrar oynat</button>
       </div>
       <div class="mesaj mesaj-musteri">200 gram, 3 saatlik PLA baskı kaça olur?</div>
       <div class="tur-kartlari">
@@ -83,4 +84,5 @@
 {% endblock %}
 {% block scripts %}
   <script src="{{ url_for('static', filename='js/akis.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ornek-sohbet.js') }}"></script>
 {% endblock %}
