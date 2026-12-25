@@ -65,6 +65,9 @@ class Config:
     TOKEN_UYARI_ORANI = float(os.environ.get("TOKEN_UYARI_ORANI") or 0.8)
     # Sohbet uç noktası (SD-04/B): kullanıcı başına hız ve mesaj uzunluğu.
     CHAT_RATE_LIMIT = os.environ.get("CHAT_RATE_LIMIT") or "30 per minute"
+    # Dış API (docs/api.md): anahtar başına hız ve günlük istek; token kotası sohbetle ortaktır.
+    API_RATE_LIMIT = os.environ.get("API_RATE_LIMIT") or "30 per minute"
+    API_GUNLUK_ISTEK_LIMITI = int(os.environ.get("API_GUNLUK_ISTEK_LIMITI") or 200)
     MESAJ_UZUNLUK = int(os.environ.get("MESAJ_UZUNLUK") or 1000)
 
 

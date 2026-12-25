@@ -34,6 +34,7 @@ def create_app(config_object=None):
     from .blueprints.customer import bp as customer_bp
     from .blueprints.main import bp as main_bp
     from .blueprints.owner_agent import bp as owner_agent_bp
+    from .blueprints.owner_api_keys import bp as owner_api_keys_bp
     from .blueprints.owner_business import bp as owner_business_bp
     from .blueprints.owner_conversations import bp as owner_conversations_bp
     from .blueprints.owner_embed import bp as owner_embed_bp
@@ -42,6 +43,7 @@ def create_app(config_object=None):
     from .blueprints.owner_pricing import bp as owner_pricing_bp
     from .blueprints.owner_tickets import bp as owner_tickets_bp
     from .blueprints.owner_products import bp as owner_products_bp
+    from .blueprints.public_api import bp as public_api_bp
     from .cli import register_cli
     from .blueprints.owner_orders import bp as owner_orders_bp
     from .errors import register_error_handlers
@@ -62,6 +64,8 @@ def create_app(config_object=None):
     app.register_blueprint(owner_pricing_bp)
     app.register_blueprint(owner_tickets_bp)
     app.register_blueprint(owner_conversations_bp)
+    app.register_blueprint(owner_api_keys_bp)
+    app.register_blueprint(public_api_bp)
     app.add_template_filter(tl)
     app.add_template_filter(saat)
     register_error_handlers(app)

@@ -45,12 +45,12 @@ log = logging.getLogger(__name__)
 
 _BILET_ONERISI = " İsterseniz sizin için bir destek kaydı açabilirim; işletme size dönüş yapar."
 _ILETISIM_ONERISI = " Lütfen işletmeyle doğrudan iletişime geçin."
-_HATA = "Bu isteği şu an tamamlayamadım."
-_DONGU = "Bu isteği otomatik olarak çözemedim."
-_SURE = "Cevabı hazırlamak beklenenden uzun sürdü, işlemi durdurdum."
-_BOS = "Bu soruya şu an cevap veremiyorum."
+HATA = "Bu isteği şu an tamamlayamadım."
+DONGU = "Bu isteği otomatik olarak çözemedim."
+SURE = "Cevabı hazırlamak beklenenden uzun sürdü, işlemi durdurdum."
+BOS = "Bu soruya şu an cevap veremiyorum."
 # Döngünün durduğu durumlarda müşteriye giden metinler; rapor (SD-11/D) bunları "hata" sayar.
-GUVENLI_MESAJLAR = (_HATA, _DONGU, _SURE, _BOS)
+GUVENLI_MESAJLAR = (HATA, DONGU, SURE, BOS)
 
 _DUZELTME_NOTU = (
     "(Sistem notu, müşteri yazmadı) Destek kaydı açtığını ya da talebi ilettiğini "
@@ -121,6 +121,12 @@ def kayit_iddiasi_var_mi(metin):
     return bool(_KAYIT_IDDIASI.search(metin) or _ILETIM_IDDIASI.search(metin))
 
 
+def siparis_iddiasi_var_mi(metin):
+    """Metin, yapılmış bir sipariş ya da iptal iddia ediyor mu? Veritabanına bakmaz."""
+    metin = _kucult(metin)
+    return bool(_IPTAL_IDDIASI.search(metin) or _SIPARIS_IDDIASI.search(metin))
+
+
 def yanlis_siparis_iddiasi_mi(metin, *, business_id, customer_id, sorgulandi):
     """Metin, veritabanının doğrulamadığı bir sipariş ya da iptal iddia ediyor mu?
 
@@ -139,7 +145,7 @@ def yanlis_siparis_iddiasi_mi(metin, *, business_id, customer_id, sorgulandi):
     return not sorgulandi and not any(k in musterinin for k in kodlar)
 
 
-def _guvenli_mesaj(business, ana_metin):
+def guvenli_mesaj(business, ana_metin):
     acik = {arac.name for arac in registry.enabled_tools(business)}
     return ana_metin + (_BILET_ONERISI if "create_ticket" in acik else _ILETISIM_ONERISI)
 
@@ -253,14 +259,14 @@ def run_agent(business, customer, conversation, message):
     def dur(neden, metin):
         log.warning("Ajan durdu: %s (işletme %s, konuşma %s)", neden, business.id,
                     conversation.id)
-        metin = _guvenli_mesaj(business, metin)
+        metin = guvenli_mesaj(business, metin)
         kayit.son(metin)
         db.session.flush()
         return metin, kullanilan
 
     for _tur in range(en_cok_tur):
         if time.monotonic() - baslangic > butce:
-            return dur("sure", _SURE)
+            return dur("sure", SURE)
         try:
             cevap = istemci.complete(system=sistem, messages=mesajlar, tools=araclar)
         except llm.LLMResponseError:
@@ -277,10 +283,10 @@ def run_agent(business, customer, conversation, message):
         if not cevap.tool_calls:
             metin = cevap.text.strip()
             if not metin:
-                return dur("bos_cevap", _BOS)
+                return dur("bos_cevap", BOS)
             if not kayit_acildi and not onceden_kayit_var and kayit_iddiasi_var_mi(metin):
                 if uyarildi:
-                    return dur("dogrulanmamis_kayit", _HATA)
+                    return dur("dogrulanmamis_kayit", HATA)
                 uyarildi = True
                 log.warning("Model aracı çağırmadan kayıt açtığını söyledi (konuşma %s)",
                             konusma_id)
@@ -296,7 +302,7 @@ def run_agent(business, customer, conversation, message):
                     db.session.flush()
                     return _ONAY_BEKLIYOR[bekleyen], kullanilan
                 if uyarildi:
-                    return dur("dogrulanmamis_siparis", _HATA)
+                    return dur("dogrulanmamis_siparis", HATA)
                 uyarildi = True
                 mesajlar += [cevap.message, llm.system_note(_SIPARIS_NOTU)]
                 continue
@@ -308,7 +314,7 @@ def run_agent(business, customer, conversation, message):
         for cagri in cevap.tool_calls:
             anahtar = _anahtar(cagri)
             if anahtar in gorulen:
-                return dur("tekrar_eden_arac", _DONGU)
+                return dur("tekrar_eden_arac", DONGU)
             gorulen.add(anahtar)
             arac_baslangic = time.monotonic()
             sonuc = registry.execute(cagri.name, cagri.args, business=business,
@@ -327,7 +333,7 @@ def run_agent(business, customer, conversation, message):
             if not sonuc["ok"]:
                 hata_sayisi += 1
                 if hata_sayisi > 1:
-                    return dur("arac_hatasi", _HATA)
+                    return dur("arac_hatasi", HATA)
             mesajlar.append(llm.tool_result_message(cagri, sonuc))
 
-    return dur("tur_siniri", _DONGU)
+    return dur("tur_siniri", DONGU)

@@ -28,8 +28,8 @@ MESAJLAR = {
 }
 _GENEL = "İstek işlenemedi."
 _CSRF = "Oturum doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin."
-# Anthropic ve OpenRouter (sk-...) ile Google (AIza...) anahtar kalıpları.
-_ANAHTAR = re.compile(r"sk-(?:ant|or)-[A-Za-z0-9_-]+|AIza[A-Za-z0-9_-]{20,}")
+# Anthropic ve OpenRouter (sk-...), Google (AIza...) ve kendi API anahtarımız (sda_...).
+_ANAHTAR = re.compile(r"sk-(?:ant|or)-[A-Za-z0-9_-]+|AIza[A-Za-z0-9_-]{20,}|sda_[A-Za-z0-9_-]{20,}")
 _GIZLI_AYARLAR = ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "LLM_API_KEY", "SECRET_KEY")
 _MASKE = "[gizlendi]"
 

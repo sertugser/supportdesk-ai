@@ -41,18 +41,20 @@ app/
 ├── __init__.py          # create_app(): eklentiler, blueprint'ler, hata ve güvenlik başlıkları
 ├── config.py            # tüm ayarlar ortam değişkenlerinden (.env)
 ├── extensions.py        # db, login_manager, csrf, limiter; SQLite PRAGMA foreign_keys=ON
-├── models/              # 14 tablo, docs/db-schema.md
+├── models/              # 16 tablo, docs/db-schema.md
 ├── blueprints/
 │   ├── auth.py          # kayıt, giriş, çıkış
 │   ├── main.py          # ana sayfa, /health, /me
 │   ├── customer.py      # /b/<slug>, /b/<slug>/embed, /me/orders, /me/chats, /me/tickets, /demo/<slug>
 │   ├── chat.py          # POST /api/b/<slug>/chat, /confirm (sipariş ve iptal onayı), /feedback
+│   ├── public_api.py    # POST /api/v1/ask, API anahtarıyla (docs/api.md)
 │   └── owner_*.py       # işletme paneli
 ├── services/            # veriye erişimin tek yolu; her fonksiyon kimlik parametresi ister
 ├── agent/
 │   ├── llm.py           # sağlayıcıdan bağımsız istemci (anthropic, gemini, openai uyumlu)
 │   ├── prompt.py        # sabit çekirdek talimat + etiketli işletme veri bloğu, PROMPT_VERSION
 │   ├── loop.py          # run_agent(): araç döngüsü ve güvenlik sınırları
+│   ├── public.py        # API soruları: müşterisiz, yalnızca genel araçlar
 │   ├── draft.py         # destek kaydına yanıt taslağı; araçsız, göndermez
 │   └── tools/           # registry + get_order_status, estimate_price, search_knowledge, create_ticket,
 │                        # suggest_products, prepare_order, cancel_order
@@ -124,6 +126,7 @@ Ayrım tek bir yere güvenmez; katmanlıdır:
 | Kötüye kullanım | Giriş/kayıt/sohbet hız sınırı, müşteri başına günlük mesaj ve işletme başına günlük token limiti |
 | Hata ve log | Kullanıcıya sade mesaj; log'da ayrıntı, ama anahtar, şifre ve mesaj içeriği yok |
 | Anahtarlar | Yalnızca `.env`; repoda `.env.example` |
+| Dış API anahtarları | Veritabanında yalnızca özet; bir kez gösterilir, iptal edilebilir, anahtar başına limit ([api.md](api.md)) |
 | Prompt injection | Savunma talimata değil kod sınırlarına dayanır: kimlik sunucudan, şema doğrulama, kapalı araç listesi, veri blokları. 15 saldırı senaryosu ve sınırlar: [security.md](security.md) |
 
 ## Gömülebilir sohbet

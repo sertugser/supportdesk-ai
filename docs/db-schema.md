@@ -40,6 +40,8 @@ erDiagram
     users ||--o{ tickets : "müşteri"
     tickets ||--o{ ticket_replies : ""
     messages ||--o| feedback : ""
+    businesses ||--o{ api_keys : ""
+    api_keys ||--o{ api_requests : ""
 
     users {
         int id PK
@@ -179,6 +181,23 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
+    api_keys {
+        int id PK
+        int business_id FK
+        string name
+        string prefix
+        string key_hash UK
+        datetime revoked_at "boşsa etkin"
+        datetime created_at
+    }
+    api_requests {
+        int id PK
+        int business_id FK
+        int api_key_id FK
+        int input_tokens
+        int output_tokens
+        datetime created_at
+    }
     eval_runs {
         int id PK
         string model_name
@@ -259,6 +278,11 @@ SSS ve işletme bilgileri; `search_knowledge` aracı yalnızca ilgili işletmeni
 ### `feedback`
 Her ajan cevabına olumlu (`1`) ya da olumsuz (`-1`) oy. `message_id` benzersiz: tekrar oy verilirse kayıt güncellenir (SD-11/C).
 
+### `api_keys`, `api_requests`
+- `key_hash` anahtarın SHA-256 özetidir; düz anahtar saklanmaz. `prefix` panelde tanımak için ilk 12 karakterdir. İptal edilen anahtar silinmez, `revoked_at` dolar.
+- `api_requests` günlük istek ve token sayacıdır; soru ve cevap metni tutulmaz.
+- Eski bir veritabanına `python run.py` ya da `flask init-db` ile eklenir, var olan veriye dokunulmaz.
+
 ### `eval_runs`
 Değerlendirme çalıştırıcısının (SD-14/B) sonuçları: model adı, talimat sürümü, tekrar sayısı, özet metrikler ve senaryo bazlı sonuçlar (JSON).
 
@@ -277,6 +301,8 @@ Değerlendirme çalıştırıcısının (SD-14/B) sonuçları: model adı, talim
 | `conversations` | `INDEX(business_id, customer_id)`, `UNIQUE(id, business_id)` |
 | `messages` | FK `(conversation_id, business_id)` → `conversations(id, business_id)`, `INDEX(business_id, created_at)`, `UNIQUE(id, business_id)` |
 | `tickets` | `UNIQUE(business_id, reference_code)`, `UNIQUE(conversation_id)`, FK `(conversation_id, business_id)` → `conversations(id, business_id)` |
+| `api_keys` | `UNIQUE(key_hash)`, `INDEX(business_id)`, `UNIQUE(id, business_id)` |
+| `api_requests` | FK `(api_key_id, business_id)` → `api_keys(id, business_id)`, `INDEX(api_key_id, created_at)`, `INDEX(business_id, created_at)` |
 | `feedback` | `UNIQUE(message_id)`, FK `(message_id, business_id)` → `messages(id, business_id)` |
 
 Ek `CHECK` kuralları: tutarlar ve miktarlar negatif olamaz; `role`, `status`, `rule_type`, `priority` yalnızca listelenen değerleri alır; `rating` yalnızca `1` veya `-1`.

@@ -33,7 +33,7 @@ jobs:
       - name: flask init-db boş veritabanını kuruyor
         run: |
           flask init-db
-          python -c "import sqlite3; c = sqlite3.connect('instance/supportdesk.db'); n = c.execute(\"select count(*) from sqlite_master where type='table'\").fetchone()[0]; print(n, 'tablo'); assert n == 14"
+          python -c "import sqlite3; c = sqlite3.connect('instance/supportdesk.db'); n = c.execute(\"select count(*) from sqlite_master where type='table'\").fetchone()[0]; print(n, 'tablo'); assert n == 16"
 
       - name: Demo verisi kuruluyor (seed --reset, iki kez)
         run: |

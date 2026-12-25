@@ -274,7 +274,7 @@ PANEL_BASLIKLARI = {
     "/owner/knowledge": "Bilgi ve SSS", "/owner/conversations": "Konuşmalar", "/owner/tickets": "Destek kayıtları",
     "/owner/conversations/unanswered": "Cevaplanamayan sorular",
     "/owner/conversations/feedback": "Beğenilmeyen cevaplar", "/owner/embed": "Sitene ekle",
-    "/owner/agent": "Asistan ayarları"}
+    "/owner/agent": "Asistan ayarları", "/owner/api-keys": "API anahtarları"}
 
 
 def test_panel_sayfa_basligi_ortak_duzende(giris, kullanicilar):

@@ -16,8 +16,9 @@ from flask import g
 
 from app.agent.tools import create_ticket
 from app.extensions import db
-from app.models import (Business, Conversation, KnowledgeEntry, Message, Order,
+from app.models import (ApiKey, Business, Conversation, KnowledgeEntry, Message, Order,
                         OrderStatusHistory, PricingRule, Product, Ticket, TicketReply, User)
+from app.services import api_keys
 from scripts.seed import seed
 
 DEMO_SIFRESI = "demo12345"  # docs/demo-accounts.md: yalnızca demo verisi için
@@ -51,6 +52,7 @@ ISTEKLER = [
      {"content": "Ele geçirildi"}),
     ("owner_tickets.draft", "POST", "/owner/tickets/{id}/draft", Ticket, {"decision": ""}),
     ("owner_conversations.detail", "GET", "/owner/conversations/{id}", Conversation, None),
+    ("owner_api_keys.revoke", "POST", "/owner/api-keys/{id}/revoke", ApiKey, {}),
 ]
 YONLER = [("printlab", "kagitkosesi"), ("kagitkosesi", "printlab")]  # (saldıran, hedef)
 
@@ -73,6 +75,7 @@ def demo(app):
                                   business_id=isletme.id, customer_id=ayse.id,
                                   conversation_id=konusma.id)
         assert sonuc["ok"], sonuc
+        api_keys.create_key(business_id=isletme.id, name="Site")
     return {ad: db.session.query(Business.id).filter_by(slug=slug).scalar()
             for ad, slug in ISLETMELER.items()}
 
@@ -97,7 +100,7 @@ def _isletme_verisi(isletme_id):
     siparisler = [i for (i,) in db.session.query(Order.id).filter_by(business_id=isletme_id)]
     sorgular = [db.session.query(m).filter_by(business_id=isletme_id)
                 for m in (Product, PricingRule, KnowledgeEntry, Order, Ticket, TicketReply,
-                          Conversation, Message)]
+                          Conversation, Message, ApiKey)]
     sorgular.append(db.session.query(OrderStatusHistory)
                     .filter(OrderStatusHistory.order_id.in_(siparisler)))
     return [[{s.name: getattr(k, s.name) for s in k.__table__.columns}

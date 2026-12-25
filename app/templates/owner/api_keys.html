@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_form_alani.html" import alan %}
+{% block title %}API anahtarları · SupportDesk AI{% endblock %}
+{% block content %}
+  <header class="sayfa-basligi">
+    <div class="sayfa-basligi-metin">
+      <h1>API anahtarları</h1>
+      <p>Kendi siteniz ya da uygulamanız, asistanınıza bu anahtarla soru sorar. Yalnızca genel soruları cevaplar: SSS, ürün ve fiyat. Sipariş işlemleri müşteri girişi istediği için sohbette kalır.</p>
+    </div>
+  </header>
+
+  {% if yeni %}
+    <div class="card card-body mb-4" role="status">
+      <h2 class="h5">Yeni anahtarınız</h2>
+      <p class="small mb-2"><strong>Şimdi kopyalayın.</strong> Bu anahtar bir daha gösterilmez; kaybederseniz iptal edip yenisini oluşturun.</p>
+      <div class="input-group">
+        <input class="form-control font-monospace" id="yeni-anahtar" value="{{ yeni }}" readonly autocomplete="off" aria-label="Yeni API anahtarı">
+        <button class="btn btn-primary" type="button" data-kopyala="#yeni-anahtar">Kopyala</button>
+      </div>
+      <div class="small mt-2" data-kopyala-sonuc aria-live="polite"></div>
+    </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('owner_api_keys.create') }}" novalidate class="card card-body mb-4">
+    {{ form.hidden_tag() }}
+    {{ alan(form.name, maxlength=60, placeholder="ör. Web sitem") }}
+    <div>{{ form.submit(class="btn btn-primary") }}</div>
+  </form>
+
+  {% if not anahtarlar %}
+    <div class="bos-durum">Henüz anahtar oluşturmadınız.</div>
+  {% else %}
+    <div class="tablo-kart"><div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr><th>Ad</th><th>Anahtar</th><th>Bugün</th><th>Son kullanım</th><th>Durum</th><th class="text-end">İşlem</th></tr>
+        </thead>
+        <tbody>
+          {% for satir in anahtarlar %}
+            {% set k = satir.key %}
+            <tr{% if k.revoked_at %} class="text-body-secondary"{% endif %}>
+              <td>{{ k.name }}</td>
+              <td class="nowrap"><code>{{ k.prefix }}…</code></td>
+              <td class="nowrap">{{ satir.today }} / {{ gunluk }}</td>
+              <td class="nowrap">{{ satir.last_used | saat if satir.last_used else "Hiç" }}</td>
+              <td>
+                {% if k.revoked_at %}<span class="durum-rozet rozet-notr">İptal edildi</span>
+                {% else %}<span class="durum-rozet rozet-yesil">Etkin</span>{% endif %}
+              </td>
+              <td class="text-end nowrap">
+                {% if not k.revoked_at %}
+                  <form method="post" class="d-inline" action="{{ url_for('owner_api_keys.revoke', key_id=k.id) }}"
+                        onsubmit="return confirm('Bu anahtar iptal edilsin mi? Anahtarı kullanan site hemen çalışmaz olur ve bu işlem geri alınamaz.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">İptal et</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  {% endif %}
+
+  <div class="card card-body mt-4">
+    <h2 class="h5">Nasıl kullanılır?</h2>
+    <p class="small text-body-secondary">İsteği sitenizin sunucusundan gönderin. Anahtarı sayfanın HTML ya da JavaScript koduna koymayın; orada herkes görebilir.</p>
+    <pre class="small mb-0"><code>curl -X POST {{ adres }} \
+  -H "Authorization: Bearer ANAHTARINIZ" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Teslim süresi ne kadar?"}'</code></pre>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/kopyala.js') }}"></script>
+{% endblock %}
