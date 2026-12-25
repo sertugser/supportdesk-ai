@@ -414,7 +414,27 @@ def test_duzeltme_notu_gecmis_kesitini_baslatmaz():
     tur = [soru, {"role": "assistant", "content": "Kaydınız açıldı."},
            llm.system_note("not"), {"role": "assistant", "content": "x"}]
     eski = [llm.user_message("eski"), {"role": "assistant", "content": "e"}] * 3
-    kesit = llm.recent_messages(eski + tur, 4)
-    assert kesit[0] == soru  # müşterinin asıl sorusu modele gider
+    assert llm.recent_messages(eski + tur, 1) == tur  # müşterinin asıl sorusu modele gider
     assert llm.recent_messages(eski + [llm.user_message("a"), llm.system_note("n")], 1) == [
         llm.user_message("a"), llm.system_note("n")]
+
+
+def test_gecmis_kesiti_ayni_turda_kaymaz():
+    """Araç adımları eklendikçe kesitin başı değişmemeli.
+
+    Sağlayıcı düşünce imzasını önceki mesajlara bağlar: tur ortasında baştan mesaj
+    atılırsa araç sonucu gönderilirken istek HTTP 400 ile reddedilir.
+    """
+    gecmis = []
+    for i in range(5):
+        gecmis += [llm.user_message(f"soru {i}"), {"role": "assistant", "content": f"cevap {i}"}]
+    gecmis.append(llm.user_message("5 kupa kaç para?"))
+    for limit in range(1, 13):
+        mesajlar = list(gecmis)
+        ilk = list(llm.recent_messages(mesajlar, limit))
+        for adim in range(4):
+            mesajlar += [{"role": "assistant", "content": "", "tool_calls": [adim]},
+                         {"role": "tool", "tool_call_id": str(adim), "content": "{}"}]
+            kesit = llm.recent_messages(mesajlar, limit)
+            assert kesit[:len(ilk)] == ilk
+            assert kesit[len(ilk):] == mesajlar[len(gecmis):]
