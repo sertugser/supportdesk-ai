@@ -12,9 +12,11 @@
   <title>{{ isletme.name }} sohbet</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/gomulu.css') }}">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
 </head>
-<body class="gomulu">
+{# Sitenin rengi (customer.marka_rengi ile doğrulanmış #RRGGBB); gomulu.css tonları bundan türetir. #}
+<body class="gomulu" style="--marka: {{ marka.renk }}; --marka-yazi: {{ marka.yazi }};">
   {% with mesajlar = get_flashed_messages(with_categories=true) %}
     {% for kategori, mesaj in mesajlar %}
       <div class="alert alert-{{ kategori if kategori in ('success', 'info', 'warning', 'danger') else 'secondary' }} m-2 mb-0 py-2 small" role="alert">{{ mesaj }}</div>
@@ -22,9 +24,18 @@
   {% endwith %}
 
   {% if form %}
-    <main class="p-3">
-      <h1 class="h5 mb-1">{{ isletme.name }}</h1>
-      <p class="small text-body-secondary">Sohbete başlamak için giriş yapın.</p>
+    <header class="gomulu-ust">
+      <span class="gomulu-avatar" aria-hidden="true">{{ isletme.name[:1] }}</span>
+      <div class="me-auto">
+        <div class="gomulu-ad">{{ isletme.name }}</div>
+        <div class="gomulu-alt">Yapay zekâ destek asistanı</div>
+      </div>
+      <button type="button" class="gomulu-kapat" data-gomulu-kapat aria-label="Sohbeti kapat" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <main class="gomulu-giris">
+      <p class="mb-3">Sohbete başlamak için giriş yapın.</p>
       <form method="post" novalidate>
         {{ form.hidden_tag() }}
         <div class="mb-2">
@@ -44,6 +55,7 @@
         (yeni sekmede açılır), sonra burada giriş yapın.</p>
     </main>
   {% else %}
+    {% set gomulu = true %}
     {% include "customer/_sohbet.html" %}
     <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
   {% endif %}

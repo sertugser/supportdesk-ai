@@ -5,6 +5,8 @@
  *
  * Sağ alta yüzen bir düğme ekler; düğmeye basınca işletmenin gömülebilir
  * sohbeti (/b/<slug>/embed) sayfanın içinde bir iframe'de açılır.
+ * data-color (#RRGGBB) hem düğmenin hem sohbet penceresinin rengidir; pencereye
+ * ?renk=RRGGBB olarak geçer, sunucu yalnızca geçerli renk kabul eder.
  * Kütüphane kullanılmaz; sayfaya HTML olarak metin yazılmaz (textContent).
  * Düğme simgeleri satır içi SVG'dir (createElementNS); emoji kullanılmaz.
  *
@@ -25,6 +27,7 @@
   var kok = new URL(betik.src, window.location.href).origin;
   // data-color yoksa SupportDesk kiremidi.
   var renk = betik.getAttribute("data-color") || "#C4532A";
+  if (!/^#[0-9A-Fa-f]{6}$/.test(renk)) { renk = "#C4532A"; }
   var kimlik = "supportdesk-" + slug;
   var SVG_NS = "http://www.w3.org/2000/svg";
   var GOLGE = "0 0 0 3px #FFFDF9, 0 0 0 4.5px #2B2017, 0 6px 20px rgba(0,0,0,.25)";
@@ -54,8 +57,9 @@
   pencere.hidden = true;
   stil(pencere, { position: "absolute", right: "0", bottom: "72px", width: "370px",
                   height: "560px", maxHeight: "calc(100vh - 110px)", maxWidth: "calc(100vw - 40px)",
-                  background: "#fff", borderRadius: "16px", overflow: "hidden",
-                  boxShadow: "0 12px 40px rgba(0,0,0,.25)" });
+                  background: "#fff", borderRadius: "20px", overflow: "hidden",
+                  boxShadow: "0 24px 60px rgba(16,24,40,.28), 0 4px 14px rgba(16,24,40,.12)",
+                  transformOrigin: "bottom right" });
 
   var cerceve = document.createElement("iframe");
   cerceve.title = "Destek sohbeti";
@@ -110,20 +114,30 @@
     } else {
       stil(pencere, { position: "absolute", left: "auto", top: "auto", right: "0", bottom: "72px",
                       width: "370px", height: "560px", maxWidth: "calc(100vw - 40px)",
-                      maxHeight: "calc(100vh - 110px)", borderRadius: "16px" });
+                      maxHeight: "calc(100vh - 110px)", borderRadius: "20px" });
     }
   }
 
   function ac(acik) {
     if (acik && !cerceve.src) {  // iframe ilk açılışta yüklenir, sayfa yavaşlamasın
-      cerceve.src = kok + "/b/" + encodeURIComponent(slug) + "/embed";
+      cerceve.src = kok + "/b/" + encodeURIComponent(slug) + "/embed" + "?renk=" + renk.slice(1);
     }
+    var aciliyor = acik && pencere.hidden;
     pencere.hidden = !acik;
     dugme.setAttribute("aria-expanded", acik ? "true" : "false");
     dugmeIcerigi(acik);
     yerlestir();
-    if (mobilMi()) { dugme.style.position = acik ? "fixed" : ""; dugme.style.right = acik ? "16px" : "";
-                     dugme.style.top = acik ? "16px" : ""; dugme.style.zIndex = "1"; }
+    // Telefonda pencere tüm ekranı kaplar; kapatma, sohbetin başlığındaki × ile (gomulu.js).
+    dugme.style.display = acik && mobilMi() ? "none" : "inline-flex";
+    if (aciliyor && pencere.animate && !hareketAzalt()) {
+      pencere.animate([{ opacity: 0, transform: "translateY(12px) scale(.96)" },
+                       { opacity: 1, transform: "none" }],
+                      { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+  }
+
+  function hareketAzalt() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   dugme.addEventListener("click", function () { ac(pencere.hidden); });

@@ -17,12 +17,19 @@
          aria-label="{{ isletme.name }} sohbeti">
   <div class="card-header d-flex align-items-center gap-2">
     <span class="sohbet-durum" aria-hidden="true"></span>
+    {% if gomulu %}<span class="gomulu-avatar" aria-hidden="true">{{ isletme.name[:1] }}</span>{% endif %}
     <div class="me-auto">
       <div class="fw-semibold">{{ isletme.name }}</div>
       <div class="small text-body-secondary">Yapay zekâ destek asistanı</div>
     </div>
     {% if musteri and sayfa_adresi %}
       <a class="btn btn-sm btn-outline-secondary" href="{{ sayfa_adresi }}" data-yeni-sohbet {% if not konusma %}hidden{% endif %}>Yeni sohbet</a>
+    {% endif %}
+    {% if gomulu %}
+      {# Yalnızca bir sitenin içinde (iframe) görünür; gomulu.js siteye "kapat" mesajı yollar. #}
+      <button type="button" class="gomulu-kapat" data-gomulu-kapat aria-label="Sohbeti kapat" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     {% endif %}
   </div>
   <div class="sohbet-mesajlar card-body" data-mesajlar aria-live="polite">
@@ -56,7 +63,13 @@
           <label class="visually-hidden" for="sohbet-mesaj">Mesajınız</label>
           <textarea id="sohbet-mesaj" class="form-control" rows="1" maxlength="{{ config.MESAJ_UZUNLUK }}"
                     placeholder="Mesajınızı yazın…" data-sohbet-girdi required></textarea>
-          <button class="btn btn-primary" type="submit">Gönder</button>
+          {% if gomulu %}
+            <button class="btn btn-primary gomulu-gonder" type="submit" aria-label="Gönder">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+            </button>
+          {% else %}
+            <button class="btn btn-primary" type="submit">Gönder</button>
+          {% endif %}
         </fieldset>
       </form>
     {% else %}
