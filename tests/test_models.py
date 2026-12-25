@@ -20,6 +20,7 @@ BEKLENEN_TABLOLAR = {
     "users", "businesses", "products", "pricing_rules", "knowledge_entries",
     "orders", "order_items", "order_status_history", "conversations",
     "messages", "tickets", "ticket_replies", "feedback", "eval_runs",
+    "api_keys", "api_requests",
 }
 
 

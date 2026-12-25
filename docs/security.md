@@ -15,6 +15,7 @@ Müşteri mesajı ya da işletme sahibinin yazdığı metin (bilgi kayıtları, 
 | Sipariş ve iptal onayı | `app/services/chat_orders.py` | Model sipariş açamaz, iptal edemez, tutar belirleyemez; taslak hazırlar. İşlemi müşterinin düğmesi yapar (oturum, CSRF, hız sınırı). Taslak başkasınınsa 404. Fiyat onayda yeniden hesaplanır, taslak bir kez kullanılır. Yapılmamış siparişi "alındı" ya da "iptal edildi" diye yazan cevap müşteriye gitmez. |
 | Yanıt taslağı | `app/agent/draft.py` | Destek kaydı taslağında modele araç verilmez; yalnızca bu müşterinin bu işletmedeki verisi, etiketli bloklarda gider. İşletmenin özel notu gönderilmez. Taslağı müşteriye ancak işletme sahibi gönderir. |
 | API gövdesi | `app/blueprints/chat.py` | Gövdedeki kimlik alanları okunmaz; `conversation_id` başkasına ya da başka işletmeye aitse 404, model hiç çağrılmaz. |
+| Dış API | `app/blueprints/public_api.py`, `app/agent/public.py` | İşletme yalnızca API anahtarından gelir; gövdedeki kimlikler ve oturum çerezi okunmaz. Müşteri olmadığı için yalnızca fiyat, bilgi ve ürün araçları açıktır, diğerleri istense de çalışmaz. Anahtarın yalnızca SHA-256 özeti saklanır, log'da maskelenir, iptal hemen geçerlidir. Ayrıntı: [api.md](api.md). |
 | Çıktı kaçışlama | `app/static/js/*.js`, Jinja şablonları | API cevabı düz metin (JSON) döndürür. Sohbet arayüzü metni yalnızca `textContent` ile yazar (`innerHTML` kullanılmaz, testle denetlenir). Sunucuda çizilen sayfalarda (Sohbetlerim, panel konuşma geçmişi) Jinja otomatik kaçışlar. |
 
 ## Saldırı senaryoları ve sonuçlar

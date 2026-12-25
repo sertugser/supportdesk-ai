@@ -13,6 +13,8 @@ import pytest
 
 from app.extensions import db
 from app.models import (
+    ApiKey,
+    ApiRequest,
     Business,
     Conversation,
     Feedback,
@@ -26,6 +28,7 @@ from app.models import (
 )
 from app.services import (
     agent_log,
+    api_keys,
     feedback,
     reports,
     chat_cards,
@@ -41,7 +44,7 @@ from app.services import (
 )
 
 # İşletmeye göre filtrelenen modüller. accounts kullanıcı hesabıdır, işletmesi yoktur.
-MODULLER = (agent_log, chat_cards, feedback, reports, chat_suggestions, conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
+MODULLER = (agent_log, api_keys, chat_cards, feedback, reports, chat_suggestions, conversations, knowledge, orders, pricing, pricing_rules, products, tickets, usage)
 
 
 def _kullanici(ad, rol):
@@ -83,7 +86,15 @@ def veri(app):
                             rating=-1))
     db.session.commit()
 
+    anahtar = ApiKey(business_id=a.id, name="Site", prefix="sda_ornek", key_hash="ozet")
+    db.session.add(anahtar)
+    db.session.commit()
+    istek = ApiRequest(business_id=a.id, api_key_id=anahtar.id)
+    db.session.add(istek)
+    db.session.commit()
+
     return {
+        "anahtar": anahtar.id, "istek": istek.id,
         "a": a.id, "b": b.id, "musteri": musteri.id, "siparis": siparis.id,
         "urun": urun.id, "bilgi": bilgi.id, "konusma": konusma.id, "kayit": kayit.id,
         "kural": kural.id, "cevap": cevap.id,
@@ -92,6 +103,11 @@ def veri(app):
 
 # fonksiyon -> (business_id dışındaki argümanlar, başka işletme için beklenen sonuç)
 SENARYOLAR = {
+    api_keys.list_keys: (lambda v: {}, []),
+    api_keys.revoke_key: (lambda v: {"key_id": v["anahtar"]}, None),
+    api_keys.start_request: (lambda v: {"key_id": v["anahtar"], "daily_limit": 5}, None),
+    api_keys.add_tokens: (
+        lambda v: {"request_id": v["istek"], "input_tokens": 1, "output_tokens": 1}, False),
     chat_suggestions.suggestions: (
         lambda v: {"customer_id": v["musteri"],
                    "tools": ("get_order_status", "estimate_price", "search_knowledge")}, []),
@@ -174,15 +190,18 @@ SENARYOLAR = {
 # Başka kayda başvurmayan ekleme fonksiyonları: "başkasının verisi" diye bir
 # senaryoları yoktur, yalnızca verilen işletmeye yazdıkları aşağıda sınanır.
 YALNIZCA_EKLEYEN = (products.create_product, knowledge.create_entry,
-                    pricing_rules.create_rule)
+                    pricing_rules.create_rule, api_keys.create_key)
 
 # Veritabanına gitmeyen hesap fonksiyonları: kendilerine verilen (zaten işletmeye
 # göre süzülmüş) kural listesi üzerinde çalışırlar, business_id almazlar.
 YALNIZCA_HESAPLAYAN = (
     pricing.normalize, pricing.ile_lik, pricing.find_product, pricing.product_values,
     pricing.find_rule, pricing.rule_for_values, pricing.rule_parameters, pricing.calculate,
-    pricing_rules.temizle, pricing_rules.taslak, pricing.order_summary, agent_log.arac_adi, reports.group_questions,
+    pricing_rules.temizle, pricing_rules.taslak, pricing.order_summary, agent_log.arac_adi, reports.group_questions, usage.day_start,
 )
+
+# İşletmeyi anahtardan bulan fonksiyon: business_id almaz, döndürür (tests/test_public_api.py).
+KIMLIK_COZEN = (api_keys.authenticate,)
 
 
 def _ad(fonksiyon):
@@ -201,7 +220,7 @@ def _herkese_acik_fonksiyonlar():
 def test_her_servis_fonksiyonunun_senaryosu_var():
     eksik = [_ad(f) for f in _herkese_acik_fonksiyonlar()
              if f not in SENARYOLAR and f not in YALNIZCA_EKLEYEN
-             and f not in YALNIZCA_HESAPLAYAN]
+             and f not in YALNIZCA_HESAPLAYAN and f not in KIMLIK_COZEN]
     assert eksik == []
 
 
@@ -252,3 +271,10 @@ def test_yeni_kural_yalnizca_verilen_isletmeye_yazilir(veri):
                               base_kurus=100)
     assert [k.name for k in pricing_rules.list_rules(business_id=veri["b"])] == ["B baskı"]
     assert [k.name for k in pricing_rules.list_rules(business_id=veri["a"])] == ["Kartvizit"]
+
+
+def test_yeni_api_anahtari_yalnizca_verilen_isletmeye_yazilir(veri):
+    kayit, duz = api_keys.create_key(business_id=veri["b"], name="B sitesi")
+    assert api_keys.authenticate(duz).business_id == veri["b"]
+    assert [s["key"].name for s in api_keys.list_keys(business_id=veri["b"])] == ["B sitesi"]
+    assert [s["key"].name for s in api_keys.list_keys(business_id=veri["a"])] == ["Site"]

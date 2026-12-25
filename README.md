@@ -101,6 +101,7 @@ Temel kural: **modele veri erişimi verilmez, araç verilir.** Araçlar işletme
 - Cevaplanamayan sorular raporu ve beğenilmeyen cevaplar.
 - Asistan ayarları: ton, çalışma saatleri, "asla yapma" kuralları, araçları aç/kapat.
 - "Sitene ekle": kopyalanabilir kod ve canlı önizleme.
+- API anahtarları: kendi sitesinin sunucusundan genel soruları (SSS, ürün, fiyat) sorabilir ([docs/api.md](docs/api.md)).
 - Değerlendirme sonuçları: skor, metrikler, kategori çubukları, önceki ölçümle karşılaştırma.
 
 **Asistan**
@@ -253,6 +254,7 @@ Ayrıntı: [docs/architecture.md](docs/architecture.md) · Veri modeli: [docs/db
 
 - **Yerelde çalışacak şekilde tasarlandı.** Sohbet düğmesi aynı sunucudaki sayfalarda (örnek siteler) çalışır. Farklı bir alan adındaki siteye gömmek HTTPS ve `SameSite=None` çerez gerektirir; kapsam dışı.
 - **Sohbetten verilen siparişte ödeme ve adres adımı yoktur.** Sipariş işletmenin paneline düşer; ödeme ve teslimat işletmeyle konuşulur. Her ürün ayrı sipariş olur.
+- **API yalnızca genel soruları cevaplar ve önceki soruları hatırlamaz.** Sipariş işlemleri müşteri girişi istediği için sohbettedir. Gerçek sitelere açmak için HTTPS gerekir.
 - **Bir işletme sahibinin tek işletmesi olur.**
 - **Bilgi araması kelime eşleşmesidir (BM25), anlamsal değildir.** SSS kayıtları kısa olduğu için yeterli, hızlı ve ücretsiz. Eş anlamlı kelimelerle sorulan soruyu kaçırabilir.
 - **Hız sınırı sayaçları bellekte tutulur.** Sunucu yeniden başlayınca sıfırlanır ve tek süreçte çalışır.

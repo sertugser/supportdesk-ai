@@ -253,7 +253,7 @@ def test_taslaksiz_yanlis_iddiada_model_bir_kez_uyarilir(k, giris, sahte_llm):
     assert _sor(giris("ayse"))["answer"] == "Kaç adet istersiniz?"
     assert len(model.istekler) == 2
     sahte_llm(cevap("Siparişiniz alındı."))
-    assert _sor(giris("ayse"))["answer"].startswith(loop._HATA)
+    assert _sor(giris("ayse"))["answer"].startswith(loop.HATA)
 
 
 @pytest.mark.parametrize("metin, yanlis", [

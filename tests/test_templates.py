@@ -101,7 +101,7 @@ def test_sahip_yan_menusunde_panel_baglantilari(app, veri):
     for yol in ("/owner/products", "/owner/orders", "/owner/pricing", "/owner/knowledge",
                 "/owner/conversations", "/owner/conversations/unanswered",
                 "/owner/conversations/feedback", "/owner/tickets", "/owner/agent", "/owner/eval",
-                "/owner/embed", "/owner/settings"):
+                "/owner/embed", "/owner/api-keys", "/owner/settings"):
         assert f'href="{yol}"' in yan, yol
     # bulunulan sayfa menüde işaretli, yalnızca bir öğe
     assert re.search(r'active"\s+aria-current="page"\s+href="/owner/orders"', yan)
@@ -136,6 +136,7 @@ def test_yan_menude_isletme_kutusu_ve_gruplar(app, veri):
     ("/owner/agent", "/owner/agent"),
     ("/owner/eval", "/owner/eval"),
     ("/owner/embed", "/owner/embed"),
+    ("/owner/api-keys", "/owner/api-keys"),
     ("/owner/tickets", "/owner/tickets"),
 ])
 def test_yan_menude_yalnizca_bulunulan_oge_aktif(app, veri, yol, aktif):
@@ -329,7 +330,7 @@ def test_sahip_girisliyken_hata_sayfalari(app, veri):
 def test_ikon_makrosu_satir_ici_svg(app):
     ikon = app.jinja_env.get_template("_ikonlar.html").module.ikon
     for ad in ("urun", "siparis", "fiyat", "bilgi", "konusma", "soru", "begenmeme", "kayit",
-               "asistan", "olcum", "ekle", "ayar", "cikis", "menu", "begeni"):
+               "asistan", "olcum", "ekle", "anahtar", "ayar", "cikis", "menu", "begeni"):
         svg = str(ikon(ad))
         assert svg.startswith("<svg") and svg.rstrip().endswith("</svg>"), ad
         assert 'viewBox="0 0 24 24"' in svg and 'stroke="currentColor"' in svg, ad
